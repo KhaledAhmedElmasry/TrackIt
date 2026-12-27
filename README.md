@@ -18,6 +18,7 @@ TrackIt is a single Next.js App Router app (UI and API in one codebase) that run
 - **New-episode alerts.** A daily job checks your series and sends one combined push per user through [ntfy](https://ntfy.sh) (private random topic) and/or [Bark](https://github.com/Finb/Bark) on iOS, plus an in-app notification.
 - **Picks for you.** Google Gemini suggests titles from your ratings and history; every suggestion is checked against TMDB before it is shown.
 - **Ratings** from 0 to 10, with up to two decimals.
+- **In sync with [Forgaya](https://github.com/KhaledAhmedElmasry/forgaya)**, the Windows app for your own movies and series. Sign in there with the same account: what you watch on your PC is marked here, and what you tick here is marked there. A title you stopped in the middle is under *Watching*.
 - **Accounts without lock-in.** Email verification and password reset by email, plus 10 one-time recovery codes in case email never arrives. Export and import your whole library as JSON.
 - **Fast and installable.** Installs as a PWA; pages render instantly from an on-device cache and refresh in the background; read-only offline mode.
 - **Private by design.** Every query is scoped to the signed-in user, sessions are server-side and revocable, and each user's TMDB and Gemini keys are encrypted at rest with AES-256-GCM.
@@ -90,10 +91,17 @@ node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"   # CRO
 | :--- | :--- |
 | `npm run dev` | Start the dev server |
 | `npm run build` / `npm start` | Production build / serve it |
-| `npm test` | Unit tests (Vitest) |
+| `npm test` | Unit tests (Vitest). The tests with a real database run too when `TEST_MONGODB_URI` is set |
 | `npm run type-check` | TypeScript, no emit |
 | `npm run lint` | ESLint |
 | `npx tsx scripts/generate-icons.ts` | Re-render the PWA icons from `public/icons/*.svg` |
+
+The tests in `tests/integration/` need a MongoDB on your own computer. They refuse any other address, make a database of their own and remove it at the end:
+
+```bash
+docker run -d --rm --name trackit-test-db -p 127.0.0.1:27017:27017 mongo:8
+TEST_MONGODB_URI=mongodb://localhost:27017/ npm test
+```
 
 CI runs lint, type-check, tests and a production build on every push and pull request to `master`.
 
@@ -104,7 +112,7 @@ CI runs lint, type-check, tests and a production build on every push and pull re
 ```
 app/
   api/                 Route handlers: auth, tracking, tmdb, notifications, recommendations,
-                       user (export/import/username/bark), keys, cron/daily, health
+                       user (export/import/username/bark), keys, sync (Forgaya), cron/daily, health
   title/[type]/[id]/   Film or series page
   page.tsx             Home (Now showing, Coming soon, Your reels)
   search/ lists/ recommendations/ notifications/ profile/
@@ -116,7 +124,7 @@ components/
   title/               Title page (actions, episode checklist, franchise list)
   auth/ pwa/ brand/
 lib/
-  services/            Business logic: auth, tracking, tmdb, gemini, email, notification, keys, rate limits
+  services/            Business logic: auth, tracking, sync, tmdb, gemini, email, notification, keys, rate limits
   auth/session.ts      Server-side sessions
   security/            Password hashing (scrypt), AES-256-GCM key encryption
   db/                  MongoDB client and indexes
@@ -125,6 +133,7 @@ lib/
 public/                Service worker, icons
 scripts/               Icon generator
 tests/unit/            Vitest suite
+tests/integration/     Tests with a real MongoDB
 ```
 
 [ARCHITECTURE.md](ARCHITECTURE.md) explains the layering, security model and conventions.
