@@ -17,6 +17,7 @@ export type ErrorCode =
   | "CONFLICT"
   | "RATE_LIMIT_EXCEEDED"
   | "EXTERNAL_SERVICE_ERROR"
+  | "SERVICE_UNAVAILABLE"
   | "INTERNAL_SERVER_ERROR";
 
 export class AppError extends Error {
@@ -82,6 +83,12 @@ export class RateLimitError extends AppError {
 export class ExternalServiceError extends AppError {
   constructor(service: string, message = "Upstream service failure") {
     super(`${service} error: ${message}`, 502, "EXTERNAL_SERVICE_ERROR");
+  }
+}
+
+export class ServiceUnavailableError extends AppError {
+  constructor(message = "TrackIt can not be reached right now. Please try again in a moment.") {
+    super(message, 503, "SERVICE_UNAVAILABLE");
   }
 }
 

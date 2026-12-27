@@ -9,17 +9,19 @@
  *   - All AIRED episodes watched -> "watched"
  *   - Unaired episodes and Season 0 specials do NOT count toward totals.
  *   - Movies: Watched or Want to Watch.
+ *   - A title that was stopped in the middle in Forgaya -> "currently_watching"
  * - Recomputes and indexes status on every write.
  * - Handles manual "dropped" and "on_hold" overrides.
  * - 1-5 star ratings.
  * - User isolation: all queries scoped strictly by userId.
  */
 
-import { ObjectId } from "mongodb";
+import { MongoServerError, ObjectId } from "mongodb";
 import { getDb } from "../db/mongodb";
 import {
   TrackedItemDocument,
   WatchStatus,
+  WatchPosition,
   StatusOverride,
   MediaType,
   SeasonWatchRange,
@@ -27,7 +29,7 @@ import {
   MetadataCacheDocument,
 } from "../models/types";
 import type { TmdbSeasonDetail, TmdbTitleDetail } from "./tmdb.service";
-import { NotFoundError, ValidationError } from "../errors/app-error";
+import { NotFoundError, ServiceUnavailableError, ValidationError } from "../errors/app-error";
 
 export * from "../utils/ranges";
 import {
@@ -36,8 +38,59 @@ import {
   addRangeToIntervals,
   removeEpisodeFromRanges,
   countTotalWatchedStandardEpisodes,
-  deriveWatchStatus,
 } from "../utils/ranges";
+import { dropFinishedPlaces, statusOf } from "../utils/progress";
+
+const DUPLICATE_KEY = 11000;
+const MAX_WRITE_ATTEMPTS = 20;
+
+export interface TitleKey {
+  userId: ObjectId;
+  tmdbId: number;
+  mediaType: MediaType;
+}
+
+type NewTitle = Omit<TrackedItemDocument, "_id">;
+type TitleUpdate = Partial<Omit<NewTitle, keyof TitleKey | "createdAt" | "updatedAt">>;
+
+const toObjectId = (id: string | ObjectId) => (typeof id === "string" ? new ObjectId(id) : id);
+
+/** A copy that can be changed while the saved seasons stay as they were. */
+const copySeasons = (seasons: SeasonWatchRange[]): SeasonWatchRange[] =>
+  seasons.map(({ season, ranges }) => ({ season, ranges: ranges.map(([from, to]) => [from, to]) }));
+
+function withSeason(seasons: SeasonWatchRange[], season: number, ranges: [number, number][]): SeasonWatchRange[] {
+  return seasons.some((s) => s.season === season)
+    ? seasons.map((s) => (s.season === season ? { season, ranges } : s))
+    : [...seasons, { season, ranges }];
+}
+
+function markUpTo(seasons: SeasonWatchRange[], season: number, lastEpisode: number): SeasonWatchRange[] {
+  const ranges = seasons.find((s) => s.season === season)?.ranges ?? [];
+  return withSeason(seasons, season, addRangeToIntervals(ranges, 1, lastEpisode));
+}
+
+/** Finds places in later episodes. The first season is where an unwatched series starts. */
+const isAfter =
+  (season: number, episode: number) =>
+  (place: WatchPosition): boolean =>
+    place.season! > season || (place.season === season && place.episode! > episode);
+
+export function newTitle(key: TitleKey, snapshot: MinimalSnapshot, notify: boolean): NewTitle {
+  const now = new Date();
+  return {
+    ...key,
+    status: "want_to_watch",
+    override: null,
+    rating: null,
+    notify,
+    minimalSnapshot: snapshot,
+    lastSeenAiredEpisode: null,
+    watchedEpisodes: [],
+    createdAt: now,
+    updatedAt: now,
+  };
+}
 
 // --- Tracking Service Class ---
 
@@ -58,22 +111,6 @@ export class TrackingService {
     const db = await getDb();
     const collection = db.collection<TrackedItemDocument>("tracked_items");
 
-    const now = new Date();
-    const docToInsert: Omit<TrackedItemDocument, "_id"> = {
-      userId: userObjectId,
-      tmdbId,
-      mediaType,
-      status: "want_to_watch",
-      override: null,
-      rating: null,
-      notify: notify,
-      minimalSnapshot: snapshot,
-      lastSeenAiredEpisode: null,
-      watchedEpisodes: [],
-      createdAt: now,
-      updatedAt: now,
-    };
-
     const result = await collection.findOneAndUpdate(
       {
         userId: userObjectId,
@@ -81,7 +118,7 @@ export class TrackingService {
         mediaType,
       },
       {
-        $setOnInsert: docToInsert,
+        $setOnInsert: newTitle({ userId: userObjectId, tmdbId, mediaType }, snapshot, notify),
       },
       {
         upsert: true,
@@ -93,7 +130,86 @@ export class TrackingService {
   }
 
   /**
+   * Reads one title, works out what is new and writes it, but only if nobody changed
+   * the title in between. Otherwise it starts again, so the site and Forgaya never
+   * undo each other's changes.
+   *
+   * `change` gets null for a title that is not in the list, and gives a whole new
+   * title to add it. It gives null to leave everything as it is.
+   */
+  static async changeTitle(
+    key: TitleKey,
+    change: (item: TrackedItemDocument | null) => Promise<TitleUpdate | NewTitle | null> | TitleUpdate | NewTitle | null
+  ): Promise<TrackedItemDocument | null> {
+    const db = await getDb();
+    const collection = db.collection<TrackedItemDocument>("tracked_items");
+
+    for (let attempt = 0; attempt < MAX_WRITE_ATTEMPTS; attempt++) {
+      const item = await collection.findOne(key);
+      const update = await change(item);
+      if (!update) return item;
+
+      if (item) {
+        // Always later than before, also within the same millisecond
+        const updatedAt = new Date(Math.max(Date.now(), item.updatedAt.getTime() + 1));
+        const written = await collection.findOneAndUpdate(
+          { _id: item._id, updatedAt: item.updatedAt },
+          { $set: { ...update, updatedAt } },
+          { returnDocument: "after" }
+        );
+        if (written) return written;
+      } else {
+        const added = await collection
+          .updateOne(key, { $setOnInsert: update }, { upsert: true })
+          .catch((error) => {
+            if (error instanceof MongoServerError && error.code === DUPLICATE_KEY) return null;
+            throw error;
+          });
+        if (added?.upsertedId) return collection.findOne({ _id: added.upsertedId });
+      }
+    }
+
+    throw new ServiceUnavailableError("This title is being changed somewhere else. Please try again.");
+  }
+
+  /**
+   * Writes new watched episodes of a series, and what follows from them: its status,
+   * and no place left in an episode that is watched now.
+   */
+  private static async changeWatchedEpisodes(params: {
+    userId: string | ObjectId;
+    tmdbId: number;
+    totalAiredEpisodes: number;
+    notFoundMessage: string;
+    mark: (seasons: SeasonWatchRange[]) => SeasonWatchRange[];
+    notifyOnStart?: boolean;
+  }): Promise<TrackedItemDocument> {
+    const { userId, tmdbId, totalAiredEpisodes, notFoundMessage, mark, notifyOnStart = false } = params;
+    const key: TitleKey = { userId: toObjectId(userId), tmdbId, mediaType: "tv" };
+
+    const changed = await this.changeTitle(key, (item) => {
+      if (!item) throw new NotFoundError(notFoundMessage);
+
+      const before = item.watchedEpisodes || [];
+      const watchedEpisodes = mark(copySeasons(before));
+      const positions = dropFinishedPlaces(item.positions || [], before, watchedEpisodes);
+      const status = statusOf("tv", { isMovieWatched: false, watchedEpisodes, positions }, totalAiredEpisodes);
+      const isStarted = status === "currently_watching" && item.status === "want_to_watch";
+
+      return {
+        watchedEpisodes,
+        status,
+        notify: item.notify || (notifyOnStart && isStarted),
+        ...(item.positions && { positions }),
+      };
+    });
+
+    return changed!;
+  }
+
+  /**
    * Toggles an individual episode's watched state and updates derived status.
+   * Alerts go on when the first episode of a series is ticked.
    */
   static async toggleEpisode(params: {
     userId: string | ObjectId;
@@ -102,66 +218,20 @@ export class TrackingService {
     episodeNumber: number;
     totalAiredEpisodes: number;
   }): Promise<TrackedItemDocument> {
-    const { userId, tmdbId, seasonNumber, episodeNumber, totalAiredEpisodes } = params;
-    const userObjectId = typeof userId === "string" ? new ObjectId(userId) : userId;
-    const db = await getDb();
-    const collection = db.collection<TrackedItemDocument>("tracked_items");
+    const { seasonNumber, episodeNumber, ...title } = params;
 
-    const item = await collection.findOne({
-      userId: userObjectId,
-      tmdbId,
-      mediaType: "tv",
+    return this.changeWatchedEpisodes({
+      ...title,
+      notFoundMessage: "Tracked series not found. Please add to your list first.",
+      notifyOnStart: true,
+      mark: (seasons) => {
+        const ranges = seasons.find((s) => s.season === seasonNumber)?.ranges ?? [];
+        const toggled = isEpisodeInRange(ranges, episodeNumber)
+          ? removeEpisodeFromRanges(ranges, episodeNumber)
+          : addEpisodeToRanges(ranges, episodeNumber);
+        return withSeason(seasons, seasonNumber, toggled).filter((s) => s.ranges.length > 0);
+      },
     });
-
-    if (!item) {
-      throw new NotFoundError("Tracked series not found. Please add to your list first.");
-    }
-
-    let seasons = [...(item.watchedEpisodes || [])];
-    let seasonEntry = seasons.find((s) => s.season === seasonNumber);
-
-    if (!seasonEntry) {
-      seasonEntry = { season: seasonNumber, ranges: [] };
-      seasons.push(seasonEntry);
-    }
-
-    const isWatched = isEpisodeInRange(seasonEntry.ranges, episodeNumber);
-
-    if (isWatched) {
-      seasonEntry.ranges = removeEpisodeFromRanges(seasonEntry.ranges, episodeNumber);
-    } else {
-      seasonEntry.ranges = addEpisodeToRanges(seasonEntry.ranges, episodeNumber);
-    }
-
-    // Clean up empty seasons
-    seasons = seasons.filter((s) => s.ranges.length > 0);
-
-    const watchedCount = countTotalWatchedStandardEpisodes(seasons);
-    const newStatus = deriveWatchStatus({
-      mediaType: "tv",
-      watchedCount,
-      totalAiredCount: totalAiredEpisodes,
-    });
-
-    // Auto notify rule: Default ON for currently_watching, OFF for want_to_watch / watched
-    let notify = item.notify;
-    if (newStatus === "currently_watching" && item.status === "want_to_watch") {
-      notify = true;
-    }
-
-    await collection.updateOne(
-      { _id: item._id },
-      {
-        $set: {
-          watchedEpisodes: seasons,
-          status: newStatus,
-          notify,
-          updatedAt: new Date(),
-        },
-      }
-    );
-
-    return (await collection.findOne({ _id: item._id }))!;
   }
 
   /**
@@ -175,49 +245,14 @@ export class TrackingService {
     totalAiredSeriesEpisodes: number;
   }): Promise<TrackedItemDocument> {
     const { userId, tmdbId, seasonNumber, maxAiredEpisode, totalAiredSeriesEpisodes } = params;
-    const userObjectId = typeof userId === "string" ? new ObjectId(userId) : userId;
-    const db = await getDb();
-    const collection = db.collection<TrackedItemDocument>("tracked_items");
 
-    const item = await collection.findOne({
-      userId: userObjectId,
+    return this.changeWatchedEpisodes({
+      userId,
       tmdbId,
-      mediaType: "tv",
+      totalAiredEpisodes: totalAiredSeriesEpisodes,
+      notFoundMessage: "Tracked series not found.",
+      mark: (seasons) => markUpTo(seasons, seasonNumber, maxAiredEpisode),
     });
-
-    if (!item) {
-      throw new NotFoundError("Tracked series not found.");
-    }
-
-    const seasons = [...(item.watchedEpisodes || [])];
-    let seasonEntry = seasons.find((s) => s.season === seasonNumber);
-
-    if (!seasonEntry) {
-      seasonEntry = { season: seasonNumber, ranges: [] };
-      seasons.push(seasonEntry);
-    }
-
-    seasonEntry.ranges = addRangeToIntervals(seasonEntry.ranges, 1, maxAiredEpisode);
-
-    const watchedCount = countTotalWatchedStandardEpisodes(seasons);
-    const newStatus = deriveWatchStatus({
-      mediaType: "tv",
-      watchedCount,
-      totalAiredCount: totalAiredSeriesEpisodes,
-    });
-
-    await collection.updateOne(
-      { _id: item._id },
-      {
-        $set: {
-          watchedEpisodes: seasons,
-          status: newStatus,
-          updatedAt: new Date(),
-        },
-      }
-    );
-
-    return (await collection.findOne({ _id: item._id }))!;
   }
 
   /**
@@ -231,69 +266,22 @@ export class TrackingService {
     seasonEpisodeCounts: Record<number, number>; // season -> total episodes in that season
     totalAiredSeriesEpisodes: number;
   }): Promise<TrackedItemDocument> {
-    const {
+    const { userId, tmdbId, targetSeason, targetEpisode, seasonEpisodeCounts, totalAiredSeriesEpisodes } = params;
+
+    return this.changeWatchedEpisodes({
       userId,
       tmdbId,
-      targetSeason,
-      targetEpisode,
-      seasonEpisodeCounts,
-      totalAiredSeriesEpisodes,
-    } = params;
-    const userObjectId = typeof userId === "string" ? new ObjectId(userId) : userId;
-    const db = await getDb();
-    const collection = db.collection<TrackedItemDocument>("tracked_items");
-
-    const item = await collection.findOne({
-      userId: userObjectId,
-      tmdbId,
-      mediaType: "tv",
+      totalAiredEpisodes: totalAiredSeriesEpisodes,
+      notFoundMessage: "Tracked series not found.",
+      mark: (seasons) => {
+        let marked = seasons;
+        // Mark previous seasons completely
+        for (let season = 1; season < targetSeason; season++) {
+          marked = markUpTo(marked, season, seasonEpisodeCounts[season] || 1);
+        }
+        return markUpTo(marked, targetSeason, targetEpisode);
+      },
     });
-
-    if (!item) {
-      throw new NotFoundError("Tracked series not found.");
-    }
-
-    const seasonsMap = new Map<number, [number, number][]>();
-    for (const s of item.watchedEpisodes || []) {
-      seasonsMap.set(s.season, [...s.ranges]);
-    }
-
-    // Mark previous seasons completely
-    for (let s = 1; s < targetSeason; s++) {
-      const maxEp = seasonEpisodeCounts[s] || 1;
-      seasonsMap.set(s, addRangeToIntervals(seasonsMap.get(s) || [], 1, maxEp));
-    }
-
-    // Mark target season up to targetEpisode
-    seasonsMap.set(
-      targetSeason,
-      addRangeToIntervals(seasonsMap.get(targetSeason) || [], 1, targetEpisode)
-    );
-
-    const newSeasons: SeasonWatchRange[] = [];
-    for (const [season, ranges] of seasonsMap.entries()) {
-      newSeasons.push({ season, ranges });
-    }
-
-    const watchedCount = countTotalWatchedStandardEpisodes(newSeasons);
-    const newStatus = deriveWatchStatus({
-      mediaType: "tv",
-      watchedCount,
-      totalAiredCount: totalAiredSeriesEpisodes,
-    });
-
-    await collection.updateOne(
-      { _id: item._id },
-      {
-        $set: {
-          watchedEpisodes: newSeasons,
-          status: newStatus,
-          updatedAt: new Date(),
-        },
-      }
-    );
-
-    return (await collection.findOne({ _id: item._id }))!;
   }
 
   /**
@@ -303,34 +291,20 @@ export class TrackingService {
     userId: string | ObjectId,
     tmdbId: number
   ): Promise<TrackedItemDocument> {
-    const userObjectId = typeof userId === "string" ? new ObjectId(userId) : userId;
-    const db = await getDb();
-    const collection = db.collection<TrackedItemDocument>("tracked_items");
+    const key: TitleKey = { userId: toObjectId(userId), tmdbId, mediaType: "movie" };
 
-    const item = await collection.findOne({
-      userId: userObjectId,
-      tmdbId,
-      mediaType: "movie",
+    const changed = await this.changeTitle(key, (item) => {
+      if (!item) throw new NotFoundError("Movie not found in your watchlist.");
+
+      const isMovieWatched = item.status !== "watched";
+      const positions = isMovieWatched ? [] : item.positions || [];
+      return {
+        status: statusOf("movie", { isMovieWatched, watchedEpisodes: [], positions }, 0),
+        ...(item.positions && { positions }),
+      };
     });
 
-    if (!item) {
-      throw new NotFoundError("Movie not found in your watchlist.");
-    }
-
-    const isCurrentlyWatched = item.status === "watched";
-    const newStatus: WatchStatus = isCurrentlyWatched ? "want_to_watch" : "watched";
-
-    await collection.updateOne(
-      { _id: item._id },
-      {
-        $set: {
-          status: newStatus,
-          updatedAt: new Date(),
-        },
-      }
-    );
-
-    return (await collection.findOne({ _id: item._id }))!;
+    return changed!;
   }
 
   /**
@@ -501,11 +475,16 @@ export class TrackingService {
         }
       }
 
+      // An episode after that one that was stopped in the middle comes first
+      const started = (item.positions || [])
+        .filter(isAfter(highestSeason, highestEp))
+        .reduce<WatchPosition | null>((newest, p) => (newest && newest.at >= p.at ? newest : p), null);
+
       results.push({
         item,
         nextEpisode: {
-          season: highestSeason,
-          episode: highestEp + 1,
+          season: started?.season ?? highestSeason,
+          episode: started?.episode ?? highestEp + 1,
         },
       });
     }
