@@ -99,6 +99,7 @@ describe.skipIf(!hasTestDatabase)("Syncing with Forgaya", () => {
         {
           tmdbId: 101,
           mediaType: "movie",
+          addedAt: Math.floor((await saved(101)).createdAt.getTime() / 1000),
           changedAt: Math.floor((await saved(101)).updatedAt.getTime() / 1000),
           watched: false,
           watchedEpisodes: [],
@@ -107,6 +108,7 @@ describe.skipIf(!hasTestDatabase)("Syncing with Forgaya", () => {
         {
           tmdbId: 202,
           mediaType: "tv",
+          addedAt: expect.any(Number),
           changedAt: expect.any(Number),
           watched: false,
           watchedEpisodes: [{ season: 1, ranges: [[1, 1]] }],
@@ -120,6 +122,22 @@ describe.skipIf(!hasTestDatabase)("Syncing with Forgaya", () => {
       await TrackingService.setOverride(userId, 101, "movie", "on_hold");
       const { data } = await read();
       expect(data.items).toMatchObject([{ tmdbId: 101, watched: false, positions: [] }]);
+    });
+
+    it("tells a title that was removed and added again from one that only changed", async () => {
+      const longAgo = new Date("2026-01-01T00:00:00Z");
+      await send(movie({ watched: true }), series({ episode: 1, watched: true }));
+      await (await items()).updateMany({ userId }, { $set: { createdAt: longAgo } });
+      const today = Math.floor(Date.now() / 1000);
+
+      await TrackingService.removeTitle(userId, 101, "movie");
+      await addToList(101, "movie");
+      const { data } = await send(series({ episode: 2, watched: true }));
+      expect(data.items[0].addedAt).toBe(longAgo.getTime() / 1000);
+
+      const added = Object.fromEntries((await read()).data.items.map((i: { tmdbId: number; addedAt: number }) => [i.tmdbId, i.addedAt]));
+      expect(added[202]).toBe(longAgo.getTime() / 1000);
+      expect(added[101]).toBeGreaterThanOrEqual(today);
     });
 
     it("never gives the titles of someone else", async () => {
@@ -333,9 +351,22 @@ describe.skipIf(!hasTestDatabase)("Syncing with Forgaya", () => {
 
       await signIn(`${new ObjectId()}@example.com`);
       expect((await restore(file)).status).toBe(200);
-      const withoutTime = (items: object[]) => items.map((item) => ({ ...item, changedAt: 0 }));
+      const withoutTime = (items: object[]) => items.map((item) => ({ ...item, addedAt: 0, changedAt: 0 }));
       expect(withoutTime((await read()).data.items)).toEqual(withoutTime(before.data.items));
       expect((await saved(101)).status).toBe("currently_watching");
+    });
+
+    it("adds a removed title anew, and does not add one that is still there", async () => {
+      const longAgo = new Date("2026-01-01T00:00:00Z");
+      await send(movie({ watched: true }), series({ episode: 1, watched: true }));
+      await (await items()).updateMany({ userId }, { $set: { createdAt: longAgo } });
+      const file = await (await exportLibrary()).json();
+
+      await TrackingService.removeTitle(userId, 101, "movie");
+      const now = Date.now();
+      await restore(file);
+      expect((await saved(101)).createdAt.getTime()).toBeGreaterThanOrEqual(now);
+      expect((await saved(202)).createdAt).toEqual(longAgo);
     });
 
     it("keeps the newest places and every watched mark of both", async () => {

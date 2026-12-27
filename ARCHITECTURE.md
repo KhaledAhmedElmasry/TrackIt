@@ -131,7 +131,7 @@ To allow thousands of titles and tens of thousands of episodes per user without 
 
 [Forgaya](https://github.com/KhaledAhmedElmasry/forgaya) is the Windows app that plays the user's own files. It signs in with the same account through `/api/auth/*` and then uses two calls. It never opens the database.
 
-- `GET /api/sync` gives the whole account: each title with its watched marks, its places and when it last changed.
+- `GET /api/sync` gives the whole account: each title with its watched marks, its places, when it was added and when it last changed.
 - `POST /api/sync` takes what changed, at most 100 titles and 2,000 videos. It **sets** `watched` to a value and never toggles it, so sending the same thing twice changes nothing.
 
 Rules that hold for both sides:

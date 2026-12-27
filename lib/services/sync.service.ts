@@ -23,6 +23,8 @@ const TMDB_PATIENCE_MS = 4000;
 export interface SyncItem {
   tmdbId: number;
   mediaType: MediaType;
+  /** A title that was removed and added again has a new one. Forgaya has to see that. */
+  addedAt: number;
   changedAt: number;
   watched: boolean;
   watchedEpisodes: SeasonWatchRange[];
@@ -34,11 +36,14 @@ export interface SyncAccount {
   items: SyncItem[];
 }
 
+const toSeconds = (date: Date) => Math.floor(date.getTime() / 1000);
+
 function toSyncItem(item: TrackedItemDocument): SyncItem {
   return {
     tmdbId: item.tmdbId,
     mediaType: item.mediaType,
-    changedAt: Math.floor(item.updatedAt.getTime() / 1000),
+    addedAt: toSeconds(item.createdAt),
+    changedAt: toSeconds(item.updatedAt),
     watched: item.mediaType === "movie" && item.status === "watched",
     watchedEpisodes: item.watchedEpisodes || [],
     positions: item.positions || [],
