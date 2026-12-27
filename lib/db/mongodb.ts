@@ -7,7 +7,14 @@
  * connection limits (max 500 connections, ~100 ops/sec).
  */
 
-import { MongoClient, MongoClientOptions, Db } from "mongodb";
+import {
+  Db,
+  MongoClient,
+  MongoClientOptions,
+  MongoError,
+  MongoNetworkError,
+  MongoServerSelectionError,
+} from "mongodb";
 
 // MongoDB Atlas free tier connection pooling configuration
 const options: MongoClientOptions = {
@@ -67,4 +74,13 @@ export function getMongoClientPromise(): Promise<MongoClient> {
 export async function getDb(dbName?: string): Promise<Db> {
   const client = await getMongoClientPromise();
   return client.db(dbName || process.env.MONGODB_DB_NAME || LEGACY_DEFAULT_DB_NAME);
+}
+
+/** Whether a query failed because of the connection, and not because of the query. */
+export function isDatabaseUnreachable(error: unknown): boolean {
+  return (
+    error instanceof MongoNetworkError ||
+    error instanceof MongoServerSelectionError ||
+    (error instanceof MongoError && error.hasErrorLabel("RetryableWriteError"))
+  );
 }
