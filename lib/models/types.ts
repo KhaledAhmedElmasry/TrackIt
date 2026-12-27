@@ -65,6 +65,18 @@ export interface SeasonWatchRange {
   ranges: [number, number][]; // [from, to] inclusive
 }
 
+/**
+ * Where the viewer stopped in a video that Forgaya played. A movie has neither a
+ * season nor an episode. All times are whole seconds, "at" since 1970.
+ */
+export interface WatchPosition {
+  season?: number;
+  episode?: number;
+  seconds: number;
+  length: number;
+  at: number;
+}
+
 export interface MinimalSnapshot {
   tmdbId?: number;
   mediaType?: MediaType;
@@ -96,6 +108,7 @@ export interface TrackedItemDocument {
   minimalSnapshot: MinimalSnapshot;
   lastSeenAiredEpisode?: LastSeenAiredEpisode | null;
   watchedEpisodes: SeasonWatchRange[];
+  positions?: WatchPosition[]; // Only titles that were started in Forgaya have it
   createdAt: Date;
   updatedAt: Date;
 }
