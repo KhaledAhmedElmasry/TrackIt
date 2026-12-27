@@ -46,6 +46,12 @@ interface CollectionDetail {
   parts: CollectionPart[];
 }
 
+const MOVIE_LIST_LABELS: Record<TrackedItemDocument["status"], string> = {
+  want_to_watch: "ON YOUR WATCHLIST",
+  currently_watching: "CURRENTLY WATCHING",
+  watched: "IN YOUR WATCHED LIST",
+};
+
 /** Number of regular episodes the user has watched in one season. */
 function countWatchedInSeason(tracked: TrackedItemDocument | null, seasonNumber: number): number {
   const entry = tracked?.watchedEpisodes?.find((e) => e.season === seasonNumber);
@@ -775,7 +781,7 @@ export function TitleDetailClient({ params }: TitleDetailClientProps) {
               >
                 <div className="flex flex-col gap-1">
                   <span className="font-mono text-xs font-semibold tracking-[0.12em]">
-                    {tracked.status === "watched" ? "IN YOUR WATCHED LIST" : "ON YOUR WATCHLIST"}
+                    {MOVIE_LIST_LABELS[tracked.status]}
                   </span>
                   <span className="font-display font-black text-4xl leading-none">
                     {tracked.status === "watched" ? "Seen it" : "Watched it yet?"}
