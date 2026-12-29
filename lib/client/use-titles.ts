@@ -67,7 +67,7 @@ type NowShowing = HomeSummary["nowShowing"][number];
 export function useHome() {
   const { user } = useAuth();
   const userId = user?.id;
-  const { data } = useCachedFetch<HomeSummary>(userId ? HOME_URL : null, userId);
+  const { data, problem, refresh } = useCachedFetch<HomeSummary>(userId ? HOME_URL : null, userId);
   const waiting = useWaiting(userId);
 
   const home = useMemo(
@@ -85,13 +85,13 @@ export function useHome() {
     [userId]
   );
 
-  return { home, markNext };
+  return { home, problem, markNext, refresh };
 }
 
 export function useLibrary() {
   const { user } = useAuth();
   const userId = user?.id;
-  const { data, isLoading, refresh } = useCachedFetch<Library>(userId ? LIBRARY_URL : null, userId);
+  const { data, isLoading, problem, refresh } = useCachedFetch<Library>(userId ? LIBRARY_URL : null, userId);
   const waiting = useWaiting(userId);
 
   const library = useMemo(
@@ -113,5 +113,5 @@ export function useLibrary() {
     [userId]
   );
 
-  return { library, isLoading, add, refresh };
+  return { library, isLoading, problem, add, refresh };
 }

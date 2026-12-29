@@ -2,7 +2,7 @@ import Image from "next/image";
 import type { MediaType } from "@/lib/models/types";
 import { Icon } from "./icon";
 
-const SIZES = { poster: "w342", wide: "w780", still: "w300" } as const;
+const SIZES = { poster: "w342", large: "w1280", wide: "w780", still: "w300" } as const;
 
 interface PosterProps {
   /** The path of the picture in TMDB. */
