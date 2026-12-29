@@ -14,7 +14,7 @@ TrackIt is a single Next.js App Router app (UI and API in one codebase) that run
 
 - **Films and series in one place.** Search TMDB, add titles to *Want to watch*, and lists update themselves: a series moves to *Watching* when you tick an episode and to *Watched* when you finish it. Mark titles *On hold* or *Dropped* by hand.
 - **Episode checklist.** Season tabs with progress, one-tap tick boxes, *Watched up to here*, *Mark season watched*, locked unaired episodes, and specials kept out of your totals.
-- **Home screen that knows what's next.** *Now showing* lists the next episode of everything in progress, *Coming soon* lists upcoming air dates, and *Your reels* shows list counts.
+- **Home knows what is next.** The first card offers the next episode of a series in progress, *Watching now* shows all of them, *Coming soon* the dates of new episodes, and *My lists* how much is on each list.
 - **New-episode alerts.** A daily job checks your series and sends one combined push per user through [ntfy](https://ntfy.sh) (private random topic) and/or [Bark](https://github.com/Finb/Bark) on iOS, plus an in-app notification.
 - **Picks for you.** Google Gemini suggests titles from your ratings and history; every suggestion is checked against TMDB before it is shown.
 - **Ratings** from 0 to 10, with up to two decimals.
@@ -123,6 +123,7 @@ components/
   ui/                  Building blocks of every page: buttons, dialogs, posters, icons
   layout/              The menu of a wide window and of a phone, the bar at the top
   search/              The search bar and its results
+  home/ lists/ notifications/  What these pages are made of
   title/               Title page (actions, episode checklist, franchise list)
   auth/ pwa/ brand/
 lib/
