@@ -23,10 +23,15 @@ export interface TitleInfo {
   yearRange: string;
 }
 
+export interface SeasonNumbers extends SeasonSize {
+  /** Left out when it is 1. In some series the second season goes on with 62. */
+  firstEpisode?: number;
+}
+
 /** The episodes of a series, for its state and for marking whole seasons. */
 export interface SeriesSize {
   totalEpisodes: number;
-  seasons: SeasonSize[];
+  seasons: SeasonNumbers[];
 }
 
 /** A title in the viewer's lists, as the server sends it. */
@@ -36,6 +41,7 @@ export type TitleChange =
   | { type: "add"; info: TitleInfo; notify: boolean }
   | { type: "remove" }
   | { type: "episodes"; season: number; episodes: number[]; watched: boolean }
+  /** `lastEpisode` counts from the start of the season, also when its numbers do not start at 1. */
   | { type: "season"; season: number; lastEpisode: number }
   | { type: "upTo"; season: number; episode: number }
   | { type: "movie"; watched: boolean }
@@ -45,10 +51,10 @@ export type TitleChange =
 
 export const isSameTitle = (a: TitleKey, b: TitleKey) => a.tmdbId === b.tmdbId && a.mediaType === b.mediaType;
 
-function markUpTo(watched: SeasonWatchRange[], season: number, lastEpisode: number): SeasonWatchRange[] {
+function markRange(watched: SeasonWatchRange[], season: number, from: number, to: number): SeasonWatchRange[] {
   // The range functions change the ranges that they are given, so they get a copy
   const saved = (watched.find((s) => s.season === season)?.ranges ?? []).map(([from, to]): [number, number] => [from, to]);
-  const marked = { season, ranges: addRangeToIntervals(saved, 1, lastEpisode) };
+  const marked = { season, ranges: addRangeToIntervals(saved, from, to) };
   return watched.some((s) => s.season === season)
     ? watched.map((s) => (s.season === season ? marked : s))
     : [...watched, marked];
@@ -92,6 +98,10 @@ export function applyChange(
   if (!title || change.type === "remove") return null;
 
   const watched = title.watchedEpisodes ?? [];
+  const firstOf = (season: number) => size?.seasons.find((s) => s.seasonNumber === season)?.firstEpisode ?? 1;
+  /** Marks the first episodes of a season, as many as `count`. */
+  const markFirst = (all: SeasonWatchRange[], season: number, count: number) =>
+    markRange(all, season, firstOf(season), firstOf(season) + count - 1);
   switch (change.type) {
     case "episodes": {
       const videos = change.episodes.map((episode) => ({
@@ -107,13 +117,13 @@ export function applyChange(
       return { ...next, notify: title.notify || isStarted };
     }
     case "season":
-      return withWatched(title, markUpTo(watched, change.season, change.lastEpisode), size);
+      return withWatched(title, markFirst(watched, change.season, change.lastEpisode), size);
     case "upTo": {
       const before = (size?.seasons ?? []).filter(
         ({ seasonNumber }) => seasonNumber > 0 && seasonNumber < change.season
       );
-      const marked = before.reduce((all, s) => markUpTo(all, s.seasonNumber, s.episodeCount), watched);
-      return withWatched(title, markUpTo(marked, change.season, change.episode), size);
+      const marked = before.reduce((all, s) => markFirst(all, s.seasonNumber, s.episodeCount), watched);
+      return withWatched(title, markRange(marked, change.season, firstOf(change.season), change.episode), size);
     }
     case "movie": {
       const positions = change.watched ? [] : (title.positions ?? []);

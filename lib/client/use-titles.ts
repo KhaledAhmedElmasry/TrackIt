@@ -9,8 +9,8 @@
 import { useCallback, useMemo } from "react";
 import { useAuth } from "@/components/auth/auth-context";
 import type { HomeSummary } from "@/lib/services/tracking.service";
-import type { TmdbTitleDetail } from "@/lib/services/tmdb.service";
-import { useCachedFetch } from "./cache";
+import type { TmdbSeasonDetail, TmdbTitleDetail } from "@/lib/services/tmdb.service";
+import { cacheKey, getCached, useCachedFetch, useCacheReader } from "./cache";
 import { HOME_URL, LIBRARY_URL, press, titleUrl, useWaiting } from "./outbox";
 import {
   applyChange,
@@ -27,6 +27,23 @@ import {
 interface TitlePage {
   details: TmdbTitleDetail;
   tracked: TrackedTitle | null;
+}
+
+/** Lists of episodes are the same for everyone, so one copy serves every account. */
+const EVERYONE = "tmdb";
+const seasonUrl = (tmdbId: number, season: number) => `/api/tmdb/season?tvId=${tmdbId}&season=${season}`;
+
+/** The episodes of one season, or nothing without a number. */
+export function useSeason(tmdbId: number, season: number | null) {
+  return useCachedFetch<TmdbSeasonDetail>(season === null ? null : seasonUrl(tmdbId, season), EVERYONE);
+}
+
+const seasonKey = (tmdbId: number, season: number) => cacheKey(EVERYONE, seasonUrl(tmdbId, season));
+
+/** Gives the episodes of the seasons that were loaded before. It never asks for them. */
+export function useKnownSeasons(tmdbId: number) {
+  const read = useCacheReader();
+  return (season: number) => read<TmdbSeasonDetail>(seasonKey(tmdbId, season));
 }
 
 /** One title: what it is, how far the viewer is, and `change` for every button on its page. */
@@ -49,7 +66,10 @@ export function useTitle(tmdbId: number, mediaType: TitleKey["mediaType"]) {
     (wanted: TitleChange) => {
       if (!userId || !details) return;
       const { title, posterPath, yearRange, totalEpisodes = 0, seasonsSummary = [] } = details;
-      const seasons = seasonsSummary.map(({ seasonNumber, episodeCount }) => ({ seasonNumber, episodeCount }));
+      const seasons = seasonsSummary.map(({ seasonNumber, episodeCount }) => {
+        const firstEpisode = getCached<TmdbSeasonDetail>(seasonKey(tmdbId, seasonNumber))?.episodes[0]?.episodeNumber ?? 1;
+        return { seasonNumber, episodeCount, ...(firstEpisode !== 1 && { firstEpisode }) };
+      });
       const size = mediaType === "tv" ? { totalEpisodes, seasons } : undefined;
       const add: TitleChange = { type: "add", info: { title, posterPath, yearRange }, notify: mediaType === "tv" };
       // A mark needs the title in the lists first
@@ -113,5 +133,17 @@ export function useLibrary() {
     [userId]
   );
 
-  return { library, isLoading, add, refresh };
+  /** Marks a movie from anywhere. One that is on no list is added first. */
+  const setWatched = useCallback(
+    (tmdbId: number, info: TitleInfo, watched: boolean) => {
+      if (!userId) return;
+      const title = { tmdbId, mediaType: "movie" as const };
+      const mark: TitleChange = { type: "movie", watched };
+      const isAdded = library?.items.some((item) => isSameTitle(item, title));
+      press(userId, { ...title, name: info.title }, ...(isAdded ? [mark] : [{ type: "add" as const, info, notify: false }, mark]));
+    },
+    [userId, library]
+  );
+
+  return { library, isLoading, add, setWatched, refresh };
 }
