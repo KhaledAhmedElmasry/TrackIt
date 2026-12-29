@@ -103,6 +103,14 @@ docker run -d --rm --name trackit-test-db -p 127.0.0.1:27017:27017 mongo:8
 TEST_MONGODB_URI=mongodb://localhost:27017/ npm test
 ```
 
+The browser tests in `e2e/` open the built site as a computer, an Android phone and an iPhone, and press the buttons. They use made-up titles, a pretend TMDB and the same kind of database, and block every address outside your computer. On GitHub they run on every pull request, and keep the pictures they took:
+
+```bash
+npx playwright install chromium webkit
+npm run build
+TEST_MONGODB_URI=mongodb://localhost:27017/ npm run test:browser
+```
+
 CI runs lint, type-check, tests and a production build on every push and pull request to `master`.
 
 ---
@@ -134,6 +142,7 @@ public/                Service worker, icons
 scripts/               Icon generator
 tests/unit/            Vitest suite
 tests/integration/     Tests with a real MongoDB
+e2e/                   Tests in real browsers
 ```
 
 [ARCHITECTURE.md](ARCHITECTURE.md) explains the layering, security model and conventions.

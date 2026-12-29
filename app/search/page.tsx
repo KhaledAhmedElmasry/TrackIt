@@ -16,7 +16,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-context";
-import { useCachedFetch } from "@/lib/client/cache";
+import { useLibrary } from "@/lib/client/use-titles";
 import { apiErrorMessage } from "@/lib/client/api-error";
 
 interface SearchResultItem {
@@ -59,9 +59,8 @@ export default function SearchPage() {
   const [results, setResults] = useState<SearchResultItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // Titles added on this page, shown immediately while the library cache refreshes
+  // Titles added together, shown immediately while the library cache refreshes
   const [addedMap, setAddedMap] = useState<TrackedSummary>({});
-  const [addingId, setAddingId] = useState<string | null>(null);
 
   // Multi-select bulk state
   const [isMultiSelect, setIsMultiSelect] = useState(false);
@@ -72,9 +71,7 @@ export default function SearchPage() {
   const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // User library (shared cache with My Lists) to show which results are already tracked
-  const { data: library, refresh: refreshLibrary } = useCachedFetch<{
-    items: Array<{ tmdbId: number; mediaType: string; status: TrackedSummary[string]["status"] }>;
-  }>(user ? "/api/tracking" : null, user?.id);
+  const { library, add, refresh: refreshLibrary } = useLibrary();
   const trackedMap = useMemo(() => {
     const map: TrackedSummary = {};
     for (const item of library?.items ?? []) {
@@ -114,7 +111,7 @@ export default function SearchPage() {
 
         if (!res.ok) {
           const json = await res.json().catch(() => null);
-          throw new Error(json?.error || `Search failed (${res.status})`);
+          throw new Error(apiErrorMessage(json, `Search failed (${res.status})`));
         }
 
         const json = await res.json();
@@ -165,45 +162,6 @@ export default function SearchPage() {
       }
     };
   }, [query, filterType, performSearch]);
-
-  // One-tap Add to Want to Watch
-  const handleQuickAdd = async (item: SearchResultItem, e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-
-    const key = `${item.mediaType}-${item.id}`;
-    setAddingId(key);
-
-    try {
-      const res = await fetch("/api/tracking", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          tmdbId: item.id,
-          mediaType: item.mediaType,
-          title: item.title,
-          posterPath: item.posterPath,
-          yearRange: item.yearRange,
-          notify: item.mediaType === "tv",
-        }),
-      });
-
-      if (res.ok) {
-        setAddedMap((prev) => ({
-          ...prev,
-          [key]: { status: "want_to_watch" },
-        }));
-        void refreshLibrary();
-      } else {
-        const json = await res.json();
-        alert(apiErrorMessage(json, "Failed to add title"));
-      }
-    } catch {
-      alert("Failed to track title. Check network connection.");
-    } finally {
-      setAddingId(null);
-    }
-  };
 
   // Toggle multi-select checkbox for an item
   const toggleSelectItem = (key: string, e: React.MouseEvent) => {
@@ -406,7 +364,6 @@ export default function SearchPage() {
             const itemKey = `${item.mediaType}-${item.id}`;
             const tracked = trackedMap[itemKey];
             const isSelected = selectedKeys.has(itemKey);
-            const isAdding = addingId === itemKey;
 
             return (
               <li key={itemKey} className="group flex flex-col gap-2.5">
@@ -460,11 +417,15 @@ export default function SearchPage() {
                 ) : (
                   <button
                     type="button"
-                    onClick={(e) => handleQuickAdd(item, e)}
-                    disabled={isAdding}
-                    className="btn-outline h-10 rounded-[9px] border border-green text-green text-[13px] font-bold flex items-center justify-center gap-1.5 hover:bg-green hover:text-ink transition-colors disabled:opacity-60"
+                    onClick={() =>
+                      add(
+                        { tmdbId: item.id, mediaType: item.mediaType },
+                        { title: item.title, posterPath: item.posterPath, yearRange: item.yearRange }
+                      )
+                    }
+                    className="btn-outline h-10 rounded-[9px] border border-green text-green text-[13px] font-bold flex items-center justify-center gap-1.5 hover:bg-green hover:text-ink transition-colors"
                   >
-                    {isAdding ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" strokeWidth={2.6} />}
+                    <Plus className="w-4 h-4" strokeWidth={2.6} />
                     Want to watch
                   </button>
                 )}

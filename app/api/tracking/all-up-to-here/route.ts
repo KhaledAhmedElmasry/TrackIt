@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { getSessionContext } from "@/lib/auth/session";
+import { requireSession } from "@/lib/auth/session";
 import { TrackingService } from "@/lib/services/tracking.service";
-import { UnauthorizedError } from "@/lib/errors/app-error";
+import { handleApiError } from "@/lib/errors/app-error";
+import { readJson } from "@/lib/utils/read-json";
 
 const MarkAllUpToHereSchema = z.object({
   tmdbId: z.number().int().positive(),
@@ -18,13 +19,9 @@ const MarkAllUpToHereSchema = z.object({
  */
 export async function POST(req: NextRequest) {
   try {
-    const session = await getSessionContext();
-    if (!session) {
-      throw new UnauthorizedError("Authentication required");
-    }
+    const session = await requireSession();
 
-    const body = await req.json();
-    const parsed = MarkAllUpToHereSchema.parse(body);
+    const parsed = MarkAllUpToHereSchema.parse(await readJson(req));
 
     // Convert string keys to numbers for seasonEpisodeCounts
     const countsMap: Record<number, number> = {};
@@ -46,15 +43,6 @@ export async function POST(req: NextRequest) {
       data: { item: updated },
     });
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return NextResponse.json(
-        { success: false, error: error.issues[0]?.message || "Invalid input data" },
-        { status: 400 }
-      );
-    }
-    const message = error instanceof Error ? error.message : "Failed to mark episodes";
-    const status = error instanceof UnauthorizedError ? 401 : 500;
-    return NextResponse.json({ success: false, error: message }, { status });
+    return handleApiError(error);
   }
 }
-

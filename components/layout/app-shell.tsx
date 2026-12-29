@@ -19,6 +19,7 @@ import { ServiceWorkerRegister } from "../pwa/service-worker-register";
 import { AuthProvider } from "../auth/auth-context";
 import { UnverifiedBanner } from "../auth/unverified-banner";
 import { FirstRunSetupModal } from "../auth/first-run-setup-modal";
+import { SaveProblem } from "../tracking/save-problem";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
@@ -26,6 +27,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <OfflineProvider>
         <ServiceWorkerRegister />
         <FirstRunSetupModal />
+        <SaveProblem />
         <div className="min-h-screen bg-ink text-cream flex flex-col md:flex-row antialiased selection:bg-green/30">
           {/* PC / Desktop Sidebar */}
           <React.Suspense fallback={<div className="hidden md:block fixed inset-y-0 left-0 w-64 bg-night" />}>

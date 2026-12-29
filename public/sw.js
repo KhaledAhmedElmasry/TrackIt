@@ -101,7 +101,12 @@ self.addEventListener("fetch", (event) => {
         .catch(() => {
           // Serve cached response if offline
           return caches.match(request).then((cached) => {
-            if (cached) return cached;
+            if (cached) {
+              // The page may know something newer, so it has to know that this is old
+              const headers = new Headers(cached.headers);
+              headers.set("X-Offline-Copy", "1");
+              return new Response(cached.body, { status: cached.status, headers });
+            }
             return new Response(
               JSON.stringify({
                 error: {

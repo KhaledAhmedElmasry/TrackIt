@@ -13,6 +13,7 @@ import {
   isEpisodeInRange,
   removeEpisodeFromRanges,
 } from "./ranges";
+import { countAllEpisodes, countRealEpisodes, type SeasonSize, type SeriesSize } from "./real-episodes";
 
 /** One video of a title. A movie has neither a season nor an episode. */
 export interface VideoKey {
@@ -114,13 +115,19 @@ export function mergePlaces(saved: WatchPosition[], incoming: WatchPosition[]): 
  *
  * It follows the watched marks. A title that is not finished is also "currently
  * watching" while a video of it was stopped in the middle. A special never brings
- * back a finished series, because specials do not count toward its episodes.
+ * back a finished series, because specials do not count toward its episodes. With the
+ * seasons of the series, marks for episodes that do not exist do not count either.
  */
-export function statusOf(mediaType: MediaType, progress: Progress, totalEpisodes: number): WatchStatus {
+export function statusOf(
+  mediaType: MediaType,
+  progress: Progress,
+  totalEpisodes: number,
+  seasons?: SeasonSize[]
+): WatchStatus {
   const marked = deriveWatchStatus({
     mediaType,
-    watchedCount: countTotalWatchedStandardEpisodes(progress.watchedEpisodes),
-    totalAiredCount: totalEpisodes,
+    watchedCount: countRealEpisodes(progress.watchedEpisodes, seasons),
+    totalAiredCount: countAllEpisodes({ totalEpisodes, seasons }),
     isMovieWatched: progress.isMovieWatched,
   });
   const started = progress.positions.filter((p) => !isVideoWatched(progress, p));
@@ -128,4 +135,21 @@ export function statusOf(mediaType: MediaType, progress: Progress, totalEpisodes
   if (marked === "want_to_watch" && started.length > 0) return "currently_watching";
   if (marked === "watched" && started.some((p) => p.season)) return "currently_watching";
   return marked;
+}
+
+/** Whether a mark of a regular episode was taken away. */
+export function isAnyUnmarked(before: SeasonWatchRange[], after: SeasonWatchRange[]): boolean {
+  return before.some(({ season, ranges }) => {
+    const left = after.find((s) => s.season === season)?.ranges ?? [];
+    return season > 0 && ranges.some(([from, to]) => !left.some((range) => range[0] <= from && range[1] >= to));
+  });
+}
+
+/**
+ * The list of a series when its number of episodes may not be known. What was finished
+ * stays so then, while no mark was taken away.
+ */
+export function statusOfSeries(progress: Progress, size: SeriesSize | null, staysFinished: boolean): WatchStatus {
+  if (size) return statusOf("tv", progress, size.totalEpisodes, size.seasons);
+  return statusOf("tv", progress, staysFinished ? countTotalWatchedStandardEpisodes(progress.watchedEpisodes) : 0);
 }

@@ -8,11 +8,13 @@
 
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
+import { isDatabaseUnreachable } from "../db/mongodb";
 
 export type ErrorCode =
   | "VALIDATION_ERROR"
   | "UNAUTHORIZED"
   | "FORBIDDEN"
+  | "WRONG_PASSWORD"
   | "NOT_FOUND"
   | "CONFLICT"
   | "RATE_LIMIT_EXCEEDED"
@@ -62,6 +64,16 @@ export class ForbiddenError extends AppError {
   }
 }
 
+/**
+ * The password that confirms a step was wrong. It is not a 401, because the sign-in is
+ * still good and an app must not end it.
+ */
+export class WrongPasswordError extends AppError {
+  constructor(message = "Incorrect password") {
+    super(message, 403, "WRONG_PASSWORD");
+  }
+}
+
 export class NotFoundError extends AppError {
   constructor(message = "Resource not found") {
     super(message, 404, "NOT_FOUND");
@@ -96,7 +108,10 @@ export class ServiceUnavailableError extends AppError {
  * Standardized API Error Handler
  * Converts thrown errors into clean, typed JSON responses with appropriate HTTP status codes.
  */
-export function handleApiError(error: unknown): NextResponse {
+export function handleApiError(cause: unknown): NextResponse {
+  // A short outage is not the fault of what was asked, and it can be asked again
+  const error = isDatabaseUnreachable(cause) ? new ServiceUnavailableError() : cause;
+
   // Handle Zod validation errors
   if (error instanceof ZodError) {
     const formattedErrors = error.issues.map((issue) => ({
