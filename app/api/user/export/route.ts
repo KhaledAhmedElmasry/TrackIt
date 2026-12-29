@@ -47,6 +47,7 @@ export async function GET() {
         notify: item.notify ?? false,
         minimalSnapshot: item.minimalSnapshot,
         watchedEpisodes: item.watchedEpisodes || [],
+        positions: item.positions || [],
         createdAt: item.createdAt,
         updatedAt: item.updatedAt,
       })),

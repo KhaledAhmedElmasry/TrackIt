@@ -4,11 +4,9 @@ import { z } from "zod";
 import { getSessionContext } from "@/lib/auth/session";
 import { getDb } from "@/lib/db/mongodb";
 import { UnauthorizedError } from "@/lib/errors/app-error";
-import {
-  addRangeToIntervals,
-  countTotalWatchedStandardEpisodes,
-  deriveWatchStatus,
-} from "@/lib/services/tracking.service";
+import { addRangeToIntervals } from "@/lib/services/tracking.service";
+import { dropFinishedPlaces, mergePlaces, statusOf } from "@/lib/utils/progress";
+import { watchPositionSchema } from "@/lib/validations/sync.schema";
 import { TrackedItemDocument, SeasonWatchRange } from "@/lib/models/types";
 
 const ImportItemSchema = z.object({
@@ -34,6 +32,7 @@ const ImportItemSchema = z.object({
     )
     .max(200)
     .optional(),
+  positions: z.array(watchPositionSchema).max(5000).optional(),
 });
 
 const ImportPayloadSchema = z.object({
@@ -88,6 +87,7 @@ export async function POST(req: NextRequest) {
           },
           lastSeenAiredEpisode: null,
           watchedEpisodes: (item.watchedEpisodes as SeasonWatchRange[]) || [],
+          ...(item.positions && { positions: item.positions }),
           createdAt: new Date(),
           updatedAt: new Date(),
         };
@@ -112,23 +112,24 @@ export async function POST(req: NextRequest) {
           }
         }
 
-        const watchedCount = countTotalWatchedStandardEpisodes(mergedSeasons);
-        const derivedStatus =
-          item.mediaType === "tv"
-            ? deriveWatchStatus({
-                mediaType: "tv",
-                watchedCount,
-                totalAiredCount: 0,
-              })
-            : existing.status === "watched" || item.status === "watched"
-            ? "watched"
-            : "want_to_watch";
+        const isMovieWatched =
+          item.mediaType === "movie" && (existing.status === "watched" || item.status === "watched");
+        const mergedPositions = mergePlaces(existing.positions || [], item.positions || []);
+        const positions = isMovieWatched
+          ? []
+          : dropFinishedPlaces(mergedPositions, [], mergedSeasons);
+        const derivedStatus = statusOf(
+          item.mediaType,
+          { isMovieWatched, watchedEpisodes: mergedSeasons, positions },
+          0
+        );
 
         await collection.updateOne(
           { _id: existing._id },
           {
             $set: {
               watchedEpisodes: mergedSeasons,
+              ...((existing.positions || item.positions) && { positions }),
               status: derivedStatus,
               rating: item.rating !== undefined ? item.rating : existing.rating,
               override: item.override !== undefined ? item.override : existing.override,

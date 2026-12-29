@@ -76,6 +76,8 @@ To allow thousands of titles and tens of thousands of episodes per user without 
   ```
 - This reduces storage footprint by over 95% compared to individual episode records.
 
+- A title that was stopped in the middle in Forgaya also has `positions`: the season, the episode, the second, the length and when that was. A movie has neither a season nor an episode there. Marking a video as watched removes its place, so the list stays short.
+
 ---
 
 ## 4. Security & Privacy Model
@@ -123,3 +125,19 @@ To allow thousands of titles and tens of thousands of episodes per user without 
 - Deduplicates tracked series across users, fetching TMDB updates with one user's decrypted key and updating in-app notifications and ntfy.sh pushes.
 - Performs automated cleanup of unverified accounts (>7 days), read notifications (>30 days), and expired tokens.
 
+---
+
+## 7. Sync with Forgaya
+
+[Forgaya](https://github.com/KhaledAhmedElmasry/forgaya) is the Windows app that plays the user's own files. It signs in with the same account through `/api/auth/*` and then uses two calls. It never opens the database.
+
+- `GET /api/sync` gives the whole account: each title with its watched marks, its places, when it was added and when it last changed.
+- `POST /api/sync` takes what changed, at most 100 titles and 2,000 videos. It **sets** `watched` to a value and never toggles it, so sending the same thing twice changes nothing.
+
+Rules that hold for both sides:
+
+- **The state of a title** comes from `statusOf` in `lib/utils/progress.ts`, for the site's buttons, the import and the sync alike. A title with a place in an unfinished video is *currently watching*. A special does not bring a finished series back.
+- **The newest place wins.** An older one is ignored.
+- **No change is lost.** Watched marks and places are written through `TrackingService.changeTitle`. It writes only if the title is still as it was read, and otherwise starts again.
+- **A short outage signs nobody out.** These calls use `requireSession`, which answers 503 when the database can not be reached, and 401 only when there is no session.
+- **A sign-in stays while the app is used.** A session with less than 15 of its 30 days left gets the 30 days again. The site itself does not do this.
