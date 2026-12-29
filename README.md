@@ -94,7 +94,7 @@ node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"   # CRO
 | `npm test` | Unit tests (Vitest). The tests with a real database run too when `TEST_MONGODB_URI` is set |
 | `npm run type-check` | TypeScript, no emit |
 | `npm run lint` | ESLint |
-| `npx tsx scripts/generate-icons.ts` | Re-render the PWA icons from `public/icons/*.svg` |
+| `node scripts/generate-icons.ts` | Make the icons again from `components/brand/mark.ts` |
 
 The tests in `tests/integration/` need a MongoDB on your own computer. They refuse any other address, make a database of their own and remove it at the end:
 
@@ -113,14 +113,16 @@ CI runs lint, type-check, tests and a production build on every push and pull re
 app/
   api/                 Route handlers: auth, tracking, tmdb, notifications, recommendations,
                        user (export/import/username/bark), keys, sync (Forgaya), cron/daily, health
-  title/[type]/[id]/   Film or series page
-  page.tsx             Home (Now showing, Coming soon, Your reels)
-  search/ lists/ recommendations/ notifications/ profile/
-  login/ signup/ verify-email/ forgot-password/ reset-password/
-  globals.css          Palette tokens, fonts, button and card states
+  (main)/              Pages with the menu and the search: Home, search, lists,
+                       recommendations, notifications, profile, title/[type]/[id]
+  (auth)/              login, signup, verify-email, forgot-password, reset-password
+  styles/tokens.css    The palette, the only place with colors
+  globals.css          What holds for every page
   manifest.ts          PWA manifest
 components/
-  layout/              App shell, desktop sidebar, phone top bar and bottom tabs
+  ui/                  Building blocks of every page: buttons, dialogs, posters, icons
+  layout/              The menu of a wide window and of a phone, the bar at the top
+  search/              The search bar and its results
   title/               Title page (actions, episode checklist, franchise list)
   auth/ pwa/ brand/
 lib/

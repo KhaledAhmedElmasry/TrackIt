@@ -106,15 +106,16 @@ To allow thousands of titles and tens of thousands of episodes per user without 
 
 ---
 
-## 5. PWA Shell & Apple iOS Design System
+## 5. The Look and the Frame
 
-- **Dark Theme ONLY**: Strict dark mode with deep black `#000000` system background and `#161618` card surfaces. No light mode permitted.
-- **Glassmorphism**: Apple-style translucent blurred bars (`backdrop-filter: blur(24px) saturate(190%)`).
-- **Responsive Navigation**:
-  - Phone: Translucent 5-tab bottom navigation bar with safe-area insets (`env(safe-area-inset-bottom)`) and minimum 44px touch targets.
-  - PC / Desktop: Fixed left sidebar with brand badge and TMDB attribution.
-- **Top Header**: Translucent blurred header with unread notification bell badge.
-- **Service Worker (`public/sw.js`)**: Caches App Shell assets for instant launch. Detects offline state, rendering an iOS-style translucent amber banner and disabling write actions (read-only offline in v1).
+- **One palette**, Deep water, shared with Forgaya. The colors live in `app/styles/tokens.css` and nowhere else. Tailwind's own colors are removed, and `tests/palette` fails for a color outside the palette and for text that is too close to its background. `lib/brand.ts` repeats a few of them for the emails, the manifest and the icons, and a test keeps both the same.
+- **Amber and red** have one meaning each, a warning and a mistake or a delete. They are a small icon or an outline, never a filled area.
+- **One name.** Everything a visitor reads takes the name from `lib/brand.ts`. The names of the cookie, the database and the browser cache stay as they were.
+- **One mark.** `components/brand/mark.ts` is drawn in the menu, and `scripts/generate-icons.ts` makes the icons from it.
+- **Two frames.** `app/(main)` has the menu and the search at the top. `app/(auth)` has only the logo. A wide window has a floating sidebar, and a phone a bar at the bottom.
+- **The search** is part of the frame. Typing on any page opens `/search`, and the address follows what is typed.
+- **Building blocks** are in `components/ui`. A page is made of those.
+- **Service worker (`public/sw.js`)**: keeps the pages for a start without a connection. A note at the top then says that changes can not be saved.
 
 ---
 

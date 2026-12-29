@@ -1,8 +1,8 @@
 import { Suspense } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import HomePage from "@/app/page";
-import ListsPage from "@/app/lists/page";
+import HomePage from "@/app/(main)/page";
+import ListsPage from "@/app/(main)/lists/page";
 import { TitleDetailClient } from "@/components/title/title-detail-client";
 import { SaveProblem } from "@/components/tracking/save-problem";
 import { cacheKey, clearCache, setCached } from "@/lib/client/cache";

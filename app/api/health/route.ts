@@ -7,6 +7,7 @@
  */
 
 import { NextResponse } from "next/server";
+import { BRAND } from "@/lib/brand";
 import { getDb } from "@/lib/db/mongodb";
 import { handleApiError } from "@/lib/errors/app-error";
 
@@ -31,7 +32,7 @@ export async function GET() {
     return NextResponse.json({
       status: "healthy",
       timestamp: new Date().toISOString(),
-      service: "TrackIt API",
+      service: `${BRAND.name} API`,
       database: {
         status: dbStatus,
         latencyMs: dbLatencyMs,

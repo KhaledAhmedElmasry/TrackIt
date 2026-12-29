@@ -11,7 +11,6 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { Logo } from "@/components/brand/logo";
 import { useRouter } from "next/navigation";
 import { Lock, Mail, Loader2, ArrowRight, ShieldCheck } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-context";
@@ -60,7 +59,6 @@ export default function LoginPage() {
       <div className="w-full max-w-md space-y-6">
         {/* Brand Header */}
         <div className="text-center space-y-2">
-          <Logo size="lg" className="justify-center mb-4" />
           <h1 className="font-display font-black text-5xl leading-[0.9]">
             Sign In to TrackIt
           </h1>

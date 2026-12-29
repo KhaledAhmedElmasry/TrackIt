@@ -1,52 +1,28 @@
 import type { Metadata, Viewport } from "next";
-import { Big_Shoulders, IBM_Plex_Mono, Instrument_Sans } from "next/font/google";
+import { Inter } from "next/font/google";
+import type { ReactNode } from "react";
 import "./globals.css";
-import { AppShell } from "@/components/layout/app-shell";
+import { AuthProvider } from "@/components/auth/auth-context";
+import { OfflineProvider } from "@/components/pwa/offline-context";
+import { ServiceWorkerRegister } from "@/components/pwa/service-worker-register";
+import { BRAND, BRAND_COLORS } from "@/lib/brand";
 
-const shoulders = Big_Shoulders({
-  variable: "--font-shoulders",
-  subsets: ["latin"],
-  axes: ["opsz"],
-  // next/font has no metrics for this family, so name the fallback stack explicitly
-  adjustFontFallback: false,
-  fallback: ["Impact", "Arial Narrow", "sans-serif"],
-});
-
-const instrument = Instrument_Sans({
-  variable: "--font-instrument",
-  subsets: ["latin"],
-});
-
-const plexMono = IBM_Plex_Mono({
-  variable: "--font-plex-mono",
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-});
+const inter = Inter({ variable: "--font-inter", subsets: ["latin", "latin-ext"] });
 
 export const viewport: Viewport = {
-  themeColor: "#0b090c",
+  themeColor: BRAND_COLORS.background,
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
   viewportFit: "cover",
   colorScheme: "dark",
 };
 
 export const metadata: Metadata = {
-  title: {
-    default: "TrackIt",
-    template: "%s | TrackIt",
-  },
-  description:
-    "Track every film and episode you watch, keep a watchlist and get alerts when new episodes air.",
+  title: { default: BRAND.name, template: `%s | ${BRAND.name}` },
+  description: BRAND.description,
   manifest: "/manifest.webmanifest",
-  applicationName: "TrackIt",
-  appleWebApp: {
-    capable: true,
-    statusBarStyle: "black-translucent",
-    title: "TrackIt",
-  },
+  applicationName: BRAND.name,
+  appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: BRAND.name },
   icons: {
     icon: [
       { url: "/icons/icon.svg", type: "image/svg+xml" },
@@ -57,19 +33,16 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html
-      lang="en"
-      className={`${shoulders.variable} ${instrument.variable} ${plexMono.variable} dark h-full`}
-      style={{ colorScheme: "dark" }}
-    >
-      <body className="min-h-full bg-ink text-cream font-sans antialiased">
-        <AppShell>{children}</AppShell>
+    <html lang="en" className={inter.variable}>
+      <body className="font-sans">
+        <AuthProvider>
+          <OfflineProvider>
+            <ServiceWorkerRegister />
+            {children}
+          </OfflineProvider>
+        </AuthProvider>
       </body>
     </html>
   );
