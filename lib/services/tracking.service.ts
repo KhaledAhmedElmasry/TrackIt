@@ -1,7 +1,7 @@
 /**
  * Tracking & Status Derivation Service
  *
- * Implements the core business logic of TrackIt:
+ * Implements the core business logic of Trackema:
  * - Pure compact numerical range algorithms for episode tracking ([start, end] contiguous intervals).
  * - Automatic status derivation:
  *   - No episodes watched -> "want_to_watch"
@@ -27,7 +27,7 @@ import {
   MinimalSnapshot,
 } from "../models/types";
 import { detailKey, seasonKey, type TmdbSeasonDetail, type TmdbTitleDetail } from "./tmdb.service";
-import { SeriesInfo, sizeOf } from "./series-info";
+import { SeriesInfo } from "./series-info";
 import { findNextEpisodes, type NextEpisode } from "./next-episodes";
 import { NotFoundError, ServiceUnavailableError, ValidationError } from "../errors/app-error";
 
@@ -62,6 +62,7 @@ export interface EpisodeNumber {
 
 /** What TMDB says about a series and some of its seasons. What is not known is left out. */
 interface KnownSeries {
+  info: SeriesInfo;
   details: TmdbTitleDetail | null;
   seasons: Map<number, TmdbSeasonDetail>;
 }
@@ -238,7 +239,9 @@ export class TrackingService {
       const watchedEpisodes = mark(copySeasons(before), known);
       const positions = dropFinishedPlaces(item.positions || [], before, watchedEpisodes);
 
-      const size = sizeOf(known.details) ?? (fallbackTotal > 0 ? { totalEpisodes: fallbackTotal } : null);
+      const size =
+        (await known.info.size(tmdbId, watchedEpisodes)) ??
+        (fallbackTotal > 0 ? { totalEpisodes: fallbackTotal } : null);
       const staysFinished = item.status === "watched" && !isAnyUnmarked(before, watchedEpisodes);
       const progress = { isMovieWatched: false, watchedEpisodes, positions };
       const status = statusOfSeries(progress, size, staysFinished);
@@ -268,7 +271,7 @@ export class TrackingService {
       info.details(tmdbId),
       mapFewAtOnce(seasonNumbers, async (season) => [season, await info.season(tmdbId, season)] as const),
     ]);
-    return { details, seasons: new Map(seasons.filter((s): s is [number, TmdbSeasonDetail] => s[1] !== null)) };
+    return { info, details, seasons: new Map(seasons.filter((s): s is [number, TmdbSeasonDetail] => s[1] !== null)) };
   }
 
   /**
@@ -446,7 +449,7 @@ export class TrackingService {
   }
 
   /**
-   * Toggles the "notify" push notification flag for a series.
+   * Sets whether new episodes of a series are announced on the site.
    */
   static async setNotify(
     userId: string | ObjectId,
@@ -592,24 +595,25 @@ export class TrackingService {
     ]);
 
     const looked = await mapFewAtOnce(inProgress, async (item) => {
-      const details = await info.details(item.tmdbId);
-      const size = sizeOf(details);
       const { watchedEpisodes = [], positions = [] } = item;
+      const details = await info.details(item.tmdbId);
+      const size = await info.size(item.tmdbId, watchedEpisodes);
       const progress = { isMovieWatched: false, watchedEpisodes, positions };
       const isFinished = size !== null && statusOfSeries(progress, size, false) === "watched";
 
       const next = details && !isFinished ? await findNextEpisodes(item, details, info) : null;
-      return { item, size, isFinished, next };
+      return { item, size, isFinished, next, backdropPath: details?.backdropPath ?? null };
     });
 
     const nowShowing = looked
       // Nothing is left of the ones with an empty list. Null only means that it is not known
       .filter(({ isFinished, next }) => !isFinished && next?.length !== 0)
-      .map(({ item, size, next }) => ({
+      .map(({ item, size, next, backdropPath }) => ({
         id: item._id!.toHexString(),
         tmdbId: item.tmdbId,
         title: item.minimalSnapshot.title,
         posterPath: item.minimalSnapshot.posterPath,
+        backdropPath,
         episodes: next ?? [],
         watchedCount: countRealEpisodes(item.watchedEpisodes || [], size?.seasons),
         totalEpisodes: size && countAllEpisodes(size),
@@ -664,6 +668,8 @@ export interface HomeSummary {
     tmdbId: number;
     title: string;
     posterPath: string | null;
+    /** A wide picture of the series. Null when TMDB has none, or could not be asked. */
+    backdropPath: string | null;
     /** The next ones in order. Empty when TMDB could not say which exist. */
     episodes: NextEpisode[];
     watchedCount: number;

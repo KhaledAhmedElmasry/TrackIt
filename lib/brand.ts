@@ -2,6 +2,8 @@
 export const BRAND = {
   name: "Trackema",
   description: "Track every movie and episode you watch, keep a watchlist and see when new episodes air.",
+  /** The license asks every site that runs this code to offer it. A changed copy has to point at its own code. */
+  source: "https://github.com/KhaledAhmedElmasry/TrackIt",
 } as const;
 
 /** Parts of the palette for places that can not read CSS, such as the manifest and emails. */

@@ -12,7 +12,8 @@ interface DialogProps {
 
 /**
  * A question over the page. It is open for as long as it is drawn. The browser keeps the
- * keyboard inside it, and gives it back to where it was after.
+ * keyboard inside it, and gives it back to where it was after. It starts on the first
+ * button, or on the one with `data-first`.
  */
 export function Dialog({ title, onClose, children }: DialogProps) {
   const id = useId();
@@ -22,6 +23,7 @@ export function Dialog({ title, onClose, children }: DialogProps) {
   useLayoutEffect(() => {
     const dialog = box.current;
     dialog?.showModal();
+    dialog?.querySelector<HTMLElement>("[data-first]")?.focus();
     return () => dialog?.close();
   }, []);
 

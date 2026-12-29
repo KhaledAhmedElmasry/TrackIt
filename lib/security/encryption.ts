@@ -1,7 +1,7 @@
 /**
  * AES-256-GCM API Key Encryption and Decryption Service
  *
- * Implements authenticated encryption at rest for user-supplied TMDB and Gemini keys:
+ * Implements authenticated encryption at rest for the TMDB keys that users bring:
  * - Cipher: aes-256-gcm
  * - 32-byte master encryption key from environment variables
  * - Unique cryptographically random 12-byte IV per record

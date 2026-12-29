@@ -14,7 +14,7 @@ export const items = async () => (await getDb()).collection<TrackedItemDocument>
 /** Adds a viewer and gives their id with the value of their session cookie. */
 export async function newViewer(): Promise<{ userId: ObjectId; cookie: string }> {
   const userId = new ObjectId();
-  const user = { _id: userId, email: `${userId}@example.com`, isVerified: true, ntfyTopic: "", createdAt: new Date() };
+  const user = { _id: userId, email: `${userId}@example.com`, isVerified: true, createdAt: new Date() };
   await (await getDb()).collection("users").insertOne(user);
   return { userId, cookie: await createSession(userId) };
 }
@@ -44,7 +44,7 @@ const cache = async (cacheKey: string, data: object) =>
     .updateOne({ cacheKey }, { $set: { data, expiresAt: new Date(Date.now() + DAY) } }, { upsert: true });
 
 /** The details of a series, as they are kept from TMDB. `seasons` gives the size of each season. */
-export async function knowSeries(seasons: Record<number, number>, tmdbId = 202): Promise<void> {
+export async function knowSeries(seasons: Record<number, number>, tmdbId = 202, more: object = {}): Promise<void> {
   const seasonsSummary = Object.entries(seasons).map(([number, episodeCount]) => ({
     seasonNumber: Number(number),
     name: `Season ${number}`,
@@ -52,11 +52,18 @@ export async function knowSeries(seasons: Record<number, number>, tmdbId = 202):
     airDate: null,
   }));
   const totalEpisodes = seasonsSummary.filter((s) => s.seasonNumber > 0).reduce((sum, s) => sum + s.episodeCount, 0);
-  await cache(`tmdb:detail:tv:${tmdbId}`, { title: "Northern Lights", seasonsSummary, totalEpisodes });
+  await cache(`tmdb:detail:tv:${tmdbId}`, { title: "Northern Lights", seasonsSummary, totalEpisodes, ...more });
 }
 
 /** The episodes of one season, as they are kept from TMDB. The last ones can still have to air. */
-export async function knowSeason(season: number, from: number, to: number, notAired = 0, tmdbId = 202): Promise<void> {
+export async function knowSeason(
+  season: number,
+  from: number,
+  to: number,
+  notAired = 0,
+  tmdbId = 202,
+  more: object = {}
+): Promise<void> {
   const episodes = Array.from({ length: to - from + 1 }, (_, index) => {
     const episodeNumber = from + index;
     const isAired = episodeNumber <= to - notAired;
@@ -66,6 +73,7 @@ export async function knowSeason(season: number, from: number, to: number, notAi
       name: `Part ${episodeNumber}`,
       airDate: isoDay(isAired ? -10 : 10),
       isAired,
+      ...more,
     };
   });
   const airedEpisodesCount = episodes.length - notAired;

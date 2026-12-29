@@ -41,7 +41,7 @@ import {
 import type { HomeSummary } from "@/lib/services/tracking.service";
 
 /** The number changes with the shape of the answer, so a copy from before is never shown. */
-export const HOME_URL = "/api/tracking/home?v=2";
+export const HOME_URL = "/api/tracking/home?v=3";
 export const LIBRARY_URL = "/api/tracking";
 export const titleUrl = ({ tmdbId, mediaType }: TitleKey) => `/api/tmdb/title?id=${tmdbId}&type=${mediaType}`;
 
@@ -175,6 +175,22 @@ export function sendWaiting(userId: string) {
   for (const change of getWaiting(userId)) void sendTitle(userId, change);
 }
 
+/** Waits until everything is saved, or for `atMostMs`. */
+export function finishWaiting(userId: string, atMostMs: number): Promise<void> {
+  return new Promise((resolve) => {
+    const end = () => {
+      clearTimeout(timer);
+      stop();
+      resolve();
+    };
+    const timer = setTimeout(end, atMostMs);
+    const stop = subscribeToCache(() => {
+      if (getWaiting(userId).length === 0) end();
+    });
+    if (getWaiting(userId).length === 0) end();
+  });
+}
+
 /** Only one tab at a time may send the changes of a title. */
 async function takeTurn(name: string, work: () => Promise<void>) {
   if (!navigator.locks) return work();
@@ -236,6 +252,8 @@ function stillWanted(change: TitleChange, later: TitleChange[]): TitleChange | n
 
 async function sendNext(userId: string, title: TitleKey) {
   const list = waitingFor(userId, title);
+  // Another tab saved everything while this one waited for its turn
+  if (list.length === 0) return;
   const gone = list.filter((entry) => isGone(userId, entry));
   if (gone.length > 0) {
     drop(userId, gone);

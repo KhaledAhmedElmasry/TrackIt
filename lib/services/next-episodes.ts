@@ -7,6 +7,7 @@
 
 import type { TrackedItemDocument } from "../models/types";
 import { isEpisodeInRange, countEpisodesInRanges } from "../utils/ranges";
+import { needsList } from "../utils/real-episodes";
 import type { SeriesInfo } from "./series-info";
 import type { TmdbEpisodeSummary, TmdbTitleDetail } from "./tmdb.service";
 
@@ -16,6 +17,10 @@ export interface NextEpisode {
   season: number;
   episode: number;
   name: string | null;
+  /** "2027-01-02", or null when nobody knows it yet. */
+  airDate: string | null;
+  /** The path of its picture in TMDB. */
+  stillPath: string | null;
   isAired: boolean;
 }
 
@@ -43,9 +48,11 @@ export async function findNextEpisodes(
   /** Unwatched episodes from this season on, until there are enough. */
   const collect = async (from: number, isWanted: (episode: TmdbEpisodeSummary) => boolean) => {
     const found: TmdbEpisodeSummary[] = [];
-    for (const { seasonNumber, episodeCount } of seasons) {
+    for (const size of seasons) {
+      const { seasonNumber, episodeCount } = size;
       if (seasonNumber < from || found.length >= AT_MOST) continue;
-      if (countEpisodesInRanges(rangesOf(seasonNumber)) >= episodeCount) continue;
+      const isFull = countEpisodesInRanges(rangesOf(seasonNumber)) >= episodeCount;
+      if (isFull && !needsList(item.watchedEpisodes ?? [], size)) continue;
       const list = await listOf(seasonNumber);
       if (!list) return found.length > 0 ? found : null;
       found.push(...list.filter((episode) => !isWatched(episode) && isWanted(episode)));
@@ -78,10 +85,12 @@ export async function findNextEpisodes(
 
   const today = new Date().toISOString().slice(0, 10);
   return (
-    next?.slice(0, AT_MOST).map(({ seasonNumber, episodeNumber, name, airDate }) => ({
+    next?.slice(0, AT_MOST).map(({ seasonNumber, episodeNumber, name, airDate, stillPath }) => ({
       season: seasonNumber,
       episode: episodeNumber,
       name: name || null,
+      airDate: airDate || null,
+      stillPath: stillPath || null,
       isAired: Boolean(airDate && airDate <= today),
     })) ?? null
   );

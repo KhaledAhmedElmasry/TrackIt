@@ -1,8 +1,11 @@
+"use client";
+
+import { useState } from "react";
 import Image from "next/image";
 import type { MediaType } from "@/lib/models/types";
 import { Icon } from "./icon";
 
-const SIZES = { poster: "w342", wide: "w780", still: "w300" } as const;
+const SIZES = { poster: "w342", large: "w1280", wide: "w780", still: "w300" } as const;
 
 interface PosterProps {
   /** The path of the picture in TMDB. */
@@ -15,7 +18,8 @@ interface PosterProps {
 
 /** Fills the box around it with a picture from TMDB. The name has to be beside it. */
 export function Poster({ path, mediaType, kind = "poster", isFirst = false }: PosterProps) {
-  if (!path) {
+  const [broken, setBroken] = useState<string | null>(null);
+  if (!path || path === broken) {
     return (
       <span className="absolute inset-0 flex items-center justify-center text-line">
         <Icon name={mediaType === "movie" ? "movies" : "series"} size={44} />
@@ -28,6 +32,7 @@ export function Poster({ path, mediaType, kind = "poster", isFirst = false }: Po
       alt=""
       fill
       priority={isFirst}
+      onError={() => setBroken(path)}
       className="object-cover"
     />
   );

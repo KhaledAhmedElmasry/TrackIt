@@ -1,5 +1,5 @@
 /**
- * Public base URL of the deployed app, used for links in emails and push notifications.
+ * Public base URL of the deployed app, used for links in emails.
  *
  * Resolution order:
  * 1. APP_URL (set explicitly in Vercel project settings)

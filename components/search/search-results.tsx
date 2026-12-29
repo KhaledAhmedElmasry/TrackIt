@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useAuth } from "@/components/auth/auth-context";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { KeyFirst, SignInFirst } from "@/components/auth/first-steps";
+import { Button } from "@/components/ui/button";
 import { Choice } from "@/components/ui/choice";
 import { Icon } from "@/components/ui/icon";
 import { Notice } from "@/components/ui/notice";
@@ -52,19 +53,9 @@ export function SearchResults() {
   const { query } = useSearch();
 
   if (!user) {
-    return (
-      <EmptyState icon="search" title="Sign in to search" text="Your lists and your search need an account.">
-        <ButtonLink href="/login">Sign in</ButtonLink>
-      </EmptyState>
-    );
+    return <SignInFirst icon="search" title="Sign in to search" text="Your lists and your search need an account." />;
   }
-  if (!user.hasTmdbKey) {
-    return (
-      <EmptyState icon="key" title="A free TMDB key is missing" text="Titles and posters come from TMDB, with your own key.">
-        <ButtonLink href="/profile">Open Settings</ButtonLink>
-      </EmptyState>
-    );
-  }
+  if (!user.hasTmdbKey) return <KeyFirst />;
   return <Results query={query} />;
 }
 

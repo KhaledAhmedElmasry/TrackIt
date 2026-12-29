@@ -1,12 +1,12 @@
-# TrackIt — System Architecture & Engineering Guide
+# Trackema — System Architecture & Engineering Guide
 
-This document defines the architectural patterns, security model, and structural guidelines of **TrackIt**. Any future developer or AI assistant must adhere strictly to these conventions.
+This document defines the architectural patterns, security model, and structural guidelines of **Trackema**. Any future developer or AI assistant must adhere strictly to these conventions.
 
 ---
 
 ## 1. Architectural Philosophy: The Monolithic MVC in Next.js
 
-TrackIt is built as **ONE cohesive, monolithic Next.js App Router application**. There is no separate NestJS or Express backend, and no third-party database-as-a-service abstraction layer (e.g. Supabase). All backend routes and business logic execute inside Next.js Route Handlers.
+Trackema is built as **ONE cohesive, monolithic Next.js App Router application**. There is no separate NestJS or Express backend, and no third-party database-as-a-service abstraction layer (e.g. Supabase). All backend routes and business logic execute inside Next.js Route Handlers.
 
 ```
 ┌────────────────────────────────────────────────────────┐
@@ -31,7 +31,7 @@ TrackIt is built as **ONE cohesive, monolithic Next.js App Router application**.
                      ┌────────────────────┴────────────────────┐
                      ▼                                         ▼
             MongoDB Atlas (M0)                         External Services
-      (Cached Connection Pool)                   (TMDB, Gemini, Brevo, ntfy)
+      (Cached Connection Pool)                   (TMDB, Brevo)
 ```
 
 ### Directory Structure & Layers
@@ -87,7 +87,7 @@ To allow thousands of titles and tens of thousands of episodes per user without 
 - No route or API endpoint may ever expose another user's document or ID.
 
 ### AES-256-GCM User Key Encryption
-- Users supply their own TMDB and Google Gemini keys.
+- Users supply their own TMDB key.
 - Keys are encrypted before writing to MongoDB using **AES-256-GCM**:
   - `MASTER_ENCRYPTION_KEY`: 32-byte secret stored in environment variables.
   - Unique random 12-byte IV per record.
@@ -103,6 +103,10 @@ To allow thousands of titles and tens of thousands of episodes per user without 
 - Rate limiting implemented directly via MongoDB collections with TTL counters (`rate_limits`) — no paid Redis required.
 - Each user receives **8-10 one-time recovery backup codes** at signup as a guaranteed fallback to recover accounts if email deliverability fails.
 - `POST /api/auth/recovery-codes` with the password makes ten new codes and ends the old ones. A wrong password is `403 WRONG_PASSWORD`, not `401`, so that an app does not end a sign-in that is still good.
+
+### What Older Accounts Still Hold
+- Picks, the Gemini key and the phone alerts are gone, and `/recommendations` opens Home. What accounts saved for them is still in `users`: `keys.gemini`, `keys.barkKey`, `barkKey`, `ntfyTopic` and `recommendationsCache`. The owner has not decided yet to delete it. Nothing uses it, and new accounts do not get it.
+- So write single fields of an account and never the whole document. `tests/integration/kept-fields.test.ts` checks that a new TMDB key, a new name and a visit leave them as they are.
 
 ---
 
@@ -124,7 +128,7 @@ To allow thousands of titles and tens of thousands of episodes per user without 
 - Route: `GET /api/cron/daily`
 - Authentication: Protected by `Authorization: Bearer <CRON_SECRET>`
 - Idempotent and resumable in batches to remain under Vercel serverless execution limits and Atlas ~100 ops/sec.
-- Deduplicates tracked series across users, fetching TMDB updates with one user's decrypted key and updating in-app notifications and ntfy.sh pushes.
+- Deduplicates tracked series across users, fetching TMDB updates with one user's decrypted key and adding a notification on the site for each new episode. Nothing is sent to a phone.
 - What counts as a new episode is in `lib/utils/new-episode.ts`. The first check of a series only remembers its last episode, unless it aired since the series was added. Watched episodes, specials and series that are dropped or on hold are never announced.
 - Performs automated cleanup of unverified accounts (>7 days), read notifications (>30 days), and expired tokens.
 

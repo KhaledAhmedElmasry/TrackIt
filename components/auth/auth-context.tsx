@@ -10,16 +10,17 @@
 import React, { createContext, useCallback, useContext } from "react";
 import { useRouter } from "next/navigation";
 import { clearCache, useCachedFetch } from "@/lib/client/cache";
+import { finishWaiting } from "@/lib/client/outbox";
+
+/** How long signing out waits for the last presses to be saved. */
+const LAST_PRESSES_MS = 3000;
 
 export interface UserProfile {
   id: string;
   email: string;
   username?: string;
   isVerified: boolean;
-  ntfyTopic: string;
-  barkKey?: string;
   hasTmdbKey: boolean;
-  hasGeminiKey: boolean;
   createdAt: string;
 }
 
@@ -45,8 +46,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await refresh();
   }, [refresh]);
 
+  const userId = data?.user?.id;
   const logout = useCallback(async () => {
     try {
+      if (userId) await finishWaiting(userId, LAST_PRESSES_MS);
       await fetch("/api/auth/logout", { method: "POST" });
       // Drop offline-cached API responses so the next user on this device can't read them
       if ("caches" in window) {
@@ -58,7 +61,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       router.push("/login");
       router.refresh();
     }
-  }, [router]);
+  }, [router, userId]);
 
   return (
     <AuthContext.Provider value={{ user: data?.user ?? null, isLoading, refreshUser, logout }}>

@@ -7,11 +7,22 @@
  */
 
 import type { SeasonWatchRange } from "../models/types";
-import { countEpisodesInRanges, countTotalWatchedStandardEpisodes } from "./ranges";
+import { countEpisodesInRanges, countTotalWatchedStandardEpisodes, isEpisodeInRange } from "./ranges";
 
 export interface SeasonSize {
   seasonNumber: number;
   episodeCount: number;
+  /** The numbers of its episodes. Only needed when a mark lies beyond `episodeCount`. */
+  episodes?: number[];
+}
+
+/**
+ * Whether the size of a season is not enough to count its marks: one of them is not real,
+ * or the numbers go on from the season before.
+ */
+export function needsList(watched: SeasonWatchRange[], { seasonNumber, episodeCount }: SeasonSize): boolean {
+  const ranges = watched.find(({ season }) => season === seasonNumber)?.ranges ?? [];
+  return ranges.some(([, to]) => to > episodeCount);
 }
 
 export interface SeriesSize {
@@ -34,16 +45,17 @@ export function countAllEpisodes({ totalEpisodes, seasons }: SeriesSize): number
 /**
  * How many episodes of the real seasons are watched, without specials.
  *
- * It compares numbers of episodes and never the episode's own number, because in some
- * series the second season goes on with 62 and not with 1.
+ * The list of a season decides. Without it only the number of marks counts and never the
+ * episode's own number, because in some series the second season goes on with 62.
  */
 export function countRealEpisodes(watched: SeasonWatchRange[], seasons: SeasonSize[] | undefined): number {
   if (!seasons?.length) return countTotalWatchedStandardEpisodes(watched);
 
   return seasons
     .filter(({ seasonNumber }) => seasonNumber > 0)
-    .reduce((sum, { seasonNumber, episodeCount }) => {
+    .reduce((sum, { seasonNumber, episodeCount, episodes }) => {
       const ranges = watched.find(({ season }) => season === seasonNumber)?.ranges ?? [];
+      if (episodes) return sum + episodes.filter((episode) => isEpisodeInRange(ranges, episode)).length;
       return sum + Math.min(episodeCount, countEpisodesInRanges(ranges));
     }, 0);
 }

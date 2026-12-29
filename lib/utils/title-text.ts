@@ -16,6 +16,16 @@ export function yearsText(yearRange: string | undefined): string {
   return to ? `${from} to ${to}` : `since ${from}`;
 }
 
+/** The words with a capital letter in front. */
+export const startSentence = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
+
+/** "45 min", and longer ones as "1 h 52 min". */
+export function minutesText(minutes: number): string {
+  if (minutes < 60) return `${minutes} min`;
+  const rest = minutes % 60;
+  return `${Math.floor(minutes / 60)} h${rest ? ` ${rest} min` : ""}`;
+}
+
 /** What a title is, in a few words: "Series, 2015 to 2019". */
 export function describeTitle(mediaType: MediaType, yearRange: string | undefined): string {
   return [KIND_NAMES[mediaType], yearsText(yearRange)].filter(Boolean).join(", ");

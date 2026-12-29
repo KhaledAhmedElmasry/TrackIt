@@ -6,13 +6,6 @@ import { BRAND } from "@/lib/brand";
 import { EmailService } from "@/lib/services/email.service";
 import { envSchema } from "@/lib/validations/env.schema";
 
-/** Screens that are not rebuilt yet. Only take names away from here. */
-const STILL_OLD: string[] = [
-  "app/(auth)/login/page.tsx",
-  "app/(auth)/signup/page.tsx",
-  "app/(auth)/verify-email/page.tsx",
-  "app/api/notifications/test-push/route.ts",
-];
 // The name in a comment is about the code, not for visitors
 const withoutComments = (source: string) => source.replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, "");
 
@@ -27,7 +20,7 @@ describe("The name of the site", () => {
       .map((file) => file.replaceAll("\\", "/"))
       .filter((file) => file !== "lib/brand.ts");
     const found = files.filter((file) => /TrackIt|Trackema/.test(withoutComments(readFileSync(file, "utf8"))));
-    expect(found.sort()).toEqual([...STILL_OLD].sort());
+    expect(found).toEqual([]);
   });
 
   it("is in the installed app", () => {

@@ -1,0 +1,104 @@
+name: Browser tests
+
+# Opens the built site with made-up titles, presses the buttons and keeps pictures.
+# It uses no secrets, and everything it talks to runs on GitHub's own machine. The newest
+# pictures are on the branch browser-pictures, which holds nothing else.
+
+on:
+  push:
+    branches: [develop]
+  pull_request:
+    branches: [master, develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browsers:
+    name: Computer, Android and iPhone
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      mongodb:
+        image: mongo:8
+        ports: ["127.0.0.1:27017:27017"]
+
+    env:
+      TEST_MONGODB_URI: "mongodb://127.0.0.1:27017/"
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Install the browsers
+        run: npx playwright install --with-deps chromium webkit
+
+      - name: Build the site
+        env:
+          # Made up. The tests give the running site its own
+          MONGODB_URI: "mongodb://127.0.0.1:27017/"
+          MONGODB_DB_NAME: "trackit_browser_tests"
+          MASTER_ENCRYPTION_KEY: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+          SESSION_SECRET: "a-made-up-secret-for-the-browser-tests"
+          CRON_SECRET: "a-made-up-secret-for-the-browser-tests"
+          APP_URL: "http://localhost:3300"
+        run: npm run build
+
+      - name: Press the buttons
+        run: npm run test:browser
+
+      - name: Keep the pictures
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: pictures
+          path: pictures
+          retention-days: 14
+
+      - name: Keep what explains a failure
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: failure
+          path: |
+            playwright-report
+            test-results
+          retention-days: 14
+
+  # The only job that may write, and it runs no code of the repository
+  pictures:
+    name: Show the pictures
+    needs: browsers
+    if: ${{ !cancelled() && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: pictures
+          path: pictures
+
+      - name: Replace the branch with the new pictures
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd pictures
+          git init --quiet --initial-branch browser-pictures
+          git config user.name "Khaled Elmasry"
+          git config user.email "69255060+KhaledAhmedElmasry@users.noreply.github.com"
+          git add --all
+          git commit --quiet --message "Pictures of the browser tests [skip ci] #VERCEL_SKIP"
+          git push --quiet --force "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" browser-pictures

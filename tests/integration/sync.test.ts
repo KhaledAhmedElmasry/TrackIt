@@ -68,7 +68,7 @@ describe.skipIf(!hasTestDatabase)("Syncing with Forgaya", () => {
     TrackingService.addTitle({ userId, tmdbId, mediaType, notify, snapshot: { title: "Listed", posterPath: null } });
 
   const signIn = async (email: string) => {
-    const user = { email, isVerified: true, ntfyTopic: "trackit-usr-test", createdAt: new Date() };
+    const user = { email, isVerified: true, createdAt: new Date() };
     userId = (await (await getDb()).collection("users").insertOne(user)).insertedId;
     cookieJar.set("wt_session", { value: await createSession(userId) });
   };

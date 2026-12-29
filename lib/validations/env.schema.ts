@@ -17,7 +17,7 @@ export const envSchema = z.object({
       message: "MONGODB_URI must be a valid mongodb:// or mongodb+srv:// connection URI",
     }),
   MONGODB_DB_NAME: z.string().default("watchtrack"),
-  // Master key for AES-256-GCM encryption of user TMDB and Gemini keys.
+  // Master key for AES-256-GCM encryption of the TMDB keys of users.
   // Must be 32 bytes represented as a 64-character hex string.
   MASTER_ENCRYPTION_KEY: z
     .string()

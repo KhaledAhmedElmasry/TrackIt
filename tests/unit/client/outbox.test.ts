@@ -176,6 +176,37 @@ describe("Presses that wait to be saved", () => {
 });
 
 describe("Signing out in the middle", () => {
+  it("first lets what waits be saved, but not for long", async () => {
+    const tab = await openTab();
+    let isDone = false;
+    const wait = async () => {
+      isDone = false;
+      await tab.finishWaiting(ME, 3000);
+      isDone = true;
+    };
+    void wait();
+    await settle();
+    expect(isDone).toBe(true);
+
+    tab.press(ME, series, mark(5));
+    tab.press(ME, series, mark(6, false));
+    void wait();
+    await settle();
+    expect(isDone).toBe(false);
+    calls[0].answer(200, saved(itemWith([5, 5])));
+    await settle();
+    calls[1].answer(200, saved(itemWith([5, 5])));
+    await settle();
+    expect(isDone).toBe(true);
+
+    tab.press(ME, series, mark(7));
+    void wait();
+    await vi.advanceTimersByTimeAsync(2900);
+    expect(isDone).toBe(false);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(isDone).toBe(true);
+  });
+
   it("sends nothing more, so nothing lands in the next account", async () => {
     const tab = await openTab();
     tab.press(ME, series, mark(5));
@@ -281,7 +312,8 @@ describe("What the pages have saved", () => {
         tmdbId: 202,
         title: "Northern Lights",
         posterPath: null,
-        episodes: [5, 6].map((episode) => ({ season: 1, episode, name: null, isAired: true })),
+        backdropPath: null,
+        episodes: [5, 6].map((episode) => ({ season: 1, episode, name: null, airDate: null, stillPath: null, isAired: true })),
         watchedCount: 4,
         totalEpisodes: 12,
       },
@@ -293,7 +325,7 @@ describe("What the pages have saved", () => {
   it("holds the mark before it stops waiting, then Home is asked for again", async () => {
     const tab = await openTab();
     const titleKey = tab.cacheKey(ME, "/api/tmdb/title?id=202&type=tv");
-    const homeKey = tab.cacheKey(ME, "/api/tracking/home?v=2");
+    const homeKey = tab.cacheKey(ME, "/api/tracking/home?v=3");
     const libraryKey = tab.cacheKey(ME, "/api/tracking");
     tab.setCached(titleKey, { details: { title: "Northern Lights" }, tracked: itemWith([1, 4]) });
     tab.setCached(homeKey, home);
@@ -314,12 +346,12 @@ describe("What the pages have saved", () => {
     expect(seen.every(Boolean)).toBe(true);
     expect(tab.getCached<HomeSummary>(homeKey)!.nowShowing[0].episodes[0].episode).toBe(6);
     expect(tab.getCached(libraryKey)).toMatchObject({ items: [{ watchedEpisodes: [{ ranges: [[1, 5]] }] }] });
-    expect(calls[1]).toMatchObject({ method: "GET", url: "/api/tracking/home?v=2" });
+    expect(calls[1]).toMatchObject({ method: "GET", url: "/api/tracking/home?v=3" });
   });
 
   it("Home is not asked for while more presses wait", async () => {
     const tab = await openTab();
-    tab.setCached(tab.cacheKey(ME, "/api/tracking/home?v=2"), home);
+    tab.setCached(tab.cacheKey(ME, "/api/tracking/home?v=3"), home);
     tab.press(ME, series, mark(5));
     await settle();
     tab.press(ME, series, mark(6));
@@ -360,5 +392,25 @@ describe("Two tabs", () => {
 
     expect(sentMarks()).toHaveLength(2);
     expect(Object.keys(localStorage).filter((key) => key.includes("waiting"))).toEqual([]);
+  });
+
+  it("one that hears that the other saved everything has nothing left to send", async () => {
+    shareLocks();
+    const first = await openTab();
+    first.press(ME, series, mark(5));
+    const second = await openTab();
+    second.sendWaiting(ME);
+    await settle();
+    // The browser tells the other tab before it is its turn
+    const remove = Storage.prototype.removeItem;
+    vi.spyOn(Storage.prototype, "removeItem").mockImplementation(function (this: Storage, key: string) {
+      remove.call(this, key);
+      window.dispatchEvent(new StorageEvent("storage", { key }));
+    });
+    calls[0].answer(200, saved(itemWith([1, 5])));
+    await settle();
+
+    expect(second.getWaiting(ME)).toEqual([]);
+    expect(sentMarks()).toEqual([[true, 5]]);
   });
 });

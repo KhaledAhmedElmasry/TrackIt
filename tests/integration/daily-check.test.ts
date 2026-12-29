@@ -5,7 +5,6 @@ import { ObjectId } from "mongodb";
 import { GET } from "@/app/api/cron/daily/route";
 import { getDb } from "@/lib/db/mongodb";
 import { KeyService } from "@/lib/services/key.service";
-import { NotificationService } from "@/lib/services/notification.service";
 import type { NotificationDocument, TrackedItemDocument } from "@/lib/models/types";
 import { hasTestDatabase, removeTestDatabase, useTestDatabase } from "./database";
 
@@ -21,7 +20,7 @@ const day = (date: Date) => date.toISOString().slice(0, 10);
 
 describe.skipIf(!hasTestDatabase)("The daily check for new episodes", () => {
   const userId = new ObjectId();
-  const sendPush = vi.spyOn(NotificationService, "sendPush");
+  const internet = vi.spyOn(globalThis, "fetch");
 
   const items = async () => (await getDb()).collection<TrackedItemDocument>("tracked_items");
   const saved = async (tmdbId: number) => (await (await items()).findOne({ userId, tmdbId }))!;
@@ -67,20 +66,22 @@ describe.skipIf(!hasTestDatabase)("The daily check for new episodes", () => {
     useTestDatabase();
     process.env.CRON_SECRET = "a-secret-for-the-daily-check";
     process.env.MASTER_ENCRYPTION_KEY = "0123456789abcdef".repeat(4);
-    sendPush.mockResolvedValue({ ntfySent: true, barkSent: false });
+    internet.mockRejectedValue(new Error("no internet"));
   });
   beforeEach(async () => {
     await (await getDb()).collection("users").insertOne({
       _id: userId,
       email: "viewer@example.com",
       isVerified: true,
+      // From before the phone alerts went
       ntfyTopic: "topic",
+      barkKey: "a-made-up-bark-key",
       createdAt: NOW,
     });
     await KeyService.saveKey(userId, "tmdb", "a-made-up-tmdb-key");
   });
   afterEach(async () => {
-    sendPush.mockClear();
+    internet.mockClear();
     for (const name of ["users", "tracked_items", "notifications", "metadata_cache"]) {
       await (await getDb()).collection(name).deleteMany({});
     }
@@ -97,7 +98,6 @@ describe.skipIf(!hasTestDatabase)("The daily check for new episodes", () => {
     await run();
 
     expect(await told()).toEqual([]);
-    expect(sendPush).not.toHaveBeenCalled();
     // Only the episode is remembered. A later change date would move the title on Home
     expect(await saved(1)).toEqual({
       ...before,
@@ -115,7 +115,8 @@ describe.skipIf(!hasTestDatabase)("The daily check for new episodes", () => {
     await run();
 
     expect(await told()).toEqual(["New Episode: Series 1"]);
-    expect(sendPush).toHaveBeenCalledTimes(1);
+    // Only on the site. Nothing is sent to a phone
+    expect(internet).not.toHaveBeenCalled();
     expect((await saved(1)).status).toBe("currently_watching");
   });
 

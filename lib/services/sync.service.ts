@@ -1,7 +1,7 @@
 /**
  * Sync with Forgaya, the Windows App
  *
- * Forgaya plays the user's own files and tells TrackIt what was watched and where
+ * Forgaya plays the user's own files and tells Trackema what was watched and where
  * they stopped. It sets things to a value and never toggles them, so sending the same
  * thing twice changes nothing.
  */
@@ -14,7 +14,7 @@ import { countTotalWatchedStandardEpisodes } from "../utils/ranges";
 import { mapFewAtOnce } from "../utils/few-at-once";
 import { applyVideos, isAnyUnmarked, statusOf, statusOfSeries, type Progress } from "../utils/progress";
 import type { TitleChange } from "../validations/sync.schema";
-import { SeriesInfo, sizeOf } from "./series-info";
+import { SeriesInfo } from "./series-info";
 import { newTitle, TrackingService } from "./tracking.service";
 
 export interface SyncItem {
@@ -135,6 +135,6 @@ export class SyncService {
 
     const wasFinished = item?.status === "watched";
     const staysFinished = wasFinished && !isAnyUnmarked(before.watchedEpisodes, progress.watchedEpisodes);
-    return statusOfSeries(progress, sizeOf(await info.details(tmdbId)), staysFinished);
+    return statusOfSeries(progress, await info.size(tmdbId, progress.watchedEpisodes), staysFinished);
   }
 }

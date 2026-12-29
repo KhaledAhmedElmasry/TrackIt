@@ -1,80 +1,15 @@
 /**
- * Push Notification & In-App Notification Service
+ * Notifications on the Site
  *
- * Implements:
- * - Free push via ntfy.sh (per-user long random topic, e.g. "trackit-usr-abcdef123456").
- * - Optional Bark push notification key.
- * - In-app notification creation and read/unread state management.
- * - Zero cost: uses public free servers (ntfy.sh / day.app).
+ * What the bell in the menu counts and the Notifications page lists. Nothing is sent to
+ * a phone.
  */
 
 import { ObjectId } from "mongodb";
 import { getDb } from "../db/mongodb";
 import { NotificationDocument } from "../models/types";
 
-export interface SendPushParams {
-  topic?: string;
-  barkKey?: string;
-  title: string;
-  message: string;
-  clickUrl?: string;
-}
-
 export class NotificationService {
-  /**
-   * Sends a push notification to user's private ntfy.sh topic and/or Bark key.
-   */
-  static async sendPush(params: SendPushParams): Promise<{ ntfySent: boolean; barkSent: boolean }> {
-    const { topic, barkKey, title, message, clickUrl } = params;
-    let ntfySent = false;
-    let barkSent = false;
-
-    // 1. ntfy.sh push
-    if (topic && topic.trim().length > 0) {
-      try {
-        const cleanTopic = topic.trim().replace(/^https?:\/\/ntfy\.sh\//, "");
-        const headers: Record<string, string> = {
-          "Title": title,
-          "Priority": "default",
-          "Tags": "movie_camera,tv",
-        };
-        if (clickUrl) {
-          headers["Click"] = clickUrl;
-        }
-
-        const res = await fetch(`https://ntfy.sh/${cleanTopic}`, {
-          method: "POST",
-          headers,
-          body: message,
-        });
-
-        ntfySent = res.ok;
-      } catch (err) {
-        console.warn("ntfy.sh push notification failed:", err instanceof Error ? err.message : err);
-      }
-    }
-
-    // 2. Bark push (optional)
-    if (barkKey && barkKey.trim().length > 0) {
-      try {
-        let cleanBarkKey = barkKey.trim();
-        cleanBarkKey = cleanBarkKey.replace(/^https?:\/\/api\.day\.app\//, "").replace(/^\/+|\/+$/g, "");
-        const barkUrl = new URL(`https://api.day.app/${cleanBarkKey}`);
-        barkUrl.pathname += `/${encodeURIComponent(title)}/${encodeURIComponent(message)}`;
-        if (clickUrl) {
-          barkUrl.searchParams.set("url", clickUrl);
-        }
-
-        const res = await fetch(barkUrl.toString(), { method: "GET" });
-        barkSent = res.ok;
-      } catch (err) {
-        console.warn("Bark push failed:", err instanceof Error ? err.message : err);
-      }
-    }
-
-    return { ntfySent, barkSent };
-  }
-
   /**
    * Creates an in-app notification record in MongoDB.
    */

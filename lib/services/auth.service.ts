@@ -55,7 +55,6 @@ export class AuthService {
    * Registers a new user account:
    * - Enforces rate limiting per IP.
    * - Generates 10 one-time recovery backup codes.
-   * - Creates unguessable private ntfy topic.
    * - Dispatches 30-minute verification email.
    * - Creates active session allowing immediate app use.
    */
@@ -85,7 +84,6 @@ export class AuthService {
     // 3. Cryptographic preparations
     const passwordHash = await hashPassword(password);
     const { plainCodes, hashedCodes } = generateRecoveryCodes(10);
-    const ntfyTopic = `trackit-usr-${generateRandomToken(16)}`;
 
     const verificationToken = generateRandomToken(32);
     const verificationTokenHash = hashToken(verificationToken);
@@ -100,7 +98,6 @@ export class AuthService {
       verificationTokenHash,
       verificationExpiresAt,
       recoveryCodes: hashedCodes,
-      ntfyTopic,
       createdAt: new Date(),
       updatedAt: new Date(),
     };

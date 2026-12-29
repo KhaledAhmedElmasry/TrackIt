@@ -9,6 +9,9 @@ import { addDialogsToJsdom } from "./jsdom-dialog";
 const account = vi.hoisted(() => ({ user: null as object | null, refreshUser: vi.fn(async () => {}) }));
 vi.mock("@/components/auth/auth-context", () => ({ useAuth: () => account }));
 
+const place = vi.hoisted(() => ({ path: "/" }));
+vi.mock("next/navigation", () => ({ usePathname: () => place.path }));
+
 const answer = (status: number, body: object) =>
   vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify(body), { status }));
 
@@ -16,6 +19,7 @@ beforeAll(addDialogsToJsdom);
 beforeEach(() => {
   account.user = { id: "viewer", isVerified: false, hasTmdbKey: false };
   account.refreshUser.mockClear();
+  place.path = "/";
 });
 afterEach(() => {
   vi.restoreAllMocks();
@@ -50,6 +54,12 @@ describe("The note about an email that is not confirmed", () => {
 describe("The question for a TMDB key", () => {
   it.each([null, { id: "viewer", hasTmdbKey: true }])("does not come for %j", (user) => {
     account.user = user;
+    render(<FirstRunDialog />);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("does not come over Settings, where the key is asked for already", () => {
+    place.path = "/profile";
     render(<FirstRunDialog />);
     expect(screen.queryByRole("dialog")).toBeNull();
   });

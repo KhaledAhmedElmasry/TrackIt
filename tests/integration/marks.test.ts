@@ -49,6 +49,15 @@ describe.skipIf(!hasTestDatabase)("The site's own marks", () => {
       await knowSeason(1, 1, 12);
     });
 
+    it("takes a mark away from a finished series that also holds marks that are not real", async () => {
+      await follow(userId, { status: "watched", watchedEpisodes: [season(1, [1, 15])] });
+      const { data } = await mark(false, [1, 12]);
+      expect(data.item).toMatchObject({
+        status: "currently_watching",
+        watchedEpisodes: [season(1, [1, 11], [13, 15])],
+      });
+    });
+
     it("sets several episodes at once, and gives the title", async () => {
       await follow(userId, { status: "want_to_watch", notify: false });
       const { status, data } = await mark(true, [1, 1], [1, 2], [1, 5]);
