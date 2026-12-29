@@ -31,6 +31,7 @@ import {
   ExternalServiceError,
   NotFoundError,
   ValidationError,
+  WrongPasswordError,
 } from "../errors/app-error";
 
 const TOKEN_EXPIRY_MS = 30 * 60 * 1000; // 30 minutes
@@ -356,10 +357,12 @@ export class AuthService {
     const db = await getDb();
     const users = db.collection("users");
 
+    // Both have to be true of the same code, or a used one works while another is unused
+    const unusedCode = { $elemMatch: { codeHash, used: false } };
+
     const user = await users.findOne<UserDocument>({
       email: normalizedEmail,
-      "recoveryCodes.codeHash": codeHash,
-      "recoveryCodes.used": false,
+      recoveryCodes: unusedCode,
     });
 
     if (!user || !user._id) {
@@ -370,8 +373,8 @@ export class AuthService {
     const newPasswordHash = await hashPassword(newPassword);
 
     // Mark the matched recovery code as used and update password hash
-    await users.updateOne(
-      { _id: user._id, "recoveryCodes.codeHash": codeHash },
+    const { matchedCount } = await users.updateOne(
+      { _id: user._id, recoveryCodes: unusedCode },
       {
         $set: {
           passwordHash: newPasswordHash,
@@ -381,9 +384,39 @@ export class AuthService {
         },
       }
     );
+    if (matchedCount === 0) {
+      throw new AuthenticationError("Invalid email address or recovery code.");
+    }
 
     // Revoke all existing sessions
     await revokeAllUserSessions(user._id);
+  }
+
+  /**
+   * Makes ten new recovery codes, after the password. The old ones stop working at once.
+   */
+  static async replaceRecoveryCodes(userId: string, password: string): Promise<string[]> {
+    const _id = new ObjectId(userId);
+    const db = await getDb();
+    const users = db.collection<UserDocument>("users");
+
+    const rateKey = `auth:recovery_codes:${userId}`;
+    await RateLimitService.assert(rateKey, 5);
+
+    const user = await users.findOne({ _id });
+    if (!user) {
+      throw new NotFoundError("User account not found");
+    }
+
+    if (!(await verifyPassword(password, user.passwordHash))) {
+      await RateLimitService.increment(rateKey, 900);
+      throw new WrongPasswordError();
+    }
+    await RateLimitService.reset(rateKey);
+
+    const { plainCodes, hashedCodes } = generateRecoveryCodes(10);
+    await users.updateOne({ _id }, { $set: { recoveryCodes: hashedCodes, updatedAt: new Date() } });
+    return plainCodes;
   }
 
   /**

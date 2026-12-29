@@ -68,6 +68,10 @@ export const deleteAccountSchema = z.object({
   password: z.string().min(1, "Current password is required to delete account").max(128),
 });
 
+export const newRecoveryCodesSchema = z.object({
+  password: z.string().min(1, "Password is required").max(128, "Incorrect password"),
+});
+
 export const saveKeySchema = z.object({
   keyType: z.enum(["tmdb", "gemini"]),
   key: z
