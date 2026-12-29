@@ -57,6 +57,8 @@ test("marks for episodes that do not exist change nothing on the pages", async (
 
   await series.markWatched.click();
   await expect(series.next("S01 E12")).toBeVisible();
+  // Two presses within 400 ms are one double press
+  await page.waitForTimeout(500);
   await series.markWatched.click();
   await expect(series.box).toHaveCount(0);
   await viewer.settles();

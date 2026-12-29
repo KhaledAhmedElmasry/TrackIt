@@ -252,6 +252,8 @@ function stillWanted(change: TitleChange, later: TitleChange[]): TitleChange | n
 
 async function sendNext(userId: string, title: TitleKey) {
   const list = waitingFor(userId, title);
+  // Another tab saved everything while this one waited for its turn
+  if (list.length === 0) return;
   const gone = list.filter((entry) => isGone(userId, entry));
   if (gone.length > 0) {
     drop(userId, gone);
