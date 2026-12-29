@@ -46,7 +46,6 @@ export interface UserDocument {
   recoveryCodes: UserRecoveryCode[];
   keys?: {
     tmdb?: EncryptedKeyData;
-    gemini?: EncryptedKeyData;
     barkKey?: string;
   };
   ntfyTopic: string; // Long random unguessable topic generated per user

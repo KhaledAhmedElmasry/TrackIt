@@ -1,7 +1,7 @@
 /**
  * User API Key Management Service
  *
- * Coordinates AES-256-GCM encryption of user-supplied TMDB and Gemini keys.
+ * Coordinates AES-256-GCM encryption of the TMDB key that each user brings.
  * Enforces strict isolation:
  * - Plaintext keys are encrypted immediately and never saved in raw form.
  * - Settings UI only receives masked status and last 4 characters.
@@ -15,7 +15,7 @@ import { AppError, NotFoundError, ValidationError } from "../errors/app-error";
 
 export const NO_TMDB_KEY = "Connect your free TMDB key in Settings first";
 
-export type KeyType = "tmdb" | "gemini";
+export type KeyType = "tmdb";
 
 export interface KeyStatusSummary {
   configured: boolean;
@@ -25,7 +25,6 @@ export interface KeyStatusSummary {
 
 export interface UserKeysSummary {
   tmdb: KeyStatusSummary;
-  gemini: KeyStatusSummary;
 }
 
 export class KeyService {
@@ -89,14 +88,13 @@ export class KeyService {
 
     const user = await db
       .collection("users")
-      .findOne({ _id: userObjectId }, { projection: { keys: 1 } });
+      .findOne({ _id: userObjectId }, { projection: { "keys.tmdb": 1 } });
 
     if (!user) {
       throw new NotFoundError("User account not found");
     }
 
     const tmdbKey = user.keys?.tmdb;
-    const geminiKey = user.keys?.gemini;
 
     return {
       tmdb: {
@@ -104,16 +102,11 @@ export class KeyService {
         lastFour: tmdbKey?.lastFour,
         updatedAt: tmdbKey?.updatedAt,
       },
-      gemini: {
-        configured: Boolean(geminiKey?.encrypted),
-        lastFour: geminiKey?.lastFour,
-        updatedAt: geminiKey?.updatedAt,
-      },
     };
   }
 
   /**
-   * Internal Server Helper: Decrypts the user key for upstream TMDB or Gemini API calls.
+   * Internal Server Helper: Decrypts the user key for upstream TMDB calls.
    * NEVER expose this output in API responses.
    */
   static async getDecryptedKey(

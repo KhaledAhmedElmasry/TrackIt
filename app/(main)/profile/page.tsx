@@ -5,7 +5,7 @@
  *
  * Implements:
  * - User account summary and sign out.
- * - AES-256-GCM encrypted API key management (TMDB & Gemini).
+ * - AES-256-GCM encrypted TMDB key management.
  *   Only displays masked status and last 4 characters with Add, Replace, and Delete.
  * - Private unguessable ntfy topic display with one-tap copy and client instructions.
  * - Permanent cascaded account deletion with password verification.
@@ -27,7 +27,6 @@ import {
   AlertTriangle,
   Plus,
   RefreshCw,
-  Sparkles,
   ShieldCheck,
   Download,
   Upload,
@@ -47,7 +46,6 @@ interface KeySummary {
 
 interface KeysResponse {
   tmdb: KeySummary;
-  gemini: KeySummary;
 }
 
 export default function ProfilePage() {
@@ -57,7 +55,7 @@ export default function ProfilePage() {
   const [keys, setKeys] = useState<KeysResponse | null>(null);
 
   // Key Modal State
-  const [editingKeyType, setEditingKeyType] = useState<"tmdb" | "gemini" | null>(null);
+  const [editingKeyType, setEditingKeyType] = useState<"tmdb" | null>(null);
   const [inputKey, setInputKey] = useState("");
   const [isSavingKey, setIsSavingKey] = useState(false);
   const [keyError, setKeyError] = useState<string | null>(null);
@@ -294,7 +292,7 @@ export default function ProfilePage() {
     }
   };
 
-  const handleDeleteKey = async (keyType: "tmdb" | "gemini") => {
+  const handleDeleteKey = async (keyType: "tmdb") => {
     if (!confirm(`Are you sure you want to remove your ${keyType.toUpperCase()} API key?`)) {
       return;
     }
@@ -581,83 +579,6 @@ export default function ProfilePage() {
             </div>
           </div>
 
-          {/* Gemini Key Card */}
-          <div className="ios-card p-5 flex flex-col gap-4">
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-cream uppercase tracking-wider flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-[#b48cc0]" />
-                  <span>Google Gemini Key</span>
-                </span>
-                <span
-                  className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
-                    keys?.gemini.configured
-                      ? "bg-[#4fd27f]/15 text-[#4fd27f]"
-                      : "bg-plum-line text-[#b7a9bc]"
-                  }`}
-                >
-                  {keys?.gemini.configured ? "Connected" : "Optional"}
-                </span>
-              </div>
-              <p className="text-xs text-[#b7a9bc]">
-                Powers Picks. Gemini suggests titles, and every one is checked against TMDB before it&rsquo;s shown.
-              </p>
-
-              {keys?.gemini.configured && (
-                <div className="p-2.5 rounded-xl bg-[#2c1b33] border border-plum-line font-mono text-xs text-cream flex items-center justify-between">
-                  <span>••••••••••••{keys.gemini.lastFour}</span>
-                  <span className="text-[10px] text-[#b7a9bc] font-sans">Encrypted at rest</span>
-                </div>
-              )}
-            </div>
-
-            <div className="space-y-2 pt-2 border-t border-plum-line">
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditingKeyType("gemini");
-                    setInputKey("");
-                    setKeyError(null);
-                  }}
-                  className="flex-1 py-2 rounded-xl bg-eggplant hover:bg-plum-line text-cream text-xs font-bold transition-all ios-press flex items-center justify-center gap-1.5"
-                >
-                  {keys?.gemini.configured ? (
-                    <>
-                      <RefreshCw className="w-3.5 h-3.5" />
-                      <span>Replace Key</span>
-                    </>
-                  ) : (
-                    <>
-                      <Plus className="w-3.5 h-3.5" />
-                      <span>Add Gemini Key</span>
-                    </>
-                  )}
-                </button>
-
-                {keys?.gemini.configured && (
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteKey("gemini")}
-                    className="p-2 rounded-xl bg-plum-raised hover:bg-[#ff8a80]/20 text-[#b7a9bc] hover:text-[#ff8a80] transition-colors ios-press"
-                    aria-label="Delete Gemini key"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                )}
-              </div>
-
-              <a
-                href="https://aistudio.google.com/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-[11px] text-[#b7a9bc] hover:text-[#b48cc0] transition-colors"
-              >
-                <span>Get a free API key at Google AI Studio</span>
-                <ExternalLink className="w-3 h-3" />
-              </a>
-            </div>
-          </div>
         </div>
       </section>
 

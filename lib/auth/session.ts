@@ -29,7 +29,6 @@ export interface AuthenticatedUser {
   ntfyTopic: string;
   barkKey?: string;
   hasTmdbKey: boolean;
-  hasGeminiKey: boolean;
   createdAt: Date;
 }
 
@@ -151,7 +150,6 @@ async function findSession(token: string): Promise<SessionContext | null> {
       ntfyTopic: user.ntfyTopic,
       barkKey: user.barkKey || "",
       hasTmdbKey: Boolean(user.keys?.tmdb?.encrypted),
-      hasGeminiKey: Boolean(user.keys?.gemini?.encrypted),
       createdAt: user.createdAt,
     },
     sessionId: session._id ? session._id.toHexString() : "",
