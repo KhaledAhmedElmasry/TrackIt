@@ -9,8 +9,9 @@
 import { useCallback, useMemo } from "react";
 import { useAuth } from "@/components/auth/auth-context";
 import type { HomeSummary } from "@/lib/services/tracking.service";
-import type { TmdbTitleDetail } from "@/lib/services/tmdb.service";
-import { useCachedFetch } from "./cache";
+import type { TmdbSeasonDetail, TmdbTitleDetail } from "@/lib/services/tmdb.service";
+import { needsList } from "@/lib/utils/real-episodes";
+import { cacheKey, getCached, useCachedFetch } from "./cache";
 import { HOME_URL, LIBRARY_URL, press, titleUrl, useWaiting } from "./outbox";
 import {
   applyChange,
@@ -23,6 +24,10 @@ import {
   type TitleKey,
   type TrackedTitle,
 } from "./title-changes";
+
+export const seasonUrl = (tmdbId: number, season: number) => `/api/tmdb/season?tvId=${tmdbId}&season=${season}`;
+/** Episode lists are the same for everyone, so one copy serves every account. */
+export const seasonKey = (tmdbId: number, season: number) => cacheKey("tmdb", seasonUrl(tmdbId, season));
 
 interface TitlePage {
   details: TmdbTitleDetail;
@@ -44,19 +49,23 @@ export function useTitle(tmdbId: number, mediaType: TitleKey["mediaType"]) {
   }, [data, waiting, tmdbId, mediaType]);
 
   const details = data?.details ?? null;
-  const isInLists = tracked !== null;
   const change = useCallback(
     (wanted: TitleChange) => {
       if (!userId || !details) return;
       const { title, posterPath, yearRange, totalEpisodes = 0, seasonsSummary = [] } = details;
-      const seasons = seasonsSummary.map(({ seasonNumber, episodeCount }) => ({ seasonNumber, episodeCount }));
+      const watched = tracked?.watchedEpisodes ?? [];
+      const seasons = seasonsSummary.map(({ seasonNumber, episodeCount }) => {
+        const season = { seasonNumber, episodeCount };
+        const list = needsList(watched, season) && getCached<TmdbSeasonDetail>(seasonKey(tmdbId, seasonNumber));
+        return list ? { ...season, episodes: list.episodes.map((e) => e.episodeNumber) } : season;
+      });
       const size = mediaType === "tv" ? { totalEpisodes, seasons } : undefined;
       const add: TitleChange = { type: "add", info: { title, posterPath, yearRange }, notify: mediaType === "tv" };
       // A mark needs the title in the lists first
-      const isAddedFirst = !isInLists && wanted.type !== "add" && wanted.type !== "remove";
+      const isAddedFirst = !tracked && wanted.type !== "add" && wanted.type !== "remove";
       press(userId, { tmdbId, mediaType, name: title, size }, ...(isAddedFirst ? [add, wanted] : [wanted]));
     },
-    [userId, details, isInLists, tmdbId, mediaType]
+    [userId, details, tracked, tmdbId, mediaType]
   );
 
   return { details, tracked, isLoading, problem, change, refresh };

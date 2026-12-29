@@ -27,7 +27,7 @@ import {
   MinimalSnapshot,
 } from "../models/types";
 import { detailKey, seasonKey, type TmdbSeasonDetail, type TmdbTitleDetail } from "./tmdb.service";
-import { SeriesInfo, sizeOf } from "./series-info";
+import { SeriesInfo } from "./series-info";
 import { findNextEpisodes, type NextEpisode } from "./next-episodes";
 import { NotFoundError, ServiceUnavailableError, ValidationError } from "../errors/app-error";
 
@@ -62,6 +62,7 @@ export interface EpisodeNumber {
 
 /** What TMDB says about a series and some of its seasons. What is not known is left out. */
 interface KnownSeries {
+  info: SeriesInfo;
   details: TmdbTitleDetail | null;
   seasons: Map<number, TmdbSeasonDetail>;
 }
@@ -238,7 +239,9 @@ export class TrackingService {
       const watchedEpisodes = mark(copySeasons(before), known);
       const positions = dropFinishedPlaces(item.positions || [], before, watchedEpisodes);
 
-      const size = sizeOf(known.details) ?? (fallbackTotal > 0 ? { totalEpisodes: fallbackTotal } : null);
+      const size =
+        (await known.info.size(tmdbId, watchedEpisodes)) ??
+        (fallbackTotal > 0 ? { totalEpisodes: fallbackTotal } : null);
       const staysFinished = item.status === "watched" && !isAnyUnmarked(before, watchedEpisodes);
       const progress = { isMovieWatched: false, watchedEpisodes, positions };
       const status = statusOfSeries(progress, size, staysFinished);
@@ -268,7 +271,7 @@ export class TrackingService {
       info.details(tmdbId),
       mapFewAtOnce(seasonNumbers, async (season) => [season, await info.season(tmdbId, season)] as const),
     ]);
-    return { details, seasons: new Map(seasons.filter((s): s is [number, TmdbSeasonDetail] => s[1] !== null)) };
+    return { info, details, seasons: new Map(seasons.filter((s): s is [number, TmdbSeasonDetail] => s[1] !== null)) };
   }
 
   /**
@@ -592,9 +595,9 @@ export class TrackingService {
     ]);
 
     const looked = await mapFewAtOnce(inProgress, async (item) => {
-      const details = await info.details(item.tmdbId);
-      const size = sizeOf(details);
       const { watchedEpisodes = [], positions = [] } = item;
+      const details = await info.details(item.tmdbId);
+      const size = await info.size(item.tmdbId, watchedEpisodes);
       const progress = { isMovieWatched: false, watchedEpisodes, positions };
       const isFinished = size !== null && statusOfSeries(progress, size, false) === "watched";
 

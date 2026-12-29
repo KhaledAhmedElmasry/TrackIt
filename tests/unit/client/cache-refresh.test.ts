@@ -65,6 +65,17 @@ describe("Answers that come late", () => {
     expect(getCached(KEY)).toBeNull();
   });
 
+  it("what the service worker kept from before never replaces a copy that is here", async () => {
+    const offline = (data: unknown) => () =>
+      Promise.resolve(Response.json({ success: true, data }, { headers: { "X-Offline-Copy": "1" } }));
+    vi.stubGlobal("fetch", vi.fn(offline("from yesterday")));
+    expect(await loadCached("me", "/api/thing")).toBe("from yesterday");
+
+    setCached(KEY, "from just now");
+    await loadCached("me", "/api/thing");
+    expect(getCached(KEY)).toBe("from just now");
+  });
+
   it("another tab's change is seen", () => {
     setCached(KEY, "here");
     localStorage.setItem(`trackit:cache:${KEY}`, JSON.stringify("there"));

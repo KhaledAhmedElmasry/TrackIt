@@ -175,6 +175,22 @@ export function sendWaiting(userId: string) {
   for (const change of getWaiting(userId)) void sendTitle(userId, change);
 }
 
+/** Waits until everything is saved, or for `atMostMs`. */
+export function finishWaiting(userId: string, atMostMs: number): Promise<void> {
+  return new Promise((resolve) => {
+    const end = () => {
+      clearTimeout(timer);
+      stop();
+      resolve();
+    };
+    const timer = setTimeout(end, atMostMs);
+    const stop = subscribeToCache(() => {
+      if (getWaiting(userId).length === 0) end();
+    });
+    if (getWaiting(userId).length === 0) end();
+  });
+}
+
 /** Only one tab at a time may send the changes of a title. */
 async function takeTurn(name: string, work: () => Promise<void>) {
   if (!navigator.locks) return work();

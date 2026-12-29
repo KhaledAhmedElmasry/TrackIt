@@ -106,6 +106,16 @@ describe.skipIf(!hasTestDatabase)("What Home offers to watch next", () => {
     expect(nowShowing[0]).toMatchObject({ watchedCount: 11, episodes: [{ season: 1, episode: 5 }] });
   });
 
+  it("the ones that are left, and not finished because of marks that are not real", async () => {
+    await knowSeries({ 1: 12 });
+    await knowSeason(1, 1, 12);
+    await watch(season(1, [1, 10], [13, 15]));
+    const { nowShowing, counts } = await home();
+    expect(nowShowing[0].episodes.map((e) => e.episode)).toEqual([11, 12]);
+    expect(nowShowing[0].watchedCount).toBe(10);
+    expect(counts).toMatchObject({ currently_watching: 1, watched: 0 });
+  });
+
   it("the real numbers of a season that go on from the season before", async () => {
     await knowSeries({ 1: 61, 2: 16 });
     await knowSeason(1, 1, 61);

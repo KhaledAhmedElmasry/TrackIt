@@ -9,7 +9,8 @@
  */
 
 import type { ObjectId } from "mongodb";
-import type { SeriesSize } from "../utils/real-episodes";
+import type { SeasonWatchRange } from "../models/types";
+import { needsList, type SeriesSize } from "../utils/real-episodes";
 import { KeyService } from "./key.service";
 import { detailKey, seasonKey, TmdbService, type TmdbSeasonDetail, type TmdbTitleDetail } from "./tmdb.service";
 
@@ -57,6 +58,21 @@ export class SeriesInfo {
     return this.answer(seasonKey(tmdbId, seasonNumber), () =>
       TmdbService.getSeasonEpisodes(tmdbId, seasonNumber, this.tmdbKey)
     );
+  }
+
+  /** The size of a series, exact enough to count these marks. */
+  async size(tmdbId: number, watched: SeasonWatchRange[]): Promise<SeriesSize | null> {
+    const size = sizeOf(await this.details(tmdbId));
+    if (!size?.seasons) return size;
+
+    const seasons = await Promise.all(
+      size.seasons.map(async ({ seasonNumber, episodeCount }) => {
+        const season = { seasonNumber, episodeCount };
+        const list = needsList(watched, season) ? await this.season(tmdbId, seasonNumber) : null;
+        return list ? { ...season, episodes: list.episodes.map((e) => e.episodeNumber) } : season;
+      })
+    );
+    return { ...size, seasons };
   }
 
   private readonly tmdbKey = () => (this.key ??= KeyService.requireTmdbKey(this.userId));
