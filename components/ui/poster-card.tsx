@@ -1,0 +1,45 @@
+import type { ReactNode } from "react";
+import Link from "next/link";
+import type { MediaType } from "@/lib/models/types";
+import { Poster } from "./poster";
+
+/** As many columns as the window has room for, and two on a phone. */
+export function PosterGrid({ children }: { children: ReactNode }) {
+  return (
+    <ul className="grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-[repeat(auto-fill,minmax(160px,1fr))] md:gap-x-[22px]">
+      {children}
+    </ul>
+  );
+}
+
+interface PosterCardProps {
+  tmdbId: number;
+  mediaType: MediaType;
+  title: string;
+  posterPath: string | null;
+  /** Under the title, such as the year. */
+  detail: string;
+  /** Lies on the picture, such as a rating. It can be pressed. */
+  children?: ReactNode;
+  /** Under the detail, such as the list it is on. */
+  note?: string;
+}
+
+/** One title on a shelf. Pressing it opens its page. */
+export function PosterCard({ tmdbId, mediaType, title, posterPath, detail, children, note }: PosterCardProps) {
+  return (
+    <li className="group relative">
+      <Link href={`/title/${mediaType}/${tmdbId}`} className="block rounded-card">
+        <span className="relative block aspect-2/3 overflow-hidden rounded-card border border-line bg-surface transition-colors group-hover:border-main">
+          <Poster path={posterPath} mediaType={mediaType} />
+        </span>
+        <span dir="auto" className="mt-2.5 line-clamp-2 text-left font-bold leading-snug wrap-anywhere">
+          {title}
+        </span>
+        <span className="mt-0.5 block text-info text-sm">{detail}</span>
+        {note && <span className="mt-0.5 block font-bold text-main text-sm">{note}</span>}
+      </Link>
+      {children}
+    </li>
+  );
+}

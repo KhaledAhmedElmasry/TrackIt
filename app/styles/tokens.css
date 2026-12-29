@@ -1,0 +1,40 @@
+/*
+ * The Deep water palette, shared with Forgaya. These are the only colors of the site.
+ *
+ * Every default Tailwind color is removed, so a class such as `bg-red-500` does
+ * nothing. tests/unit/palette.test.ts fails when a color is written anywhere else.
+ */
+@theme {
+  --color-*: initial;
+
+  /* From the back to the front. */
+  --color-deep: #0c1220;
+  --color-background: #131b2b;
+  --color-surface: #1b2942;
+  --color-raised: #24364f;
+  --color-line: #2f4a63;
+  /* For lines and marks. Too dark for small text. */
+  --color-muted: #5b91a3;
+  --color-text: #cfeae0;
+
+  /* Accents. */
+  --color-main: #15d8b3;
+  --color-second: #2f39a9;
+  --color-blue: #2e6fa0;
+  /* For small text. */
+  --color-info: #49a4bb;
+
+  /* Only for these meanings: a small icon or an outline, never a filled area. */
+  --color-warning: #d9bc8a;
+  --color-danger: #d98c97;
+
+  --radius-control: 8px;
+  --radius-item: 10px;
+  --radius-card: 14px;
+  --radius-panel: 18px;
+}
+
+/* Inline, so the font that next/font loads is found on the element that sets it. */
+@theme inline {
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+}
