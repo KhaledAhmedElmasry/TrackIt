@@ -123,6 +123,7 @@ To allow thousands of titles and tens of thousands of episodes per user without 
 - Authentication: Protected by `Authorization: Bearer <CRON_SECRET>`
 - Idempotent and resumable in batches to remain under Vercel serverless execution limits and Atlas ~100 ops/sec.
 - Deduplicates tracked series across users, fetching TMDB updates with one user's decrypted key and updating in-app notifications and ntfy.sh pushes.
+- What counts as a new episode is in `lib/utils/new-episode.ts`. The first check of a series only remembers its last episode, unless it aired since the series was added. Watched episodes, specials and series that are dropped or on hold are never announced.
 - Performs automated cleanup of unverified accounts (>7 days), read notifications (>30 days), and expired tokens.
 
 ---
