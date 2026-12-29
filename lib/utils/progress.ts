@@ -8,11 +8,11 @@
 import { MediaType, SeasonWatchRange, WatchPosition, WatchStatus } from "../models/types";
 import {
   addEpisodeToRanges,
-  countTotalWatchedStandardEpisodes,
   deriveWatchStatus,
   isEpisodeInRange,
   removeEpisodeFromRanges,
 } from "./ranges";
+import { countRealEpisodes, type SeasonSize } from "./real-episodes";
 
 /** One video of a title. A movie has neither a season nor an episode. */
 export interface VideoKey {
@@ -114,12 +114,18 @@ export function mergePlaces(saved: WatchPosition[], incoming: WatchPosition[]): 
  *
  * It follows the watched marks. A title that is not finished is also "currently
  * watching" while a video of it was stopped in the middle. A special never brings
- * back a finished series, because specials do not count toward its episodes.
+ * back a finished series, because specials do not count toward its episodes. With the
+ * seasons of the series, marks for episodes that do not exist do not count either.
  */
-export function statusOf(mediaType: MediaType, progress: Progress, totalEpisodes: number): WatchStatus {
+export function statusOf(
+  mediaType: MediaType,
+  progress: Progress,
+  totalEpisodes: number,
+  seasons?: SeasonSize[]
+): WatchStatus {
   const marked = deriveWatchStatus({
     mediaType,
-    watchedCount: countTotalWatchedStandardEpisodes(progress.watchedEpisodes),
+    watchedCount: countRealEpisodes(progress.watchedEpisodes, seasons),
     totalAiredCount: totalEpisodes,
     isMovieWatched: progress.isMovieWatched,
   });
