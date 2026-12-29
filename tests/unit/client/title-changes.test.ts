@@ -173,7 +173,7 @@ describe("What is sent for a press", () => {
 
 describe("What a press does to Home", () => {
   const next = (season: number, ...list: number[]) =>
-    list.map((episode) => ({ season, episode, name: null, isAired: true }));
+    list.map((episode) => ({ season, episode, name: null, airDate: null, stillPath: null, isAired: true }));
   const home = (item: Partial<HomeSummary["nowShowing"][number]> = {}): HomeSummary => ({
     nowShowing: [
       {
@@ -181,6 +181,7 @@ describe("What a press does to Home", () => {
         tmdbId: 202,
         title: "Northern Lights",
         posterPath: null,
+        backdropPath: null,
         episodes: next(1, 11, 12),
         watchedCount: 10,
         totalEpisodes: 12,
