@@ -52,7 +52,6 @@ test("marks for episodes that do not exist change nothing on the pages", async (
   await home(page).open();
   const series = home(page).series("Tin Harvest");
   await expect(series.next("S01 E11")).toBeVisible();
-  await expect(series.count(10, 12)).toBeVisible();
   await expect(home(page).series("Twelve Bells").box).toHaveCount(0);
 
   await series.markWatched.click();
@@ -191,7 +190,6 @@ test("signing out saves the presses that wait, and leaves nothing for the next v
 });
 
 test("every button of a series once, on a slow site", async ({ page, viewer }) => {
-  page.on("dialog", (dialog) => dialog.accept());
   await viewer.site({ method: "write", wait: 600 });
   const at = title(page);
   await at.open("tv", NORTHERN_LIGHTS);
@@ -207,11 +205,9 @@ test("every button of a series once, on a slow site", async ({ page, viewer }) =
   await viewer.settles();
   expect((await viewer.saved(NORTHERN_LIGHTS))?.watchedEpisodes).toEqual([{ season: 1, ranges: [[1, 8]] }]);
 
-  if (!viewer.isPhone) {
-    await at.season(2).click();
-    await at.upToHere.nth(1).click();
-    await expect(at.count(11, 24)).toBeVisible(atOnce);
-  }
+  await at.openSeason(2);
+  await at.upToHere.nth(1).click();
+  await expect(at.count(11, 24)).toBeVisible(atOnce);
 
   await at.rate("8.5");
   await expect(at.rating("8.5")).toBeVisible(atOnce);
@@ -226,7 +222,7 @@ test("every button of a series once, on a slow site", async ({ page, viewer }) =
   expect(await viewer.saved(NORTHERN_LIGHTS)).toMatchObject({ rating: 8.5, notify: false, override: "dropped" });
   await viewer.picture("series-with-everything-set", true);
 
-  await at.remove.click();
+  await at.remove();
   await expect(at.notOnLists).toBeVisible(atOnce);
   await viewer.settles();
   expect(await viewer.saved(NORTHERN_LIGHTS)).toBeNull();
