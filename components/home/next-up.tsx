@@ -13,6 +13,8 @@ export function NextUp({ series, onWatched }: { series: Series; onWatched: () =>
       {/* The words can be read on any picture */}
       <span className="absolute inset-0 bg-linear-to-t from-background via-60% via-background/60 to-transparent" />
       <span className="absolute inset-0 bg-linear-to-r from-background/80 to-70% to-transparent max-md:hidden" />
+      {/* The words cover nearly the whole picture on a phone, so all of it is darker there */}
+      <span className="absolute inset-0 bg-background/55 md:hidden" />
       <div className="relative w-full p-5 md:p-8">
         <h2 dir="auto" className="line-clamp-2 text-left font-bold text-[28px] leading-tight wrap-anywhere md:text-[40px]">
           {series.title}
