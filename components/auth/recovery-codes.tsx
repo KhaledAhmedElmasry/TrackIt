@@ -72,7 +72,9 @@ export function RecoveryCodes({ codes, onDone }: RecoveryCodesProps) {
           <Button look="second" onClick={() => leave(onDone)}>
             I saved them
           </Button>
-          <Button onClick={() => setIsAsking(false)}>Go back</Button>
+          <Button data-first onClick={() => setIsAsking(false)}>
+            Go back
+          </Button>
         </div>
       </Dialog>
     );
@@ -86,7 +88,7 @@ export function RecoveryCodes({ codes, onDone }: RecoveryCodesProps) {
       </p>
       <ul
         ref={list}
-        className="mt-5 grid grid-cols-1 gap-x-6 gap-y-2 rounded-item border border-line bg-raised px-5 py-4 tabular-nums select-text min-[400px]:grid-cols-2"
+        className="mt-5 grid grid-cols-1 gap-x-6 gap-y-0.5 rounded-item border border-line bg-raised px-5 py-3 tabular-nums select-text min-[400px]:grid-cols-2 min-[400px]:gap-y-2 min-[400px]:py-4"
       >
         {codes.map((code) => (
           <li key={code}>{code}</li>
@@ -97,7 +99,7 @@ export function RecoveryCodes({ codes, onDone }: RecoveryCodesProps) {
       </p>
       <div className="mt-3 flex flex-wrap justify-end gap-3">
         <Button look="second" onClick={copy}>
-          Copy the codes
+          Copy
         </Button>
         <Button look="second" onClick={download}>
           Download

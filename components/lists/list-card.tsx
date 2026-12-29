@@ -1,6 +1,6 @@
 import { PosterCard } from "@/components/ui/poster-card";
 import type { Library } from "@/lib/client/title-changes";
-import { describeTitle, yearsText } from "@/lib/utils/title-text";
+import { describeTitle, startSentence, yearsText } from "@/lib/utils/title-text";
 
 const PUT_AWAY = { on_hold: "On hold", dropped: "Dropped" } as const;
 
@@ -13,7 +13,7 @@ export function ListCard({ title }: { title: Library["items"][number] }) {
       mediaType={mediaType}
       title={info.title}
       posterPath={info.posterPath}
-      detail={yearsText(info.yearRange) || describeTitle(mediaType, info.yearRange)}
+      detail={startSentence(yearsText(info.yearRange)) || describeTitle(mediaType, info.yearRange)}
     >
       <span className="pointer-events-none absolute inset-x-0 top-0 aspect-2/3 font-bold text-sm">
         {rating !== null && rating !== undefined && (

@@ -1,5 +1,5 @@
 import type { TmdbTitleDetail } from "@/lib/services/tmdb.service";
-import { minutesText, yearsText } from "@/lib/utils/title-text";
+import { minutesText, startSentence, yearsText } from "@/lib/utils/title-text";
 
 const count = (number: number | undefined, one: string) => number && `${number} ${one}${number === 1 ? "" : "s"}`;
 const listText = (words: string[]) =>
@@ -13,7 +13,7 @@ export function detailsLine(details: TmdbTitleDetail): string {
   const { mediaType, yearRange, totalSeasons, totalEpisodes, averageRuntimeMinutes, ageRating, genres, status } = details;
   const isSeries = mediaType === "tv";
   const minutes = averageRuntimeMinutes && minutesText(averageRuntimeMinutes);
-  const line = [
+  const words = [
     yearsText(yearRange),
     isSeries && count(totalSeasons, "season"),
     isSeries && count(totalEpisodes, "episode"),
@@ -24,5 +24,5 @@ export function detailsLine(details: TmdbTitleDetail): string {
   ]
     .filter(Boolean)
     .join(", ");
-  return line.charAt(0).toUpperCase() + line.slice(1);
+  return startSentence(words);
 }

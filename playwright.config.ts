@@ -18,8 +18,9 @@ export default defineConfig({
   projects: [
     { name: "computer", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 1000 }, baseURL: SITE } },
     { name: "android", use: { ...devices["Pixel 7"], baseURL: SITE } },
-    // Safari only keeps the sign-in with https. The certificate is made for the test
-    { name: "iphone", use: { ...devices["iPhone 15"], baseURL: SECURE_SITE, ignoreHTTPSErrors: true } },
+    // Safari only keeps the sign-in with https. The certificate is made for the test.
+    // With a service worker the test could not answer for TMDB's pictures there
+    { name: "iphone", use: { ...devices["iPhone 15"], baseURL: SECURE_SITE, ignoreHTTPSErrors: true, serviceWorkers: "block" } },
   ],
   webServer: [
     { command: "node --no-warnings=ExperimentalWarning e2e/server/tmdb.ts", url: `${TMDB}/ready` },

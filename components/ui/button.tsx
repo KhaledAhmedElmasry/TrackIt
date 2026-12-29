@@ -8,12 +8,12 @@ const SHAPE =
   "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-control text-center font-bold transition-colors disabled:opacity-60";
 
 const LOOKS: Record<Look, string> = {
-  main: "bg-main px-6 text-deep not-disabled:hover:bg-text",
-  second: "bg-raised px-6 text-text not-disabled:hover:bg-line",
+  main: "bg-main px-5 md:px-6 text-deep not-disabled:hover:bg-text",
+  second: "bg-raised px-5 md:px-6 text-text not-disabled:hover:bg-line",
   // Only words, for what is pressed less often
-  quiet: "px-1 text-info not-disabled:hover:text-text",
+  quiet: "-mx-1 px-1 text-info not-disabled:hover:text-text",
   // For what deletes something
-  danger: "border border-danger px-6 text-text not-disabled:hover:bg-danger/15",
+  danger: "border border-danger px-5 md:px-6 text-text not-disabled:hover:bg-danger/15",
 };
 
 interface LookProps {

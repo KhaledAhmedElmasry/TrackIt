@@ -38,7 +38,7 @@ export function TmdbKeyForm({ onSaved, cancel }: TmdbKeyFormProps) {
         href="https://www.themoviedb.org/settings/api"
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex min-h-11 items-center font-bold text-main hover:text-text"
+        className="-mx-1 inline-flex min-h-11 items-center rounded-control px-1 font-bold text-main hover:text-text"
       >
         Get a key on TMDB
       </a>

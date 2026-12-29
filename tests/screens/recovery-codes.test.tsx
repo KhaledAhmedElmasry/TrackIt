@@ -46,9 +46,15 @@ describe("The recovery codes", () => {
     render(<RecoveryCodes codes={CODES} onDone={done} />);
     expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual(CODES);
 
-    press("Copy the codes");
+    press("Copy");
     expect(await screen.findByText("The codes are copied.")).toBeInTheDocument();
     for (const code of CODES) expect(copy.mock.calls[0][0]).toContain(code);
+  });
+
+  it("the question starts on the button that loses nothing", () => {
+    render(<RecoveryCodes codes={CODES} onDone={done} />);
+    press("Done");
+    expect(screen.getByRole("button", { name: "Go back" })).toHaveFocus();
   });
 
   it("can be downloaded as a text file", async () => {
@@ -78,7 +84,7 @@ describe("The recovery codes", () => {
   it("are not taken for saved when copying did not work", async () => {
     copy.mockRejectedValue(new Error("not allowed"));
     render(<RecoveryCodes codes={CODES} onDone={done} />);
-    press("Copy the codes");
+    press("Copy");
     expect(await screen.findByText(/could not be copied/)).toBeInTheDocument();
     expect(window.getSelection()!.toString()).toContain(CODES[0]);
 
@@ -112,7 +118,7 @@ describe("Leaving the recovery codes", () => {
 
   it.each(WAYS)("does not ask with %s after they were copied", async (_, leave) => {
     render(<RecoveryCodes codes={CODES} onDone={done} />);
-    press("Copy the codes");
+    press("Copy");
     await screen.findByText("The codes are copied.");
     await leave();
     await waitFor(() => expect(done).toHaveBeenCalledOnce());
@@ -139,7 +145,7 @@ describe("Leaving the recovery codes", () => {
   it("asks before the tab closes, until they are saved", async () => {
     const { unmount } = render(<RecoveryCodes codes={CODES} onDone={done} />);
     expect(closeTab()).toBe("asks");
-    press("Copy the codes");
+    press("Copy");
     await screen.findByText("The codes are copied.");
     expect(closeTab()).toBe("closes");
     unmount();

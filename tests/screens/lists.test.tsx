@@ -86,7 +86,7 @@ describe("My lists", () => {
 
   it("shows the years, the rating, and what was put away", async () => {
     await open();
-    expect(card("Northern Lights").getByText("since 2024")).toBeInTheDocument();
+    expect(card("Northern Lights").getByText("Since 2024")).toBeInTheDocument();
     expect(card("Northern Lights").getByText("8.5")).toBeInTheDocument();
     expect(card("Winter Tide").getByText("On hold")).toBeInTheDocument();
     expect(card("Night Tram").getByText("Dropped")).toBeInTheDocument();

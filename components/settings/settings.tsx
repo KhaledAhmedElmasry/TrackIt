@@ -28,7 +28,7 @@ export function Settings() {
       )}
       {user && (
         // Another account starts over
-        <div key={user.id} className="flex flex-col gap-10">
+        <div key={user.id} className="mb-4 flex flex-col gap-10">
           <Account user={user} />
           <TmdbKey user={user} />
           <LibraryFile />

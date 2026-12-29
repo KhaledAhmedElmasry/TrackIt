@@ -16,6 +16,9 @@ export function yearsText(yearRange: string | undefined): string {
   return to ? `${from} to ${to}` : `since ${from}`;
 }
 
+/** The words with a capital letter in front. */
+export const startSentence = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
+
 /** "45 min", and longer ones as "1 h 52 min". */
 export function minutesText(minutes: number): string {
   if (minutes < 60) return `${minutes} min`;
