@@ -1,11 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
 import { z } from "zod";
-import { getSessionContext } from "@/lib/auth/session";
+import { requireSession } from "@/lib/auth/session";
 import { getDb } from "@/lib/db/mongodb";
-import { UnauthorizedError } from "@/lib/errors/app-error";
+import { handleApiError, ValidationError } from "@/lib/errors/app-error";
+import { SeriesInfo, sizeOf } from "@/lib/services/series-info";
+import { detailKey } from "@/lib/services/tmdb.service";
 import { addRangeToIntervals } from "@/lib/services/tracking.service";
-import { dropFinishedPlaces, mergePlaces, statusOf } from "@/lib/utils/progress";
+import { dropFinishedPlaces, mergePlaces, statusOf, statusOfSeries } from "@/lib/utils/progress";
+import { readJson } from "@/lib/utils/read-json";
 import { watchPositionSchema } from "@/lib/validations/sync.schema";
 import { TrackedItemDocument, SeasonWatchRange } from "@/lib/models/types";
 
@@ -46,17 +49,20 @@ const ImportPayloadSchema = z.object({
  */
 export async function POST(req: NextRequest) {
   try {
-    const session = await getSessionContext();
-    if (!session) {
-      throw new UnauthorizedError("Authentication required");
-    }
+    const session = await requireSession();
 
-    const body = await req.json();
-    const parsed = ImportPayloadSchema.parse(body);
+    const { data: parsed, error } = ImportPayloadSchema.safeParse(await readJson(req));
+    if (error) {
+      throw new ValidationError(`This is not a file that was exported here: ${error.issues[0]?.message}`);
+    }
 
     const db = await getDb();
     const userObjectId = new ObjectId(session.user.id);
     const collection = db.collection<TrackedItemDocument>("tracked_items");
+
+    // Only from the shared cache, because a whole library is too much to ask TMDB for
+    const info = new SeriesInfo(userObjectId);
+    await info.preload(parsed.library.filter((i) => i.mediaType === "tv").map((i) => detailKey("tv", i.tmdbId)));
 
     let createdCount = 0;
     let mergedCount = 0;
@@ -118,11 +124,13 @@ export async function POST(req: NextRequest) {
         const positions = isMovieWatched
           ? []
           : dropFinishedPlaces(mergedPositions, [], mergedSeasons);
-        const derivedStatus = statusOf(
-          item.mediaType,
-          { isMovieWatched, watchedEpisodes: mergedSeasons, positions },
-          0
-        );
+        const progress = { isMovieWatched, watchedEpisodes: mergedSeasons, positions };
+        // An import only adds marks, so what was finished in either of the two stays so
+        const wasFinished = existing.status === "watched" || item.status === "watched";
+        const derivedStatus =
+          item.mediaType === "movie"
+            ? statusOf("movie", progress, 0)
+            : statusOfSeries(progress, sizeOf(info.detailsAtHand(item.tmdbId)), wasFinished);
 
         await collection.updateOne(
           { _id: existing._id },
@@ -147,14 +155,6 @@ export async function POST(req: NextRequest) {
       data: { createdCount, mergedCount, totalProcessed: parsed.library.length },
     });
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return NextResponse.json(
-        { success: false, error: `Invalid import file schema: ${error.issues[0]?.message}` },
-        { status: 400 }
-      );
-    }
-    const message = error instanceof Error ? error.message : "Import failed";
-    const status = error instanceof UnauthorizedError ? 401 : 500;
-    return NextResponse.json({ success: false, error: message }, { status });
+    return handleApiError(error);
   }
 }

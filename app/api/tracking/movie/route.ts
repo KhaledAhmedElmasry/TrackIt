@@ -1,23 +1,39 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { getSessionContext } from "@/lib/auth/session";
+import { requireSession } from "@/lib/auth/session";
 import { TrackingService } from "@/lib/services/tracking.service";
-import { UnauthorizedError } from "@/lib/errors/app-error";
+import { readJson } from "@/lib/utils/read-json";
+import { handleApiError } from "@/lib/errors/app-error";
 
 const MovieToggleSchema = z.object({
   tmdbId: z.number().int().positive(),
 });
 
+const MovieSchema = MovieToggleSchema.extend({ watched: z.boolean() });
+
+/**
+ * PUT /api/tracking/movie
+ * Sets a movie to watched or not. Sending the same twice changes nothing.
+ */
+export async function PUT(req: NextRequest) {
+  try {
+    const session = await requireSession();
+    const { tmdbId, watched } = MovieSchema.parse(await readJson(req));
+
+    const item = await TrackingService.setMovieWatched(session.user.id, tmdbId, watched);
+    return NextResponse.json({ success: true, data: { item } });
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
+
 /**
  * POST /api/tracking/movie
- * Toggles movie watched / want_to_watch status.
+ * Turns the mark of a movie around. Only pages that were open before PUT use it.
  */
 export async function POST(req: NextRequest) {
   try {
-    const session = await getSessionContext();
-    if (!session) {
-      throw new UnauthorizedError("Authentication required");
-    }
+    const session = await requireSession();
 
     const body = await req.json();
     const parsed = MovieToggleSchema.parse(body);
@@ -29,15 +45,6 @@ export async function POST(req: NextRequest) {
       data: { item: updated },
     });
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return NextResponse.json(
-        { success: false, error: error.issues[0]?.message || "Invalid input data" },
-        { status: 400 }
-      );
-    }
-    const message = error instanceof Error ? error.message : "Failed to toggle movie";
-    const status = error instanceof UnauthorizedError ? 401 : 500;
-    return NextResponse.json({ success: false, error: message }, { status });
+    return handleApiError(error);
   }
 }
-

@@ -138,7 +138,10 @@ To allow thousands of titles and tens of thousands of episodes per user without 
 Rules that hold for both sides:
 
 - **The state of a title** comes from `statusOf` in `lib/utils/progress.ts`, for the site's buttons, the import and the sync alike. A title with a place in an unfinished video is *currently watching*. A special does not bring a finished series back.
+- **Only episodes that exist count.** An account can hold marks for episodes that a series does not have, because Home once offered episode 13 of a season with 12. They stay saved. `lib/utils/real-episodes.ts` leaves them out of every count, and Home (`lib/services/next-episodes.ts`) offers only what TMDB lists. New marks for such episodes are refused.
+- **The number of episodes is looked up on the server** (`lib/services/series-info.ts`), in the shared cache or at TMDB, and never taken from the page. When TMDB can not say it, a finished series stays finished.
 - **The newest place wins.** An older one is ignored.
+- **The site sets marks too.** `PUT /api/tracking/episode` and `PUT /api/tracking/movie` set a value, so a press can be sent again. `POST` on both still toggles, only for pages that were open before.
 - **No change is lost.** Watched marks and places are written through `TrackingService.changeTitle`. It writes only if the title is still as it was read, and otherwise starts again.
-- **A short outage signs nobody out.** These calls use `requireSession`, which answers 503 when the database can not be reached, and 401 only when there is no session.
+- **A short outage signs nobody out.** These calls, and those behind the site's buttons, use `requireSession`, which answers 503 when the database can not be reached, and 401 only when there is no session.
 - **A sign-in stays while the app is used.** A session with less than 15 of its 30 days left gets the 30 days again. The site itself does not do this.

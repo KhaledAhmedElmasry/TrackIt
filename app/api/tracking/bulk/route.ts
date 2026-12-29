@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { getSessionContext } from "@/lib/auth/session";
+import { requireSession } from "@/lib/auth/session";
 import { TrackingService } from "@/lib/services/tracking.service";
-import { UnauthorizedError } from "@/lib/errors/app-error";
+import { handleApiError } from "@/lib/errors/app-error";
 import { KeyService } from "@/lib/services/key.service";
 import { TmdbService } from "@/lib/services/tmdb.service";
 
@@ -31,10 +31,7 @@ const CollectionWatchedSchema = z.object({
  */
 export async function POST(req: NextRequest) {
   try {
-    const session = await getSessionContext();
-    if (!session) {
-      throw new UnauthorizedError("Authentication required");
-    }
+    const session = await requireSession();
 
     const body = await req.json();
     const action = body.action || "add_items";
@@ -58,10 +55,7 @@ export async function POST(req: NextRequest) {
         });
 
         if (item.status === "watched" && item.mediaType === "movie") {
-          const current = await TrackingService.getTrackedItem(session.user.id, item.tmdbId, "movie");
-          if (current && current.status !== "watched") {
-            await TrackingService.toggleMovieWatched(session.user.id, item.tmdbId);
-          }
+          await TrackingService.setMovieWatched(session.user.id, item.tmdbId, true);
         }
 
         added.push(doc);
@@ -102,10 +96,7 @@ export async function POST(req: NextRequest) {
           },
         });
 
-        const current = await TrackingService.getTrackedItem(session.user.id, part.id, "movie");
-        if (current && current.status !== "watched") {
-          await TrackingService.toggleMovieWatched(session.user.id, part.id);
-        }
+        await TrackingService.setMovieWatched(session.user.id, part.id, true);
         markedCount++;
       }
 
@@ -121,14 +112,6 @@ export async function POST(req: NextRequest) {
       { status: 400 }
     );
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return NextResponse.json(
-        { success: false, error: error.issues[0]?.message || "Invalid input data" },
-        { status: 400 }
-      );
-    }
-    const message = error instanceof Error ? error.message : "Bulk action failed";
-    const status = error instanceof UnauthorizedError ? 401 : 500;
-    return NextResponse.json({ success: false, error: message }, { status });
+    return handleApiError(error);
   }
 }

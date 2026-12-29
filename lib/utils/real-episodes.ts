@@ -14,6 +14,23 @@ export interface SeasonSize {
   episodeCount: number;
 }
 
+export interface SeriesSize {
+  totalEpisodes: number;
+  seasons?: SeasonSize[];
+}
+
+const sizeOfSeasons = (seasons: SeasonSize[] = []) =>
+  seasons.filter(({ seasonNumber }) => seasonNumber > 0).reduce((sum, { episodeCount }) => sum + episodeCount, 0);
+
+/**
+ * How many episodes a series has. TMDB's own total can be larger than its seasons together,
+ * and a series could then never be finished.
+ */
+export function countAllEpisodes({ totalEpisodes, seasons }: SeriesSize): number {
+  const inSeasons = sizeOfSeasons(seasons);
+  return totalEpisodes > 0 && inSeasons > 0 ? Math.min(totalEpisodes, inSeasons) : totalEpisodes || inSeasons;
+}
+
 /**
  * How many episodes of the real seasons are watched, without specials.
  *

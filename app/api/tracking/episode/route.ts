@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { getSessionContext } from "@/lib/auth/session";
+import { requireSession } from "@/lib/auth/session";
 import { TrackingService } from "@/lib/services/tracking.service";
-import { UnauthorizedError } from "@/lib/errors/app-error";
+import { readJson } from "@/lib/utils/read-json";
+import { handleApiError } from "@/lib/errors/app-error";
 
 const EpisodeToggleSchema = z.object({
   tmdbId: z.number().int().positive(),
@@ -11,16 +12,38 @@ const EpisodeToggleSchema = z.object({
   totalAiredEpisodes: z.number().int().min(0).default(0),
 });
 
+const EpisodesSchema = z.object({
+  tmdbId: z.number().int().positive(),
+  episodes: z
+    .array(z.object({ seasonNumber: z.number().int().min(0), episodeNumber: z.number().int().positive() }))
+    .min(1)
+    .max(500),
+  watched: z.boolean(),
+});
+
+/**
+ * PUT /api/tracking/episode
+ * Sets episodes to watched or not. Sending the same twice changes nothing.
+ */
+export async function PUT(req: NextRequest) {
+  try {
+    const session = await requireSession();
+    const { tmdbId, episodes, watched } = EpisodesSchema.parse(await readJson(req));
+
+    const item = await TrackingService.setEpisodes({ userId: session.user.id, tmdbId, episodes, watched });
+    return NextResponse.json({ success: true, data: { item } });
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
+
 /**
  * POST /api/tracking/episode
- * Toggles an episode's watched status using compact range interval math.
+ * Turns the mark of one episode around. Only pages that were open before PUT use it.
  */
 export async function POST(req: NextRequest) {
   try {
-    const session = await getSessionContext();
-    if (!session) {
-      throw new UnauthorizedError("Authentication required");
-    }
+    const session = await requireSession();
 
     const body = await req.json();
     const parsed = EpisodeToggleSchema.parse(body);
@@ -38,15 +61,6 @@ export async function POST(req: NextRequest) {
       data: { item: updated },
     });
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return NextResponse.json(
-        { success: false, error: error.issues[0]?.message || "Invalid input data" },
-        { status: 400 }
-      );
-    }
-    const message = error instanceof Error ? error.message : "Failed to toggle episode";
-    const status = error instanceof UnauthorizedError ? 401 : 500;
-    return NextResponse.json({ success: false, error: message }, { status });
+    return handleApiError(error);
   }
 }
-
