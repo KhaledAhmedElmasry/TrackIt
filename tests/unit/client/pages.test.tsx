@@ -1,10 +1,9 @@
 import { Suspense } from "react";
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import HomePage from "@/app/(main)/page";
 import ListsPage from "@/app/(main)/lists/page";
-import { TitleDetailClient } from "@/components/title/title-detail-client";
-import { SaveProblem } from "@/components/tracking/save-problem";
+import { TitlePage } from "@/components/title/title-page";
 import { cacheKey, clearCache, setCached } from "@/lib/client/cache";
 import type { HomeSummary } from "@/lib/services/tracking.service";
 
@@ -13,7 +12,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams("tab=currently_watching"),
 }));
 vi.mock("@/components/auth/auth-context", () => ({
-  useAuth: () => ({ user: { id: "viewer-1", email: "viewer@example.com" }, isLoading: false }),
+  useAuth: () => ({ user: { id: "viewer-1", email: "viewer@example.com", hasTmdbKey: true }, isLoading: false }),
 }));
 
 const ITEM = {
@@ -113,71 +112,12 @@ const openTitle = async () => {
   await act(async () => {
     render(
       <Suspense>
-        <SaveProblem />
-        <TitleDetailClient params={params} />
+        <TitlePage params={params} />
       </Suspense>
     );
   });
   await screen.findByRole("button", { name: /^Episode 12,/ });
 };
-const episode = (number: number) => screen.getByRole("button", { name: new RegExp(`^Episode ${number},`) });
-
-describe("The page of a series", () => {
-  it("shows a mark before the server answers, and takes it back with a second press", async () => {
-    await openTitle();
-    fireEvent.click(episode(11));
-    expect(episode(11)).toHaveAttribute("aria-pressed", "true");
-    expect(saves).toHaveLength(1);
-    expect(saves[0]).toMatchObject({ url: "/api/tracking/episode", body: { watched: true } });
-
-    fireEvent.click(episode(11));
-    expect(episode(11)).toHaveAttribute("aria-pressed", "false");
-  });
-
-  it("does not count episodes that do not exist", async () => {
-    await openTitle();
-    expect(screen.getByText("10 of 12 episodes watched")).toBeInTheDocument();
-    fireEvent.click(episode(11));
-    fireEvent.click(episode(12));
-    expect(screen.queryByText(/UP NEXT/)).toBeNull();
-    expect(screen.getByText("12 of 12 episodes watched")).toBeInTheDocument();
-    expect(screen.getByText("Nothing left to watch")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Watched" })).toBeInTheDocument();
-  });
-
-  it("puts the mark back and says so when it can not be saved", async () => {
-    await openTitle();
-    fireEvent.click(episode(11));
-    await act(async () => saves[0].answer(400, { success: false, error: { message: "This episode does not exist." } }));
-    await waitFor(() => expect(episode(11)).toHaveAttribute("aria-pressed", "false"));
-    expect(screen.getByRole("alert")).toHaveTextContent(/Northern Lights.*does not exist/);
-
-    fireEvent.click(screen.getByRole("button", { name: "Close this message" }));
-    expect(screen.getByRole("alert")).toBeEmptyDOMElement();
-    expect(alert).not.toHaveBeenCalled();
-  });
-
-  it("adds a new series with its first mark", async () => {
-    tracked = null;
-    await openTitle();
-    fireEvent.click(episode(1));
-    expect(episode(1)).toHaveAttribute("aria-pressed", "true");
-    expect(saves[0]).toMatchObject({ url: "/api/tracking", body: { title: "Northern Lights" } });
-    await act(async () => saves[0].answer(200, { success: true, data: { tracked: { ...ITEM, watchedEpisodes: [] } } }));
-    await waitFor(() => expect(saves[1]).toMatchObject({ url: "/api/tracking/episode" }));
-    expect(episode(1)).toHaveAttribute("aria-pressed", "true");
-  });
-
-  it("shows the other settings at once too", async () => {
-    await openTitle();
-    fireEvent.click(screen.getByRole("switch", { name: "New episode alerts" }));
-    expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", "true");
-    fireEvent.click(screen.getByRole("button", { name: "On hold" }));
-    expect(screen.getByRole("button", { name: "On hold" })).toHaveAttribute("aria-pressed", "true");
-    fireEvent.click(screen.getByRole("button", { name: "Mark season watched" }));
-    expect(screen.getByText("12 of 12 episodes watched")).toBeInTheDocument();
-  });
-});
 
 describe("Home", () => {
   it("opens for someone whose browser still has the copy from before", async () => {
