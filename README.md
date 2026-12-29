@@ -198,3 +198,15 @@ mongorestore --uri="$MONGODB_URI" --archive=backup.archive --gzip --drop
 ## Attribution
 
 This product uses the TMDB API but is not endorsed or certified by TMDB.
+
+---
+
+## License
+
+Copyright (C) 2026 Khaled Elmasry
+
+Trackema is free software: you can redistribute it and change it under the terms of the [GNU Affero General Public License, version 3](LICENSE) only (`AGPL-3.0-only`). It comes without any warranty.
+
+If you run a changed version as a website, its users have to be able to get your source code. The link *Source code* at the bottom of every page is there for that: point `source` in `lib/brand.ts` at your own code.
+
+The TMDB logo, and the titles, texts and pictures that come from TMDB, belong to their owners and are not under this license.

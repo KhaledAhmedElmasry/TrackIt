@@ -1,6 +1,7 @@
 import { type ReactNode, Suspense } from "react";
 import { FirstRunDialog } from "@/components/auth/first-run-dialog";
 import { UnverifiedNotice } from "@/components/auth/unverified-notice";
+import { SourceLink } from "@/components/brand/source-link";
 import { Menu } from "@/components/layout/menu";
 import { TopBar } from "@/components/layout/top-bar";
 import { OfflineNotice } from "@/components/pwa/offline-context";
@@ -28,7 +29,7 @@ export default function MainLayout({ children }: { children: ReactNode }) {
             <Suspense fallback={<PageLoading />}>{children}</Suspense>
           </main>
           <footer className="pt-4 text-info text-sm">
-            Movie and series data from TMDB. Not endorsed or certified by TMDB.
+            Movie and series data from TMDB. Not endorsed or certified by TMDB. <SourceLink />
           </footer>
         </div>
       </div>

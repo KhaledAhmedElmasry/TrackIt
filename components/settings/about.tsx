@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { Logo } from "@/components/brand/logo";
+import { SourceLink } from "@/components/brand/source-link";
 import { BRAND } from "@/lib/brand";
 import { Card } from "./card";
 
@@ -13,6 +14,9 @@ export function About() {
           Titles, texts and pictures come from TMDB. {BRAND.name} uses the TMDB API but is not endorsed or certified by TMDB.
         </p>
       </div>
+      <p className="text-info text-sm">
+        {BRAND.name} is free software under the AGPL-3.0 license. <SourceLink />
+      </p>
     </Card>
   );
 }

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import SettingsPage from "@/app/(main)/profile/page";
+import { BRAND } from "@/lib/brand";
 import { cacheKey, clearCache, getCached, setCached } from "@/lib/client/cache";
 import { fakeServer, refuse } from "./fake-server";
 import { addDialogsToJsdom } from "./jsdom-dialog";
@@ -302,5 +303,7 @@ it("Settings gives TMDB its credit, and says nothing of what is gone", async () 
   await screen.findByText(/ends with wxyz/);
   expect(screen.getByRole("img", { name: "TMDB" })).toBeInTheDocument();
   expect(part("About").getByText(/not endorsed or certified by TMDB/)).toBeInTheDocument();
+  expect(part("About").getByRole("link", { name: "Source code" })).toHaveAttribute("href", BRAND.source);
+  expect(part("About").getByText(/AGPL-3.0/)).toBeInTheDocument();
   expect(container).not.toHaveTextContent(/gemini|ntfy|bark|push|encrypt/i);
 });
