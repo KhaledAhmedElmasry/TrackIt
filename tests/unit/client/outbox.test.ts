@@ -176,6 +176,37 @@ describe("Presses that wait to be saved", () => {
 });
 
 describe("Signing out in the middle", () => {
+  it("first lets what waits be saved, but not for long", async () => {
+    const tab = await openTab();
+    let isDone = false;
+    const wait = async () => {
+      isDone = false;
+      await tab.finishWaiting(ME, 3000);
+      isDone = true;
+    };
+    void wait();
+    await settle();
+    expect(isDone).toBe(true);
+
+    tab.press(ME, series, mark(5));
+    tab.press(ME, series, mark(6, false));
+    void wait();
+    await settle();
+    expect(isDone).toBe(false);
+    calls[0].answer(200, saved(itemWith([5, 5])));
+    await settle();
+    calls[1].answer(200, saved(itemWith([5, 5])));
+    await settle();
+    expect(isDone).toBe(true);
+
+    tab.press(ME, series, mark(7));
+    void wait();
+    await vi.advanceTimersByTimeAsync(2900);
+    expect(isDone).toBe(false);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(isDone).toBe(true);
+  });
+
   it("sends nothing more, so nothing lands in the next account", async () => {
     const tab = await openTab();
     tab.press(ME, series, mark(5));

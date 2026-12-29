@@ -29,6 +29,11 @@ describe("Counting only episodes that exist", () => {
     expect(countRealEpisodes(watched([2, [[62, 70]]]), seasons)).toBe(9);
   });
 
+  it("does not take a mark that is not real for a skipped episode, once the list is known", () => {
+    const listed = [{ seasonNumber: 1, episodeCount: 12, episodes: Array.from({ length: 12 }, (_, i) => i + 1) }];
+    expect(countRealEpisodes(watched([1, [[1, 10], [13, 15]]]), listed)).toBe(10);
+  });
+
   it.each([undefined, []])("counts every mark when the seasons are not known (%j)", (seasons) => {
     expect(countRealEpisodes(watched([1, [[1, 15]]]), seasons)).toBe(15);
   });

@@ -23,10 +23,10 @@ import {
 import type { TmdbSeasonDetail } from "@/lib/services/tmdb.service";
 import { countEpisodesInRanges, isEpisodeInRange } from "@/lib/utils/ranges";
 import { useAuth } from "@/components/auth/auth-context";
-import { cacheKey, getCached, setCached } from "@/lib/client/cache";
+import { getCached, setCached } from "@/lib/client/cache";
 import { apiErrorMessage } from "@/lib/client/api-error";
 import { useSinglePress } from "@/lib/client/double-press";
-import { useTitle } from "@/lib/client/use-titles";
+import { seasonKey, seasonUrl, useTitle } from "@/lib/client/use-titles";
 import type { TrackedTitle } from "@/lib/client/title-changes";
 
 interface CollectionPart {
@@ -156,21 +156,18 @@ export function TitleDetailClient({ params }: TitleDetailClientProps) {
     async (seasonNumber: number) => {
       if (seasonsCache[seasonNumber] || loadingSeason === seasonNumber) return;
 
-      // Episode lists are public TMDB data, so one cache entry serves every account
-      const seasonUrl = `/api/tmdb/season?tvId=${tmdbId}&season=${seasonNumber}`;
-      const seasonKey = cacheKey("tmdb", seasonUrl);
-      const cachedSeason = getCached<TmdbSeasonDetail>(seasonKey);
+      const cachedSeason = getCached<TmdbSeasonDetail>(seasonKey(tmdbId, seasonNumber));
       if (cachedSeason) {
         setSeasonsCache((prev) => ({ ...prev, [seasonNumber]: cachedSeason }));
       }
 
       try {
         if (!cachedSeason) setLoadingSeason(seasonNumber);
-        const res = await fetch(seasonUrl);
+        const res = await fetch(seasonUrl(tmdbId, seasonNumber));
         const json = await res.json();
 
         if (res.ok && json.success) {
-          setCached(seasonKey, json.data);
+          setCached(seasonKey(tmdbId, seasonNumber), json.data);
           setSeasonsCache((prev) => ({
             ...prev,
             [seasonNumber]: json.data,

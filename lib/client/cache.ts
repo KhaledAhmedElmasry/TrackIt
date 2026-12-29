@@ -138,6 +138,8 @@ export async function loadCached<T>(scope: string, url: string, triesLeft = MAX_
     const json = await res.json();
     if (clearedAt > asked) return null;
     if ((answeredAt.get(key) ?? 0) > asked) return getCached<T>(key);
+    // Without a network the service worker gives what it kept, which can be from before a press
+    if (res.headers.get("X-Offline-Copy") && getCached(key) !== null) return getCached<T>(key);
     if (json?.success) {
       if ((changedAt.get(key) ?? 0) > asked && triesLeft > 1) return loadCached(scope, url, triesLeft - 1);
       answeredAt.set(key, asked);

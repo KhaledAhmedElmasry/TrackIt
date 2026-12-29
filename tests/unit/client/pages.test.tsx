@@ -177,6 +177,14 @@ describe("The page of a series", () => {
     fireEvent.click(screen.getByRole("button", { name: "Mark season watched" }));
     expect(screen.getByText("12 of 12 episodes watched")).toBeInTheDocument();
   });
+
+  it("is not finished because of marks for episodes that do not exist", async () => {
+    await openTitle();
+    fireEvent.click(episode(11));
+    expect(screen.getByRole("button", { name: "Watching" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(episode(12));
+    expect(screen.getByRole("button", { name: "Watched" })).toHaveAttribute("aria-pressed", "true");
+  });
 });
 
 describe("Home", () => {

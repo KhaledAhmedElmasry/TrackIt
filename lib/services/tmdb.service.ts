@@ -16,7 +16,8 @@ import { getDb } from "../db/mongodb";
 import { ExternalServiceError, ValidationError } from "../errors/app-error";
 import { MetadataCacheDocument, MediaType } from "../models/types";
 
-const TMDB_BASE_URL = "https://api.themoviedb.org/3";
+/** The browser tests put a pretend one here. */
+const TMDB_BASE_URL = process.env.TMDB_API_URL || "https://api.themoviedb.org/3";
 const ONGOING_TTL_SECONDS = 24 * 60 * 60; // 1 day
 const FINISHED_TTL_SECONDS = 7 * 24 * 60 * 60; // 7 days
 
