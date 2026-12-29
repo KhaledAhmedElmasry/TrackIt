@@ -554,10 +554,7 @@ export class TrackingService {
         tmdbId: item.tmdbId,
         title: item.minimalSnapshot.title,
         posterPath: item.minimalSnapshot.posterPath,
-        season,
-        episode,
-        episodeName: episodeInfo?.name || null,
-        episodeAired: episodeInfo ? episodeInfo.isAired : true,
+        episodes: [{ season, episode, name: episodeInfo?.name || null, isAired: episodeInfo ? episodeInfo.isAired : true }],
         watchedCount: countTotalWatchedStandardEpisodes(item.watchedEpisodes || []),
         totalEpisodes: details?.totalEpisodes ?? null,
       });
@@ -592,10 +589,8 @@ export interface HomeSummary {
     tmdbId: number;
     title: string;
     posterPath: string | null;
-    season: number;
-    episode: number;
-    episodeName: string | null;
-    episodeAired: boolean;
+    /** The next ones to watch, at most 10. Empty when TMDB could not say. */
+    episodes: Array<{ season: number; episode: number; name: string | null; isAired: boolean }>;
     watchedCount: number;
     totalEpisodes: number | null;
   }>;
