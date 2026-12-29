@@ -392,4 +392,24 @@ describe("Two tabs", () => {
     expect(sentMarks()).toHaveLength(2);
     expect(Object.keys(localStorage).filter((key) => key.includes("waiting"))).toEqual([]);
   });
+
+  it("one that hears that the other saved everything has nothing left to send", async () => {
+    shareLocks();
+    const first = await openTab();
+    first.press(ME, series, mark(5));
+    const second = await openTab();
+    second.sendWaiting(ME);
+    await settle();
+    // The browser tells the other tab before it is its turn
+    const remove = Storage.prototype.removeItem;
+    vi.spyOn(Storage.prototype, "removeItem").mockImplementation(function (this: Storage, key: string) {
+      remove.call(this, key);
+      window.dispatchEvent(new StorageEvent("storage", { key }));
+    });
+    calls[0].answer(200, saved(itemWith([1, 5])));
+    await settle();
+
+    expect(second.getWaiting(ME)).toEqual([]);
+    expect(sentMarks()).toEqual([[true, 5]]);
+  });
 });
