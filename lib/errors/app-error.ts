@@ -13,6 +13,7 @@ export type ErrorCode =
   | "VALIDATION_ERROR"
   | "UNAUTHORIZED"
   | "FORBIDDEN"
+  | "WRONG_PASSWORD"
   | "NOT_FOUND"
   | "CONFLICT"
   | "RATE_LIMIT_EXCEEDED"
@@ -59,6 +60,16 @@ export { AuthenticationError as UnauthorizedError };
 export class ForbiddenError extends AppError {
   constructor(message = "Access forbidden") {
     super(message, 403, "FORBIDDEN");
+  }
+}
+
+/**
+ * The password that confirms a step was wrong. It is not a 401, because the sign-in is
+ * still good and an app must not end it.
+ */
+export class WrongPasswordError extends AppError {
+  constructor(message = "Incorrect password") {
+    super(message, 403, "WRONG_PASSWORD");
   }
 }
 
