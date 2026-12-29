@@ -5,6 +5,7 @@ import { Menu } from "@/components/layout/menu";
 import { TopBar } from "@/components/layout/top-bar";
 import { OfflineNotice } from "@/components/pwa/offline-context";
 import { SearchProvider } from "@/components/search/search-context";
+import { SaveProblem } from "@/components/tracking/save-problem";
 import { PageLoading } from "@/components/ui/page";
 
 /** Every page of the site itself: the menu, the search at the top, and the page. */
@@ -12,6 +13,7 @@ export default function MainLayout({ children }: { children: ReactNode }) {
   return (
     <SearchProvider>
       <FirstRunDialog />
+      <SaveProblem />
       <Suspense>
         <Menu />
       </Suspense>

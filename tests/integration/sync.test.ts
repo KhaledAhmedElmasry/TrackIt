@@ -13,6 +13,7 @@ import { KeyService } from "@/lib/services/key.service";
 import { TrackingService } from "@/lib/services/tracking.service";
 import type { SessionDocument, TrackedItemDocument } from "@/lib/models/types";
 import { hasTestDatabase, removeTestDatabase, useTestDatabase } from "./database";
+import { knowSeason, knowSeries } from "./site";
 
 const DAY = 24 * 60 * 60 * 1000;
 const cookieJar = vi.hoisted(() => new Map<string, { value: string; maxAge?: number }>());
@@ -332,9 +333,11 @@ describe.skipIf(!hasTestDatabase)("Syncing with Forgaya", () => {
     });
 
     it("shows the started episode as the next one on the home screen", async () => {
+      await knowSeries({ 1: 8, 2: 8 });
+      await knowSeason(2, 1, 8);
       await send(series({ season: 2, episode: 3, ...stopped }));
       const { nowShowing } = await TrackingService.getHomeSummary(userId);
-      expect(nowShowing).toMatchObject([{ season: 2, episode: 3 }]);
+      expect(nowShowing[0].episodes[0]).toMatchObject({ season: 2, episode: 3 });
     });
   });
 

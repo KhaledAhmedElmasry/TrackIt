@@ -13,7 +13,7 @@ export function TopBar() {
     <div className={`sticky top-0 z-20 bg-background pt-safe ${isTitle ? "max-md:hidden" : ""}`}>
       <div className="flex max-w-[1600px] items-center gap-3 px-4 pt-4 pb-3 md:pt-[30px] md:pr-10 md:pb-[22px] md:pl-0">
         <Link href="/" aria-label={BRAND.name} className="rounded-item md:hidden">
-          <LogoMark size={42} />
+          <LogoMark size={36} />
         </Link>
         <SearchBar />
       </div>

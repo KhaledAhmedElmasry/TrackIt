@@ -10,35 +10,11 @@ import {
   CheckCircle2,
   Search,
 } from "lucide-react";
-import { useAuth } from "@/components/auth/auth-context";
-import { useCachedFetch } from "@/lib/client/cache";
-
-interface TrackedItem {
-  _id: string;
-  tmdbId: number;
-  mediaType: "movie" | "tv";
-  status: "want_to_watch" | "currently_watching" | "watched";
-  override?: "dropped" | "on_hold" | null;
-  rating?: number | null;
-  notify?: boolean;
-  minimalSnapshot: {
-    tmdbId: number;
-    mediaType: "movie" | "tv";
-    title: string;
-    posterPath: string | null;
-    yearRange: string;
-  };
-  watchedEpisodes?: Array<{
-    season: number;
-    ranges: [number, number][];
-  }>;
-  updatedAt: string;
-}
+import { useLibrary } from "@/lib/client/use-titles";
 
 type TabType = "want_to_watch" | "currently_watching" | "watched";
 
 function ListsContent() {
-  const { user } = useAuth();
   const searchParams = useSearchParams();
   const tabQuery = searchParams.get("tab");
   const [userSelectedTab, setUserSelectedTab] = useState<TabType | null>(null);
@@ -51,10 +27,7 @@ function ListsContent() {
   );
   const setActiveTab = (tab: TabType) => setUserSelectedTab(tab);
   const [filterType, setFilterType] = useState<"all" | "movie" | "tv">("all");
-  const { data: library, isLoading } = useCachedFetch<{
-    items: TrackedItem[];
-    counts?: { wantToWatch?: number; currentlyWatching?: number; watched?: number };
-  }>(user ? "/api/tracking" : null, user?.id);
+  const { library, isLoading } = useLibrary();
   const items = library?.items ?? [];
   const counts = {
     wantToWatch: library?.counts?.wantToWatch ?? 0,

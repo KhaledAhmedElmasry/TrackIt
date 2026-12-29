@@ -12,5 +12,6 @@ export const BRAND_COLORS = {
   line: "#2f4a63",
   text: "#cfeae0",
   main: "#15d8b3",
+  blue: "#2e6fa0",
   info: "#49a4bb",
 } as const;

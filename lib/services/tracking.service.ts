@@ -21,14 +21,14 @@ import { getDb } from "../db/mongodb";
 import {
   TrackedItemDocument,
   WatchStatus,
-  WatchPosition,
   StatusOverride,
   MediaType,
   SeasonWatchRange,
   MinimalSnapshot,
-  MetadataCacheDocument,
 } from "../models/types";
-import type { TmdbSeasonDetail, TmdbTitleDetail } from "./tmdb.service";
+import { detailKey, seasonKey, type TmdbSeasonDetail, type TmdbTitleDetail } from "./tmdb.service";
+import { SeriesInfo, sizeOf } from "./series-info";
+import { findNextEpisodes, type NextEpisode } from "./next-episodes";
 import { NotFoundError, ServiceUnavailableError, ValidationError } from "../errors/app-error";
 
 export * from "../utils/ranges";
@@ -37,12 +37,14 @@ import {
   addEpisodeToRanges,
   addRangeToIntervals,
   removeEpisodeFromRanges,
-  countTotalWatchedStandardEpisodes,
 } from "../utils/ranges";
-import { dropFinishedPlaces, statusOf } from "../utils/progress";
+import { mapFewAtOnce } from "../utils/few-at-once";
+import { dropFinishedPlaces, isAnyUnmarked, statusOf, statusOfSeries } from "../utils/progress";
+import { countAllEpisodes, countRealEpisodes } from "../utils/real-episodes";
 
 const DUPLICATE_KEY = 11000;
 const MAX_WRITE_ATTEMPTS = 20;
+const HOME_PATIENCE_MS = 2500;
 
 export interface TitleKey {
   userId: ObjectId;
@@ -53,28 +55,64 @@ export interface TitleKey {
 type NewTitle = Omit<TrackedItemDocument, "_id">;
 type TitleUpdate = Partial<Omit<NewTitle, keyof TitleKey | "createdAt" | "updatedAt">>;
 
+export interface EpisodeNumber {
+  seasonNumber: number;
+  episodeNumber: number;
+}
+
+/** What TMDB says about a series and some of its seasons. What is not known is left out. */
+interface KnownSeries {
+  details: TmdbTitleDetail | null;
+  seasons: Map<number, TmdbSeasonDetail>;
+}
+
+const isSame = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
 const toObjectId = (id: string | ObjectId) => (typeof id === "string" ? new ObjectId(id) : id);
 
 /** A copy that can be changed while the saved seasons stay as they were. */
 const copySeasons = (seasons: SeasonWatchRange[]): SeasonWatchRange[] =>
   seasons.map(({ season, ranges }) => ({ season, ranges: ranges.map(([from, to]) => [from, to]) }));
 
-function withSeason(seasons: SeasonWatchRange[], season: number, ranges: [number, number][]): SeasonWatchRange[] {
-  return seasons.some((s) => s.season === season)
-    ? seasons.map((s) => (s.season === season ? { season, ranges } : s))
-    : [...seasons, { season, ranges }];
+function changeSeason(
+  seasons: SeasonWatchRange[],
+  season: number,
+  change: (ranges: [number, number][]) => [number, number][]
+): SeasonWatchRange[] {
+  const isNew = !seasons.some((s) => s.season === season);
+  return [...seasons, ...(isNew ? [{ season, ranges: [] }] : [])]
+    .map((s) => (s.season === season ? { season, ranges: change(s.ranges) } : s))
+    .filter(({ ranges }) => ranges.length > 0);
 }
 
-function markUpTo(seasons: SeasonWatchRange[], season: number, lastEpisode: number): SeasonWatchRange[] {
-  const ranges = seasons.find((s) => s.season === season)?.ranges ?? [];
-  return withSeason(seasons, season, addRangeToIntervals(ranges, 1, lastEpisode));
+const setEpisode = (seasons: SeasonWatchRange[], { seasonNumber, episodeNumber }: EpisodeNumber, watched: boolean) =>
+  changeSeason(seasons, seasonNumber, (ranges) =>
+    watched ? addEpisodeToRanges(ranges, episodeNumber) : removeEpisodeFromRanges(ranges, episodeNumber)
+  );
+
+/** Marks episodes by their real numbers, or from 1 to `last` when those are not known. */
+function markFirst(
+  seasons: SeasonWatchRange[],
+  season: number,
+  last: number,
+  episodes: Array<{ episodeNumber: number }> | undefined
+): SeasonWatchRange[] {
+  return changeSeason(seasons, season, (ranges) =>
+    episodes
+      ? episodes.reduce((marked, { episodeNumber }) => addEpisodeToRanges(marked, episodeNumber), ranges)
+      : addRangeToIntervals(ranges, 1, last)
+  );
 }
 
-/** Finds places in later episodes. The first season is where an unwatched series starts. */
-const isAfter =
-  (season: number, episode: number) =>
-  (place: WatchPosition): boolean =>
-    place.season! > season || (place.season === season && place.episode! > episode);
+function assertExists({ details, seasons }: KnownSeries, { seasonNumber, episodeNumber }: EpisodeNumber): void {
+  const episodes = seasons.get(seasonNumber)?.episodes;
+  const exists = episodes
+    ? episodes.some((e) => e.episodeNumber === episodeNumber)
+    : !details?.seasonsSummary?.length || details.seasonsSummary.some((s) => s.seasonNumber === seasonNumber);
+  if (!exists) {
+    throw new ValidationError(`Season ${seasonNumber}, episode ${episodeNumber} does not exist.`);
+  }
+}
 
 export function newTitle(key: TitleKey, snapshot: MinimalSnapshot, notify: boolean): NewTitle {
   const now = new Date();
@@ -174,28 +212,39 @@ export class TrackingService {
 
   /**
    * Writes new watched episodes of a series, and what follows from them: its status,
-   * and no place left in an episode that is watched now.
+   * and no place left in an episode that is watched now. Writes nothing when it is
+   * so already.
+   *
+   * What the series has is looked up meanwhile. `fallbackTotal` is the number of episodes
+   * that the page sent, for when nobody knows it here.
    */
   private static async changeWatchedEpisodes(params: {
     userId: string | ObjectId;
     tmdbId: number;
-    totalAiredEpisodes: number;
-    notFoundMessage: string;
-    mark: (seasons: SeasonWatchRange[]) => SeasonWatchRange[];
+    seasonNumbers: number[];
+    mark: (seasons: SeasonWatchRange[], known: KnownSeries) => SeasonWatchRange[];
+    fallbackTotal?: number;
     notifyOnStart?: boolean;
   }): Promise<TrackedItemDocument> {
-    const { userId, tmdbId, totalAiredEpisodes, notFoundMessage, mark, notifyOnStart = false } = params;
+    const { userId, tmdbId, seasonNumbers, mark, fallbackTotal = 0, notifyOnStart = false } = params;
     const key: TitleKey = { userId: toObjectId(userId), tmdbId, mediaType: "tv" };
+    const looksUp = this.lookUpSeries(userId, tmdbId, seasonNumbers);
 
-    const changed = await this.changeTitle(key, (item) => {
-      if (!item) throw new NotFoundError(notFoundMessage);
+    const changed = await this.changeTitle(key, async (item) => {
+      if (!item) throw new NotFoundError("This series is not on your lists. Please add it first.");
 
+      const known = await looksUp;
       const before = item.watchedEpisodes || [];
-      const watchedEpisodes = mark(copySeasons(before));
+      const watchedEpisodes = mark(copySeasons(before), known);
       const positions = dropFinishedPlaces(item.positions || [], before, watchedEpisodes);
-      const status = statusOf("tv", { isMovieWatched: false, watchedEpisodes, positions }, totalAiredEpisodes);
+
+      const size = sizeOf(known.details) ?? (fallbackTotal > 0 ? { totalEpisodes: fallbackTotal } : null);
+      const staysFinished = item.status === "watched" && !isAnyUnmarked(before, watchedEpisodes);
+      const progress = { isMovieWatched: false, watchedEpisodes, positions };
+      const status = statusOfSeries(progress, size, staysFinished);
       const isStarted = status === "currently_watching" && item.status === "want_to_watch";
 
+      if (status === item.status && isSame(watchedEpisodes, before)) return null;
       return {
         watchedEpisodes,
         status,
@@ -207,9 +256,49 @@ export class TrackingService {
     return changed!;
   }
 
+  private static async lookUpSeries(
+    userId: string | ObjectId,
+    tmdbId: number,
+    seasonNumbers: number[]
+  ): Promise<KnownSeries> {
+    const info = new SeriesInfo(userId);
+    await info.preload([detailKey("tv", tmdbId), ...seasonNumbers.map((season) => seasonKey(tmdbId, season))]);
+
+    const [details, seasons] = await Promise.all([
+      info.details(tmdbId),
+      mapFewAtOnce(seasonNumbers, async (season) => [season, await info.season(tmdbId, season)] as const),
+    ]);
+    return { details, seasons: new Map(seasons.filter((s): s is [number, TmdbSeasonDetail] => s[1] !== null)) };
+  }
+
   /**
-   * Toggles an individual episode's watched state and updates derived status.
-   * Alerts go on when the first episode of a series is ticked.
+   * Sets episodes to watched or not. Saying the same again changes nothing, so a press
+   * can be sent twice. Alerts go on when the first episode of a series is ticked.
+   */
+  static async setEpisodes(params: {
+    userId: string | ObjectId;
+    tmdbId: number;
+    episodes: EpisodeNumber[];
+    watched: boolean;
+  }): Promise<TrackedItemDocument> {
+    const { userId, tmdbId, episodes, watched } = params;
+
+    return this.changeWatchedEpisodes({
+      userId,
+      tmdbId,
+      // A mark can always be taken away, also from an episode that does not exist
+      seasonNumbers: watched ? [...new Set(episodes.map((e) => e.seasonNumber))] : [],
+      notifyOnStart: true,
+      mark: (seasons, known) => {
+        if (watched) episodes.forEach((episode) => assertExists(known, episode));
+        return episodes.reduce((marked, episode) => setEpisode(marked, episode, watched), seasons);
+      },
+    });
+  }
+
+  /**
+   * Turns the mark of one episode around. Only for pages that were open before
+   * `setEpisodes`, because a press that is sent twice undoes itself here.
    */
   static async toggleEpisode(params: {
     userId: string | ObjectId;
@@ -218,24 +307,26 @@ export class TrackingService {
     episodeNumber: number;
     totalAiredEpisodes: number;
   }): Promise<TrackedItemDocument> {
-    const { seasonNumber, episodeNumber, ...title } = params;
+    const { userId, tmdbId, seasonNumber, episodeNumber, totalAiredEpisodes } = params;
+    const episode = { seasonNumber, episodeNumber };
 
     return this.changeWatchedEpisodes({
-      ...title,
-      notFoundMessage: "Tracked series not found. Please add to your list first.",
+      userId,
+      tmdbId,
+      seasonNumbers: [seasonNumber],
+      fallbackTotal: totalAiredEpisodes,
       notifyOnStart: true,
-      mark: (seasons) => {
+      mark: (seasons, known) => {
         const ranges = seasons.find((s) => s.season === seasonNumber)?.ranges ?? [];
-        const toggled = isEpisodeInRange(ranges, episodeNumber)
-          ? removeEpisodeFromRanges(ranges, episodeNumber)
-          : addEpisodeToRanges(ranges, episodeNumber);
-        return withSeason(seasons, seasonNumber, toggled).filter((s) => s.ranges.length > 0);
+        const watched = !isEpisodeInRange(ranges, episodeNumber);
+        if (watched) assertExists(known, episode);
+        return setEpisode(seasons, episode, watched);
       },
     });
   }
 
   /**
-   * Marks an entire season as watched (up to maxAiredEpisode).
+   * Marks a season as watched, up to the number of its episodes that aired.
    */
   static async markSeasonWatched(params: {
     userId: string | ObjectId;
@@ -249,14 +340,18 @@ export class TrackingService {
     return this.changeWatchedEpisodes({
       userId,
       tmdbId,
-      totalAiredEpisodes: totalAiredSeriesEpisodes,
-      notFoundMessage: "Tracked series not found.",
-      mark: (seasons) => markUpTo(seasons, seasonNumber, maxAiredEpisode),
+      seasonNumbers: [seasonNumber],
+      fallbackTotal: totalAiredSeriesEpisodes,
+      mark: (seasons, known) => {
+        const episodes = known.seasons.get(seasonNumber)?.episodes.slice(0, maxAiredEpisode);
+        return markFirst(seasons, seasonNumber, maxAiredEpisode, episodes);
+      },
     });
   }
 
   /**
-   * "Mark all up to here": Marks all episodes from Season 1 Episode 1 up to target Season & Episode.
+   * "Mark all up to here": every season before the target, and the target season up to
+   * the target episode.
    */
   static async markAllUpToHere(params: {
     userId: string | ObjectId;
@@ -267,36 +362,54 @@ export class TrackingService {
     totalAiredSeriesEpisodes: number;
   }): Promise<TrackedItemDocument> {
     const { userId, tmdbId, targetSeason, targetEpisode, seasonEpisodeCounts, totalAiredSeriesEpisodes } = params;
+    const target = { seasonNumber: targetSeason, episodeNumber: targetEpisode };
+    const seasonsBefore = Array.from({ length: targetSeason - 1 }, (_, index) => index + 1);
 
     return this.changeWatchedEpisodes({
       userId,
       tmdbId,
-      totalAiredEpisodes: totalAiredSeriesEpisodes,
-      notFoundMessage: "Tracked series not found.",
-      mark: (seasons) => {
-        let marked = seasons;
-        // Mark previous seasons completely
-        for (let season = 1; season < targetSeason; season++) {
-          marked = markUpTo(marked, season, seasonEpisodeCounts[season] || 1);
-        }
-        return markUpTo(marked, targetSeason, targetEpisode);
+      seasonNumbers: [...seasonsBefore.filter((season) => seasonEpisodeCounts[season]), targetSeason],
+      fallbackTotal: totalAiredSeriesEpisodes,
+      mark: (seasons, known) => {
+        assertExists(known, target);
+        const episodesOf = (season: number) => known.seasons.get(season)?.episodes;
+        const marked = seasonsBefore.reduce(
+          (all, season) => markFirst(all, season, seasonEpisodeCounts[season] ?? 0, episodesOf(season)),
+          seasons
+        );
+        const upToTarget = episodesOf(targetSeason)?.filter((e) => e.episodeNumber <= targetEpisode);
+        return markFirst(marked, targetSeason, targetEpisode, upToTarget);
       },
     });
   }
 
-  /**
-   * Toggles movie watched status.
-   */
-  static async toggleMovieWatched(
+  /** Sets a movie to watched or not. Saying the same again changes nothing. */
+  static async setMovieWatched(
     userId: string | ObjectId,
-    tmdbId: number
+    tmdbId: number,
+    watched: boolean
+  ): Promise<TrackedItemDocument> {
+    return this.changeMovie(userId, tmdbId, () => watched);
+  }
+
+  /** Turns the mark of a movie around. Only for pages that were open before `setMovieWatched`. */
+  static async toggleMovieWatched(userId: string | ObjectId, tmdbId: number): Promise<TrackedItemDocument> {
+    return this.changeMovie(userId, tmdbId, (isWatched) => !isWatched);
+  }
+
+  private static async changeMovie(
+    userId: string | ObjectId,
+    tmdbId: number,
+    mark: (isWatched: boolean) => boolean
   ): Promise<TrackedItemDocument> {
     const key: TitleKey = { userId: toObjectId(userId), tmdbId, mediaType: "movie" };
 
     const changed = await this.changeTitle(key, (item) => {
-      if (!item) throw new NotFoundError("Movie not found in your watchlist.");
+      if (!item) throw new NotFoundError("This movie is not on your lists. Please add it first.");
 
-      const isMovieWatched = item.status !== "watched";
+      const isMovieWatched = mark(item.status === "watched");
+      if (isMovieWatched === (item.status === "watched")) return null;
+
       const positions = isMovieWatched ? [] : item.positions || [];
       return {
         status: statusOf("movie", { isMovieWatched, watchedEpisodes: [], positions }, 0),
@@ -434,75 +547,26 @@ export class TrackingService {
   }
 
   /**
-   * Returns next unwatched episode per currently watching series for the "Continue Watching" row.
-   */
-  static async getContinueWatchingRow(
-    userId: string | ObjectId
-  ): Promise<Array<{ item: TrackedItemDocument; nextEpisode: { season: number; episode: number } }>> {
-    const userObjectId = typeof userId === "string" ? new ObjectId(userId) : userId;
-    const db = await getDb();
-
-    const activeSeries = await db
-      .collection<TrackedItemDocument>("tracked_items")
-      .find({
-        userId: userObjectId,
-        mediaType: "tv",
-        status: "currently_watching",
-        override: { $in: [null, undefined] },
-      })
-      .sort({ updatedAt: -1 })
-      .limit(10)
-      .toArray();
-
-    const results: Array<{
-      item: TrackedItemDocument;
-      nextEpisode: { season: number; episode: number };
-    }> = [];
-
-    for (const item of activeSeries) {
-      const watched = item.watchedEpisodes || [];
-      // Find highest season and episode watched
-      let highestSeason = 1;
-      let highestEp = 0;
-
-      for (const s of watched) {
-        if (s.season > 0 && s.ranges.length > 0) {
-          const maxInSeason = Math.max(...s.ranges.map((r) => r[1]));
-          if (s.season > highestSeason || (s.season === highestSeason && maxInSeason > highestEp)) {
-            highestSeason = s.season;
-            highestEp = maxInSeason;
-          }
-        }
-      }
-
-      // An episode after that one that was stopped in the middle comes first
-      const started = (item.positions || [])
-        .filter(isAfter(highestSeason, highestEp))
-        .reduce<WatchPosition | null>((newest, p) => (newest && newest.at >= p.at ? newest : p), null);
-
-      results.push({
-        item,
-        nextEpisode: {
-          season: started?.season ?? highestSeason,
-          episode: started?.episode ?? highestEp + 1,
-        },
-      });
-    }
-
-    return results;
-  }
-  /**
    * Everything the home screen needs in one request: in-progress series with their
-   * next episode, upcoming air dates and list counts. Episode names, totals and air
-   * dates come only from the shared TMDB metadata cache, so this never calls TMDB.
+   * next episodes, upcoming air dates and list counts. What the shared cache does not
+   * have about the series in progress is asked from TMDB, for a short time.
    */
   static async getHomeSummary(userId: string | ObjectId): Promise<HomeSummary> {
-    const userObjectId = typeof userId === "string" ? new ObjectId(userId) : userId;
+    const userObjectId = toObjectId(userId);
     const db = await getDb();
     const tracked = db.collection<TrackedItemDocument>("tracked_items");
 
     const [inProgress, alertSeries, statusCounts] = await Promise.all([
-      this.getContinueWatchingRow(userObjectId),
+      tracked
+        .find({
+          userId: userObjectId,
+          mediaType: "tv",
+          status: "currently_watching",
+          override: { $in: [null, undefined] },
+        })
+        .sort({ updatedAt: -1 })
+        .limit(10)
+        .toArray(),
       tracked
         .find(
           { userId: userObjectId, mediaType: "tv", $or: [{ notify: true }, { status: "currently_watching" }] },
@@ -518,54 +582,42 @@ export class TrackingService {
         .toArray(),
     ]);
 
-    const detailKey = (tmdbId: number) => `tmdb:detail:tv:${tmdbId}`;
-    const seasonKey = (tmdbId: number, season: number) => `tmdb:season:${tmdbId}:${season}`;
-    const keys = new Set<string>();
-    for (const { item, nextEpisode } of inProgress) {
-      keys.add(detailKey(item.tmdbId));
-      keys.add(seasonKey(item.tmdbId, nextEpisode.season));
-      keys.add(seasonKey(item.tmdbId, nextEpisode.season + 1));
-    }
-    for (const item of alertSeries) keys.add(detailKey(item.tmdbId));
+    const info = new SeriesInfo(userObjectId, { inAllMs: HOME_PATIENCE_MS });
+    await info.preload([
+      ...[...inProgress, ...alertSeries].map(({ tmdbId }) => detailKey("tv", tmdbId)),
+      ...inProgress.flatMap(({ tmdbId, watchedEpisodes }) => {
+        const last = Math.max(1, ...(watchedEpisodes || []).map(({ season }) => season));
+        return [last - 1, last, last + 1].map((season) => seasonKey(tmdbId, season));
+      }),
+    ]);
 
-    const cacheDocs = await db
-      .collection<MetadataCacheDocument>("metadata_cache")
-      .find({ cacheKey: { $in: [...keys] } }, { projection: { cacheKey: 1, data: 1 } })
-      .toArray();
-    const cache = new Map(cacheDocs.map((doc) => [doc.cacheKey, doc.data]));
-    const detailOf = (tmdbId: number) => cache.get(detailKey(tmdbId)) as TmdbTitleDetail | undefined;
-    const seasonOf = (tmdbId: number, season: number) =>
-      cache.get(seasonKey(tmdbId, season)) as TmdbSeasonDetail | undefined;
+    const looked = await mapFewAtOnce(inProgress, async (item) => {
+      const details = await info.details(item.tmdbId);
+      const size = sizeOf(details);
+      const { watchedEpisodes = [], positions = [] } = item;
+      const progress = { isMovieWatched: false, watchedEpisodes, positions };
+      const isFinished = size !== null && statusOfSeries(progress, size, false) === "watched";
 
-    const nowShowing: HomeSummary["nowShowing"] = [];
-    for (const { item, nextEpisode } of inProgress) {
-      let { season, episode } = nextEpisode;
-      // Finished the last episode of a season: roll over to the next season's premiere
-      const currentSeason = seasonOf(item.tmdbId, season);
-      if (currentSeason && episode > currentSeason.totalEpisodes) {
-        season += 1;
-        episode = 1;
-      }
-      const details = detailOf(item.tmdbId);
-      const episodeInfo = seasonOf(item.tmdbId, season)?.episodes.find((e) => e.episodeNumber === episode);
+      const next = details && !isFinished ? await findNextEpisodes(item, details, info) : null;
+      return { item, size, isFinished, next };
+    });
 
-      nowShowing.push({
+    const nowShowing = looked
+      // Nothing is left of the ones with an empty list. Null only means that it is not known
+      .filter(({ isFinished, next }) => !isFinished && next?.length !== 0)
+      .map(({ item, size, next }) => ({
         id: item._id!.toHexString(),
         tmdbId: item.tmdbId,
         title: item.minimalSnapshot.title,
         posterPath: item.minimalSnapshot.posterPath,
-        season,
-        episode,
-        episodeName: episodeInfo?.name || null,
-        episodeAired: episodeInfo ? episodeInfo.isAired : true,
-        watchedCount: countTotalWatchedStandardEpisodes(item.watchedEpisodes || []),
-        totalEpisodes: details?.totalEpisodes ?? null,
-      });
-    }
+        episodes: next ?? [],
+        watchedCount: countRealEpisodes(item.watchedEpisodes || [], size?.seasons),
+        totalEpisodes: size && countAllEpisodes(size),
+      }));
 
     const today = new Date().toISOString().slice(0, 10);
     const upcoming = alertSeries
-      .map((item) => ({ item, next: detailOf(item.tmdbId)?.nextEpisodeToAir }))
+      .map((item) => ({ item, next: info.detailsAtHand(item.tmdbId)?.nextEpisodeToAir }))
       .filter(({ next }) => next?.airDate && next.airDate >= today)
       .map(({ item, next }) => ({
         tmdbId: item.tmdbId,
@@ -582,7 +634,27 @@ export class TrackingService {
       if (_id in counts) counts[_id] = count;
     }
 
+    const finished = looked.filter(({ isFinished }) => isFinished).map(({ item }) => item);
+    await this.moveToWatched(finished);
+    counts.currently_watching -= finished.length;
+    counts.watched += finished.length;
+
     return { nowShowing, upcoming, counts };
+  }
+
+  /**
+   * Corrects series that were finished without anybody noticing. Their marks stay as they
+   * are, and so does the time of their last change, because the viewer did not change them.
+   */
+  private static async moveToWatched(finished: TrackedItemDocument[]): Promise<void> {
+    if (finished.length === 0) return;
+
+    const db = await getDb();
+    await db.collection<TrackedItemDocument>("tracked_items").bulkWrite(
+      finished.map(({ _id, updatedAt }) => ({
+        updateOne: { filter: { _id, updatedAt }, update: { $set: { status: "watched" as const } } },
+      }))
+    );
   }
 }
 
@@ -592,10 +664,8 @@ export interface HomeSummary {
     tmdbId: number;
     title: string;
     posterPath: string | null;
-    season: number;
-    episode: number;
-    episodeName: string | null;
-    episodeAired: boolean;
+    /** The next ones in order. Empty when TMDB could not say which exist. */
+    episodes: NextEpisode[];
     watchedCount: number;
     totalEpisodes: number | null;
   }>;

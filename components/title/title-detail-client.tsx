@@ -20,12 +20,14 @@ import {
   Square,
   X,
 } from "lucide-react";
-import { TmdbTitleDetail, TmdbSeasonDetail } from "@/lib/services/tmdb.service";
-import { TrackedItemDocument } from "@/lib/models/types";
-import { isEpisodeInRange } from "@/lib/utils/ranges";
+import type { TmdbSeasonDetail } from "@/lib/services/tmdb.service";
+import { countEpisodesInRanges, isEpisodeInRange } from "@/lib/utils/ranges";
 import { useAuth } from "@/components/auth/auth-context";
 import { cacheKey, getCached, setCached } from "@/lib/client/cache";
 import { apiErrorMessage } from "@/lib/client/api-error";
+import { useSinglePress } from "@/lib/client/double-press";
+import { useTitle } from "@/lib/client/use-titles";
+import type { TrackedTitle } from "@/lib/client/title-changes";
 
 interface CollectionPart {
   id: number;
@@ -46,16 +48,24 @@ interface CollectionDetail {
   parts: CollectionPart[];
 }
 
-const MOVIE_LIST_LABELS: Record<TrackedItemDocument["status"], string> = {
+const MOVIE_LIST_LABELS: Record<TrackedTitle["status"], string> = {
   want_to_watch: "ON YOUR WATCHLIST",
   currently_watching: "CURRENTLY WATCHING",
   watched: "IN YOUR WATCHED LIST",
 };
 
-/** Number of regular episodes the user has watched in one season. */
-function countWatchedInSeason(tracked: TrackedItemDocument | null, seasonNumber: number): number {
-  const entry = tracked?.watchedEpisodes?.find((e) => e.season === seasonNumber);
-  return entry ? entry.ranges.reduce((sum, [from, to]) => sum + (to - from + 1), 0) : 0;
+/**
+ * How many episodes of one season are watched. An account can hold marks for episodes that
+ * do not exist, so the season's own list decides, or its size until the list is there.
+ */
+function countWatchedInSeason(
+  tracked: TrackedTitle | null,
+  { seasonNumber, episodeCount }: { seasonNumber: number; episodeCount: number },
+  list?: TmdbSeasonDetail
+): number {
+  const ranges = tracked?.watchedEpisodes?.find((e) => e.season === seasonNumber)?.ranges ?? [];
+  if (list) return list.episodes.filter((ep) => isEpisodeInRange(ranges, ep.episodeNumber)).length;
+  return Math.min(episodeCount, countEpisodesInRanges(ranges));
 }
 
 function SeasonProgress({
@@ -107,12 +117,12 @@ export function TitleDetailClient({ params }: TitleDetailClientProps) {
   const tmdbId = parseInt(resolvedParams.id, 10);
 
   const router = useRouter();
-  const { user } = useAuth();
-
-  const [details, setDetails] = useState<TmdbTitleDetail | null>(null);
-  const [tracked, setTracked] = useState<TrackedItemDocument | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { user, isLoading: isAuthLoading } = useAuth();
+  // Every button below sets a value through `change`: it shows at once and is saved after
+  const { details, tracked, isLoading: isTitleLoading, problem, change, refresh } = useTitle(tmdbId, mediaType);
+  const once = useSinglePress();
+  const isLoading = isAuthLoading || isTitleLoading;
+  const error = user ? problem : "Sign in required";
 
   // Seasons episode cache: seasonNumber -> TmdbSeasonDetail
   const [seasonsCache, setSeasonsCache] = useState<Record<number, TmdbSeasonDetail>>({});
@@ -123,7 +133,6 @@ export function TitleDetailClient({ params }: TitleDetailClientProps) {
   // 0-10 Rating Modal State
   const [isRatingModalOpen, setIsRatingModalOpen] = useState(false);
   const [ratingInput, setRatingInput] = useState<string>("");
-  const [isSavingRating, setIsSavingRating] = useState(false);
 
   // Franchise Collection Dropdown State
   const [isCollectionExpanded, setIsCollectionExpanded] = useState(false);
@@ -133,75 +142,14 @@ export function TitleDetailClient({ params }: TitleDetailClientProps) {
   const [isUpdatingCollectionParts, setIsUpdatingCollectionParts] = useState(false);
 
   // Action states
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [isMarkingCollection, setIsMarkingCollection] = useState(false);
 
-  // Fetch title details and current user tracking info
-  // Title details + your tracking for it, cached per account for instant repeat visits
-  const titleUrl = `/api/tmdb/title?id=${tmdbId}&type=${mediaType}`;
-  const titleCacheKey = user ? cacheKey(user.id, titleUrl) : null;
-
-  const loadTitle = useCallback(async () => {
-    type TitlePayload = { details: TmdbTitleDetail; tracked: TrackedItemDocument | null };
-
-    // Open on the season holding the next episode to watch (else the first season)
-    const pickSeason = (payload: TitlePayload) => {
-      if (mediaType !== "tv") return;
-      const seasons = (payload.details.seasonsSummary || []).filter((s) => s.seasonNumber > 0);
-      const current =
-        seasons.find((s) => countWatchedInSeason(payload.tracked, s.seasonNumber) < s.episodeCount) || seasons[0];
-      if (current) {
-        setExpandedSeason((prev) => prev ?? current.seasonNumber);
-      }
-    };
-
-    const cached = titleCacheKey ? getCached<TitlePayload>(titleCacheKey) : null;
-    if (cached) {
-      setDetails(cached.details);
-      setTracked(cached.tracked || null);
-      pickSeason(cached);
-      setIsLoading(false);
-    } else {
-      setIsLoading(true);
-    }
-
-    try {
-      setError(null);
-      const res = await fetch(titleUrl);
-      const json = await res.json();
-
-      if (!res.ok || !json.success) {
-        throw new Error(apiErrorMessage(json, "Failed to load title details"));
-      }
-
-      setDetails(json.data.details);
-      setTracked(json.data.tracked || null);
-      pickSeason(json.data);
-    } catch (err) {
-      if (!cached) setError((err as Error).message);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [mediaType, titleUrl, titleCacheKey]);
-
-  // Keep the cached copy in step with every change made on this page
-  useEffect(() => {
-    if (titleCacheKey && details) {
-      setCached(titleCacheKey, { details, tracked });
-    }
-  }, [titleCacheKey, details, tracked]);
-
-  useEffect(() => {
-    let mounted = true;
-    queueMicrotask(() => {
-      if (mounted) {
-        void loadTitle();
-      }
-    });
-    return () => {
-      mounted = false;
-    };
-  }, [loadTitle]);
+  // Open on the season holding the next episode to watch (else the first season)
+  if (expandedSeason === null && details && mediaType === "tv") {
+    const seasons = (details.seasonsSummary || []).filter((s) => s.seasonNumber > 0);
+    const current = seasons.find((s) => countWatchedInSeason(tracked, s) < s.episodeCount) || seasons[0];
+    if (current) setExpandedSeason(current.seasonNumber);
+  }
 
   // Fetch Season episodes when expanding
   const fetchSeasonEpisodes = useCallback(
@@ -253,240 +201,26 @@ export function TitleDetailClient({ params }: TitleDetailClientProps) {
 
   // --- User Action Handlers ---
 
-  // Add to library
-  const handleAddToLibrary = async () => {
+  const handleAddToLibrary = () => {
     if (!details) return;
-    setIsSubmitting(true);
-    try {
-      const res = await fetch("/api/tracking", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          tmdbId,
-          mediaType,
-          title: details.title,
-          posterPath: details.posterPath,
-          yearRange: details.yearRange,
-          notify: mediaType === "tv",
-        }),
-      });
-
-      if (res.ok) {
-        const json = await res.json();
-        setTracked(json.data.tracked);
-      }
-    } catch {
-      alert("Failed to track title");
-    } finally {
-      setIsSubmitting(false);
-    }
+    const { title, posterPath, yearRange } = details;
+    change({ type: "add", info: { title, posterPath, yearRange }, notify: mediaType === "tv" });
   };
 
-  // Remove from library
-  const handleRemoveFromLibrary = async () => {
-    if (!confirm(`Remove "${details?.title}" from your library?`)) return;
-    setIsSubmitting(true);
-    try {
-      const res = await fetch(`/api/tracking?tmdbId=${tmdbId}&mediaType=${mediaType}`, {
-        method: "DELETE",
-      });
-      if (res.ok) {
-        setTracked(null);
-      }
-    } catch {
-      alert("Failed to remove title");
-    } finally {
-      setIsSubmitting(false);
-    }
+  const handleRemoveFromLibrary = () => {
+    if (confirm(`Remove "${details?.title}" from your library?`)) change({ type: "remove" });
   };
 
-  // Toggle movie watched
-  const handleToggleMovieWatched = async () => {
-    if (!tracked) {
-      await handleAddToLibrary();
-    }
-    try {
-      const res = await fetch("/api/tracking/movie", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ tmdbId }),
-      });
-      if (res.ok) {
-        const json = await res.json();
-        setTracked(json.data.item);
-      }
-    } catch {
-      alert("Failed to toggle movie status");
-    }
-  };
+  const handleToggleMovieWatched = () => change({ type: "movie", watched: tracked?.status !== "watched" });
 
-  // Toggle TV Episode
-  const handleToggleEpisode = async (seasonNum: number, epNum: number) => {
-    if (!tracked) {
-      await handleAddToLibrary();
-    }
+  const handleToggleEpisode = (season: number, episode: number) =>
+    change({ type: "episodes", season, episodes: [episode], watched: !checkIsWatched(season, episode) });
 
-    try {
-      const totalAired = details?.totalEpisodes || 0;
-      const res = await fetch("/api/tracking/episode", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          tmdbId,
-          seasonNumber: seasonNum,
-          episodeNumber: epNum,
-          totalAiredEpisodes: totalAired,
-        }),
-      });
-
-      if (res.ok) {
-        const json = await res.json();
-        setTracked(json.data.item);
-      }
-    } catch {
-      alert("Failed to toggle episode");
-    }
-  };
-
-  // Mark entire season as watched
-  const handleMarkSeasonWatched = async (seasonNum: number, maxAired: number) => {
-    if (!tracked) {
-      await handleAddToLibrary();
-    }
-
-    try {
-      const totalAired = details?.totalEpisodes || 0;
-      const res = await fetch("/api/tracking/season", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          tmdbId,
-          seasonNumber: seasonNum,
-          maxAiredEpisode: maxAired,
-          totalAiredSeriesEpisodes: totalAired,
-        }),
-      });
-
-      if (res.ok) {
-        const json = await res.json();
-        setTracked(json.data.item);
-      }
-    } catch {
-      alert("Failed to mark season as watched");
-    }
-  };
-
-  // Mark all episodes up to target
-  const handleMarkAllUpToHere = async (targetSeason: number, targetEp: number) => {
-    if (!tracked) {
-      await handleAddToLibrary();
-    }
-
-    try {
-      const seasonEpisodeCounts: Record<string, number> = {};
-      details?.seasonsSummary?.forEach((s) => {
-        seasonEpisodeCounts[s.seasonNumber.toString()] = s.episodeCount;
-      });
-
-      const totalAired = details?.totalEpisodes || 0;
-      const res = await fetch("/api/tracking/all-up-to-here", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          tmdbId,
-          targetSeason,
-          targetEpisode: targetEp,
-          seasonEpisodeCounts,
-          totalAiredSeriesEpisodes: totalAired,
-        }),
-      });
-
-      if (res.ok) {
-        const json = await res.json();
-        setTracked(json.data.item);
-      }
-    } catch {
-      alert("Failed to mark up to this episode");
-    }
-  };
-
-  // 0-10 Rating Handler (accepts up to 2 decimal places or null)
-  const handleSaveRating = async (newRating: number | null) => {
-    if (!tracked) {
-      await handleAddToLibrary();
-    }
-    const cleanRating =
-      newRating !== null
-        ? Math.min(10, Math.max(0, Math.round(newRating * 100) / 100))
-        : null;
-
-    setIsSavingRating(true);
-    try {
-      const res = await fetch("/api/tracking/rating", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          tmdbId,
-          mediaType,
-          rating: cleanRating,
-        }),
-      });
-
-      if (res.ok) {
-        setTracked((prev) => (prev ? { ...prev, rating: cleanRating } : null));
-        setIsRatingModalOpen(false);
-      } else {
-        const json = await res.json();
-        alert(apiErrorMessage(json, "Failed to update rating"));
-      }
-    } catch {
-      alert("Failed to update rating");
-    } finally {
-      setIsSavingRating(false);
-    }
-  };
-
-  // Notification Toggle
-  const handleToggleNotify = async () => {
-    if (!tracked) return;
-    const nextNotify = !tracked.notify;
-    try {
-      const res = await fetch("/api/tracking/notify", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          tmdbId,
-          mediaType,
-          notify: nextNotify,
-        }),
-      });
-      if (res.ok) {
-        setTracked((prev) => (prev ? { ...prev, notify: nextNotify } : null));
-      }
-    } catch {
-      alert("Failed to update notifications");
-    }
-  };
-
-  // Override Selector (Normal, Dropped, On Hold)
-  const handleOverride = async (overrideVal: "dropped" | "on_hold" | null) => {
-    if (!tracked) return;
-    try {
-      const res = await fetch("/api/tracking/override", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          tmdbId,
-          mediaType,
-          override: overrideVal,
-        }),
-      });
-      if (res.ok) {
-        setTracked((prev) => (prev ? { ...prev, override: overrideVal } : null));
-      }
-    } catch {
-      alert("Failed to update status override");
-    }
+  // 0-10, up to 2 decimal places, or null for none
+  const handleSaveRating = (newRating: number | null) => {
+    const rating = newRating !== null ? Math.min(10, Math.max(0, Math.round(newRating * 100) / 100)) : null;
+    change({ type: "rating", rating });
+    setIsRatingModalOpen(false);
   };
 
   // Fetch Franchise Collection Parts
@@ -567,9 +301,7 @@ export function TitleDetailClient({ params }: TitleDetailClientProps) {
           };
         });
 
-        if (selectedPartIds.has(tmdbId)) {
-          setTracked((prev) => (prev ? { ...prev, status: "watched" } : null));
-        }
+        if (selectedPartIds.has(tmdbId)) void refresh();
 
         alert(`Marked ${selectedParts.length} franchise movie${selectedParts.length === 1 ? "" : "s"} as watched!`);
       } else {
@@ -608,7 +340,7 @@ export function TitleDetailClient({ params }: TitleDetailClientProps) {
             };
           });
         }
-        await loadTitle();
+        await refresh();
       } else {
         alert(apiErrorMessage(json, "Failed to mark collection"));
       }
@@ -669,13 +401,13 @@ export function TitleDetailClient({ params }: TitleDetailClientProps) {
 
   // Next episode to watch: first aired, unwatched episode of the first unfinished season
   const nextSeasonSummary = regularSeasons.find(
-    (s) => countWatchedInSeason(tracked, s.seasonNumber) < s.episodeCount
+    (s) => countWatchedInSeason(tracked, s, seasonsCache[s.seasonNumber]) < s.episodeCount
   );
   const nextSeasonDetail = nextSeasonSummary ? seasonsCache[nextSeasonSummary.seasonNumber] : undefined;
   const upNext = nextSeasonDetail?.episodes.find(
     (ep) => ep.isAired && !checkIsWatched(nextSeasonDetail.seasonNumber, ep.episodeNumber)
   );
-  const totalWatched = regularSeasons.reduce((sum, s) => sum + countWatchedInSeason(tracked, s.seasonNumber), 0);
+  const totalWatched = regularSeasons.reduce((sum, s) => sum + countWatchedInSeason(tracked, s, seasonsCache[s.seasonNumber]), 0);
 
   const metaLine = [
     isMovie ? "FILM" : "SERIES",
@@ -763,10 +495,9 @@ export function TitleDetailClient({ params }: TitleDetailClientProps) {
               <button
                 type="button"
                 onClick={handleAddToLibrary}
-                disabled={isSubmitting}
-                className="btn-primary h-12 px-6 rounded-[10px] bg-green text-ink font-bold flex items-center gap-2 ios-press disabled:opacity-60"
+                className="btn-primary h-12 px-6 rounded-[10px] bg-green text-ink font-bold flex items-center gap-2 ios-press"
               >
-                {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" strokeWidth={2.6} />}
+                <Plus className="w-4 h-4" strokeWidth={2.6} />
                 Want to watch
               </button>
             </div>
@@ -836,7 +567,7 @@ export function TitleDetailClient({ params }: TitleDetailClientProps) {
                     <div className="p-5 md:p-6 pt-0 sm:pt-5 flex items-center">
                       <button
                         type="button"
-                        onClick={() => handleToggleEpisode(upNext.seasonNumber, upNext.episodeNumber)}
+                        onClick={() => once("next", () => handleToggleEpisode(upNext.seasonNumber, upNext.episodeNumber))}
                         className="btn-ink h-[52px] px-6 rounded-[10px] bg-ink text-green font-bold flex items-center gap-2.5 ios-press"
                       >
                         <Check className="w-[18px] h-[18px]" strokeWidth={2.6} />
@@ -884,7 +615,7 @@ export function TitleDetailClient({ params }: TitleDetailClientProps) {
                       key={label}
                       type="button"
                       aria-pressed={active}
-                      onClick={() => handleOverride(value)}
+                      onClick={() => change({ type: "override", override: value })}
                       className={`h-10 rounded-[7px] text-[13px] font-semibold transition-colors ${
                         active ? "bg-eggplant text-cream" : "text-smoke hover:text-cream"
                       }`}
@@ -908,7 +639,7 @@ export function TitleDetailClient({ params }: TitleDetailClientProps) {
                   role="switch"
                   aria-checked={Boolean(tracked.notify)}
                   aria-label="New episode alerts"
-                  onClick={handleToggleNotify}
+                  onClick={() => change({ type: "notify", notify: !tracked.notify })}
                   className={`w-14 h-8 rounded-full p-[3px] flex transition-colors ${
                     tracked.notify ? "bg-green justify-end" : "bg-plum-line justify-start"
                   }`}
@@ -1118,7 +849,7 @@ export function TitleDetailClient({ params }: TitleDetailClientProps) {
             <div role="tablist" aria-label="Seasons" className="flex gap-2 overflow-x-auto max-w-full pb-1">
               {regularSeasons.map((season) => {
                 const active = expandedSeason === season.seasonNumber;
-                const watched = countWatchedInSeason(tracked, season.seasonNumber);
+                const watched = countWatchedInSeason(tracked, season, seasonsCache[season.seasonNumber]);
                 const complete = watched >= season.episodeCount && season.episodeCount > 0;
                 return (
                   <button
@@ -1165,10 +896,18 @@ export function TitleDetailClient({ params }: TitleDetailClientProps) {
                 <p className="text-sm text-smoke">Specials don&rsquo;t count towards your series progress.</p>
               ) : (
                 <SeasonProgress
-                  watched={countWatchedInSeason(tracked, selectedSeasonDetail.seasonNumber)}
+                  watched={countWatchedInSeason(
+                    tracked,
+                    { seasonNumber: selectedSeasonDetail.seasonNumber, episodeCount: selectedSeasonDetail.totalEpisodes },
+                    selectedSeasonDetail
+                  )}
                   season={selectedSeasonDetail}
                   onMarkSeason={() =>
-                    handleMarkSeasonWatched(selectedSeasonDetail.seasonNumber, selectedSeasonDetail.airedEpisodesCount)
+                    change({
+                      type: "season",
+                      season: selectedSeasonDetail.seasonNumber,
+                      lastEpisode: selectedSeasonDetail.episodes.findLast((ep) => ep.isAired)?.episodeNumber ?? 1,
+                    })
                   }
                 />
               )}
@@ -1226,7 +965,9 @@ export function TitleDetailClient({ params }: TitleDetailClientProps) {
                       {canMarkUpTo && (
                         <button
                           type="button"
-                          onClick={() => handleMarkAllUpToHere(selectedSeasonDetail.seasonNumber, ep.episodeNumber)}
+                          onClick={() =>
+                            change({ type: "upTo", season: selectedSeasonDetail.seasonNumber, episode: ep.episodeNumber })
+                          }
                           className="btn-quiet hidden sm:block h-9 px-3.5 rounded-lg border border-plum-line text-smoke hover:text-cream text-[13px] font-semibold shrink-0"
                         >
                           Watched up to here
@@ -1247,7 +988,6 @@ export function TitleDetailClient({ params }: TitleDetailClientProps) {
         <button
           type="button"
           onClick={handleRemoveFromLibrary}
-          disabled={isSubmitting}
           className="btn-danger self-start h-10 text-danger text-sm font-semibold hover:underline"
         >
           Remove from my lists
@@ -1321,7 +1061,6 @@ export function TitleDetailClient({ params }: TitleDetailClientProps) {
                 <button
                   type="button"
                   onClick={() => handleSaveRating(null)}
-                  disabled={isSavingRating}
                   className="btn-danger px-3 py-2 rounded-xl bg-[#ff8a80]/15 hover:bg-[#ff8a80]/25 text-[#ff8a80] text-xs font-semibold transition-colors"
                 >
                   Clear
@@ -1348,12 +1087,11 @@ export function TitleDetailClient({ params }: TitleDetailClientProps) {
                       alert("Rating must be between 0 and 10");
                       return;
                     }
-                    void handleSaveRating(num);
+                    handleSaveRating(num);
                   }}
-                  disabled={isSavingRating || !ratingInput.trim()}
+                  disabled={!ratingInput.trim()}
                   className="px-4 py-2 rounded-xl bg-[#4fd27f] hover:bg-[#3fbf6d] text-ink text-xs font-bold transition-all shadow-md disabled:opacity-50 flex items-center gap-1.5"
                 >
-                  {isSavingRating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
                   <span>Save Rating</span>
                 </button>
               </div>

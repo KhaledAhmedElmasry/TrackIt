@@ -1,14 +1,36 @@
+import { useId } from "react";
 import { BRAND } from "@/lib/brand";
 import { MARK } from "./mark";
 
-/** The mark alone, on its tile. The name has to be beside it, or be its label. */
+const { viewBox, cut, bar, strip, knob, play } = MARK;
+const paint = (color: string) => `var(--color-${color})`;
+
+/** The mark alone. The name has to be beside it, or be its label. */
 export function LogoMark({ size = 30 }: { size?: number }) {
+  const mask = useId();
   return (
-    <svg viewBox={`0 0 ${MARK.size} ${MARK.size}`} width={size} height={size} aria-hidden="true" className="shrink-0">
-      <rect width={MARK.size} height={MARK.size} rx={MARK.size * 0.24} fill={`var(--color-${MARK.tile})`} />
-      {MARK.shapes.map(({ d, color }) => (
-        <path key={d} d={d} fill={`var(--color-${color})`} />
-      ))}
+    <svg
+      viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.width} ${viewBox.height}`}
+      width={(size * viewBox.width) / viewBox.height}
+      height={size}
+      aria-hidden="true"
+      className="shrink-0"
+    >
+      <mask id={mask} maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="256" style={{ maskType: "alpha" }}>
+        <path fillRule="evenodd" d={cut} />
+      </mask>
+      <g mask={`url(#${mask})`}>
+        <path d={bar.d} fill={paint(bar.color)} />
+        <path d={strip.d} fill={paint(strip.color)} />
+      </g>
+      <path d={knob.d} fill={paint(knob.color)} />
+      <path
+        d={play.d}
+        fill={paint(play.color)}
+        stroke={paint(play.color)}
+        strokeWidth={play.line}
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }

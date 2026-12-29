@@ -11,14 +11,11 @@ import { getDb } from "../db/mongodb";
 import type { AuthenticatedUser } from "../auth/session";
 import { MediaType, SeasonWatchRange, TrackedItemDocument, WatchPosition } from "../models/types";
 import { countTotalWatchedStandardEpisodes } from "../utils/ranges";
-import { applyVideos, isVideoWatched, statusOf, type Progress } from "../utils/progress";
+import { mapFewAtOnce } from "../utils/few-at-once";
+import { applyVideos, isAnyUnmarked, statusOf, statusOfSeries, type Progress } from "../utils/progress";
 import type { TitleChange } from "../validations/sync.schema";
-import { KeyService } from "./key.service";
-import { TmdbService } from "./tmdb.service";
+import { SeriesInfo, sizeOf } from "./series-info";
 import { newTitle, TrackingService } from "./tracking.service";
-
-const TITLES_AT_ONCE = 5;
-const TMDB_PATIENCE_MS = 4000;
 
 export interface SyncItem {
   tmdbId: number;
@@ -74,59 +71,6 @@ function joinSameTitles(changes: TitleChange[]): TitleChange[] {
   return [...titles.values()];
 }
 
-/** Like Promise.all over the list, with only a few at a time. Keeps the order. */
-async function mapFewAtOnce<T, R>(list: T[], work: (entry: T) => Promise<R>): Promise<R[]> {
-  const results = new Array<R>(list.length);
-  let next = 0;
-  const worker = async () => {
-    while (next < list.length) {
-      const index = next++;
-      results[index] = await work(list[index]);
-    }
-  };
-  await Promise.all(Array.from({ length: TITLES_AT_ONCE }, worker));
-  return results;
-}
-
-/**
- * The number of episodes of a series, from the shared cache or from TMDB with the
- * user's own key. It is null when neither has it. A sync never fails for it, and
- * stops asking once TMDB was too slow.
- */
-class EpisodeCounts {
-  private key: Promise<string | null> | undefined;
-  private isTmdbSlow = false;
-
-  constructor(private readonly userId: ObjectId) {}
-
-  async of(tmdbId: number): Promise<number | null> {
-    if (this.isTmdbSlow) return null;
-
-    let timer: NodeJS.Timeout | undefined;
-    const patience = new Promise<null>((resolve) => {
-      timer = setTimeout(() => {
-        this.isTmdbSlow = true;
-        resolve(null);
-      }, TMDB_PATIENCE_MS);
-    });
-
-    try {
-      return await Promise.race([this.ask(tmdbId), patience]);
-    } catch {
-      return null;
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-
-  private async ask(tmdbId: number): Promise<number | null> {
-    this.key ??= KeyService.getDecryptedKey(this.userId, "tmdb").catch(() => null);
-    // Without a key it still answers from the cache
-    const details = await TmdbService.getTitleDetails(tmdbId, "tv", (await this.key) ?? "");
-    return details.totalEpisodes || null;
-  }
-}
-
 export class SyncService {
   static async getAccount(user: AuthenticatedUser): Promise<SyncAccount> {
     const db = await getDb();
@@ -145,10 +89,10 @@ export class SyncService {
   /** Saves what changed. Gives back the titles that were sent and are in the account. */
   static async applyChanges(userId: string, changes: TitleChange[]): Promise<{ items: SyncItem[] }> {
     const userObjectId = new ObjectId(userId);
-    const episodeCounts = new EpisodeCounts(userObjectId);
+    const info = new SeriesInfo(userObjectId);
 
     const items = await mapFewAtOnce(joinSameTitles(changes), (change) =>
-      this.applyChange(userObjectId, change, episodeCounts)
+      this.applyChange(userObjectId, change, info)
     );
     return { items: items.filter((item) => item !== null).map(toSyncItem) };
   }
@@ -156,7 +100,7 @@ export class SyncService {
   private static applyChange(
     userId: ObjectId,
     change: TitleChange,
-    episodeCounts: EpisodeCounts
+    info: SeriesInfo
   ): Promise<TrackedItemDocument | null> {
     const { tmdbId, mediaType, title, posterPath, yearRange, videos } = change;
     const key = { userId, tmdbId, mediaType };
@@ -166,7 +110,7 @@ export class SyncService {
       const progress = applyVideos(before, videos);
       if (isSame(before, progress) || (!item && isEmpty(progress))) return null;
 
-      const status = await this.statusAfter(item, change, before, progress, episodeCounts);
+      const status = await this.statusAfter(item, change, before, progress, info);
       const { watchedEpisodes, positions } = progress;
       if (!item) {
         const snapshot = { tmdbId, mediaType, title, posterPath, yearRange };
@@ -181,20 +125,16 @@ export class SyncService {
 
   private static async statusAfter(
     item: TrackedItemDocument | null,
-    { tmdbId, mediaType, videos }: TitleChange,
+    { tmdbId, mediaType }: TitleChange,
     before: Progress,
     progress: Progress,
-    episodeCounts: EpisodeCounts
+    info: SeriesInfo
   ) {
     const watchedCount = countTotalWatchedStandardEpisodes(progress.watchedEpisodes);
     if (mediaType === "movie" || watchedCount === 0) return statusOf(mediaType, progress, 0);
 
-    const total = await episodeCounts.of(tmdbId);
-    if (total !== null) return statusOf("tv", progress, total);
-
-    // The number is not known. What was finished stays so while no mark was taken away.
     const wasFinished = item?.status === "watched";
-    const isUnmarked = videos.some((v) => v.watched === false && isVideoWatched(before, v));
-    return statusOf("tv", progress, wasFinished && !isUnmarked ? watchedCount : 0);
+    const staysFinished = wasFinished && !isAnyUnmarked(before.watchedEpisodes, progress.watchedEpisodes);
+    return statusOfSeries(progress, sizeOf(await info.details(tmdbId)), staysFinished);
   }
 }

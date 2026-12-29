@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { getSessionContext } from "@/lib/auth/session";
+import { requireSession } from "@/lib/auth/session";
 import { TrackingService } from "@/lib/services/tracking.service";
-import { UnauthorizedError } from "@/lib/errors/app-error";
+import { handleApiError } from "@/lib/errors/app-error";
+import { readJson } from "@/lib/utils/read-json";
 import { WatchStatus, MediaType } from "@/lib/models/types";
 
 const AddTitleSchema = z.object({
@@ -21,10 +22,7 @@ const AddTitleSchema = z.object({
  */
 export async function GET(req: NextRequest) {
   try {
-    const session = await getSessionContext();
-    if (!session) {
-      throw new UnauthorizedError("Authentication required");
-    }
+    const session = await requireSession();
 
     const { searchParams } = new URL(req.url);
     const statusParam = searchParams.get("status") as WatchStatus | null;
@@ -72,9 +70,7 @@ export async function GET(req: NextRequest) {
       },
     });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Failed to fetch library";
-    const status = error instanceof UnauthorizedError ? 401 : 500;
-    return NextResponse.json({ success: false, error: message }, { status });
+    return handleApiError(error);
   }
 }
 
@@ -84,13 +80,9 @@ export async function GET(req: NextRequest) {
  */
 export async function POST(req: NextRequest) {
   try {
-    const session = await getSessionContext();
-    if (!session) {
-      throw new UnauthorizedError("Authentication required");
-    }
+    const session = await requireSession();
 
-    const body = await req.json();
-    const parsed = AddTitleSchema.parse(body);
+    const parsed = AddTitleSchema.parse(await readJson(req));
 
     const tracked = await TrackingService.addTitle({
       userId: session.user.id,
@@ -111,15 +103,7 @@ export async function POST(req: NextRequest) {
       data: { tracked },
     });
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return NextResponse.json(
-        { success: false, error: error.issues[0]?.message || "Invalid input data" },
-        { status: 400 }
-      );
-    }
-    const message = error instanceof Error ? error.message : "Failed to add title";
-    const status = error instanceof UnauthorizedError ? 401 : 500;
-    return NextResponse.json({ success: false, error: message }, { status });
+    return handleApiError(error);
   }
 }
 
@@ -130,10 +114,7 @@ export async function POST(req: NextRequest) {
  */
 export async function DELETE(req: NextRequest) {
   try {
-    const session = await getSessionContext();
-    if (!session) {
-      throw new UnauthorizedError("Authentication required");
-    }
+    const session = await requireSession();
 
     const { searchParams } = new URL(req.url);
     const tmdbId = parseInt(searchParams.get("tmdbId") || "0", 10);
@@ -153,9 +134,6 @@ export async function DELETE(req: NextRequest) {
       message: "Title removed from your collection",
     });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Failed to remove title";
-    const status = error instanceof UnauthorizedError ? 401 : 500;
-    return NextResponse.json({ success: false, error: message }, { status });
+    return handleApiError(error);
   }
 }
-

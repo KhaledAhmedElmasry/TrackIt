@@ -14,16 +14,24 @@ import sharp from "sharp";
 import { MARK } from "../components/brand/mark.ts";
 import { BRAND_COLORS } from "../lib/brand.ts";
 
-const { size, tile, shapes } = MARK;
+const SIZE = 256;
+const { cut, bar, strip, knob, play } = MARK;
+const color = (shape: { color: keyof typeof BRAND_COLORS }) => BRAND_COLORS[shape.color];
 
 /** An iPhone and Android cut the corners themselves, so the mark is smaller there. */
-function draw({ corner, scale }: { corner: number; scale: number }): string {
-  const move = (size * (1 - scale)) / 2;
-  const paths = shapes.map(({ d, color }) => `<path d="${d}" fill="${BRAND_COLORS[color]}"/>`).join("");
+function draw({ isRounded, scale }: { isRounded: boolean; scale: number }): string {
+  const move = (SIZE * (1 - scale)) / 2;
+  const tile = isRounded
+    ? `<rect x="2" y="2" width="252" height="252" rx="58" stroke="${BRAND_COLORS.line}" stroke-width="3"`
+    : `<rect width="${SIZE}" height="${SIZE}"`;
   return (
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="512" height="512">` +
-    `<rect width="${size}" height="${size}" rx="${corner}" fill="${BRAND_COLORS[tile]}"/>` +
-    `<g transform="translate(${move} ${move}) scale(${scale})">${paths}</g></svg>\n`
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SIZE} ${SIZE}" width="512" height="512">` +
+    `${tile} fill="${BRAND_COLORS.deep}"/><clipPath id="cut"><path clip-rule="evenodd" d="${cut}"/></clipPath>` +
+    `<g transform="translate(${move} ${move}) scale(${scale})">` +
+    `<g clip-path="url(#cut)"><path d="${bar.d}" fill="${color(bar)}"/><path d="${strip.d}" fill="${color(strip)}"/></g>` +
+    `<path d="${knob.d}" fill="${color(knob)}"/>` +
+    `<path d="${play.d}" fill="${color(play)}" stroke="${color(play)}" stroke-width="${play.line}" stroke-linejoin="round"/>` +
+    `</g></svg>\n`
   );
 }
 
@@ -41,8 +49,8 @@ function toIco(png: Buffer, pixels: number): Buffer {
   return Buffer.concat([head, png]);
 }
 
-const rounded = draw({ corner: size * 0.24, scale: 1 });
-const full = draw({ corner: 0, scale: 0.8 });
+const rounded = draw({ isRounded: true, scale: 1 });
+const full = draw({ isRounded: false, scale: 0.85 });
 const png = (svg: string, pixels: number) =>
   sharp(Buffer.from(svg), { density: 384 }).resize(pixels, pixels).png().toBuffer();
 

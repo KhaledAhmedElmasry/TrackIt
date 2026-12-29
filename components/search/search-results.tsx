@@ -9,7 +9,7 @@ import { Notice } from "@/components/ui/notice";
 import { EmptyState } from "@/components/ui/page";
 import { PosterCard, PosterGrid } from "@/components/ui/poster-card";
 import { apiErrorMessage } from "@/lib/client/api-error";
-import { useCachedFetch } from "@/lib/client/cache";
+import { useLibrary } from "@/lib/client/use-titles";
 import type { WatchStatus } from "@/lib/models/types";
 import type { TmdbSearchResultItem } from "@/lib/services/tmdb.service";
 import { describeTitle, LIST_NAMES } from "@/lib/utils/title-text";
@@ -65,13 +65,13 @@ export function SearchResults() {
       </EmptyState>
     );
   }
-  return <Results query={query} userId={user.id} />;
+  return <Results query={query} />;
 }
 
-function Results({ query, userId }: { query: string; userId: string }) {
+function Results({ query }: { query: string }) {
   const [kind, setKind] = useState<Kind>("all");
   const { results, problem, isSearching } = useSearchResults(query, kind);
-  const { listOf, add, saveProblem } = useMyLists(userId);
+  const { listOf, add, saveProblem } = useMyLists();
   /** The titles that are ticked, or null when nothing is being selected. */
   const [ticked, setTicked] = useState<ReadonlySet<string> | null>(null);
 
@@ -164,36 +164,33 @@ function Results({ query, userId }: { query: string; userId: string }) {
 }
 
 /** Which list each title is on, and a way to add more. A new one shows before it is saved. */
-function useMyLists(userId: string) {
-  const { data, refresh } = useCachedFetch<{
-    items: Array<{ tmdbId: number; mediaType: string; status: WatchStatus }>;
-  }>("/api/tracking", userId);
+function useMyLists() {
+  const { library, add: addOne, refresh } = useLibrary();
   const [added, setAdded] = useState<ReadonlySet<string>>(new Set());
   const [saveProblem, setSaveProblem] = useState<string | null>(null);
 
-  const saved = new Map(data?.items.map((item) => [`${item.mediaType}-${item.tmdbId}`, item.status]));
+  const saved = new Map(library?.items.map((item) => [keyOf({ ...item, id: item.tmdbId }), item.status]));
   const listOf = (title: TmdbSearchResultItem): WatchStatus | undefined => {
     const key = keyOf(title);
     return saved.get(key) ?? (added.has(key) ? "want_to_watch" : undefined);
   };
 
   const add = async (titles: TmdbSearchResultItem[]) => {
+    if (titles.length === 1) {
+      const [{ id, mediaType, title, posterPath, yearRange }] = titles;
+      addOne({ tmdbId: id, mediaType }, { title, posterPath, yearRange });
+      return;
+    }
+
     const keys = titles.map(keyOf);
     setSaveProblem(null);
     setAdded((before) => new Set([...before, ...keys]));
-
-    const [first] = titles;
-    const problem =
-      titles.length === 1
-        ? await post("/api/tracking", { ...toNewTitle(first), notify: first.mediaType === "tv" })
-        : await post("/api/tracking/bulk", { action: "add_items", items: titles.map(toNewTitle) });
-
+    const problem = await post("/api/tracking/bulk", { action: "add_items", items: titles.map(toNewTitle) });
     if (problem) {
-      const what = titles.length === 1 ? `${first.title} was` : `${titles.length} titles were`;
-      setSaveProblem(`${what} not added. ${problem}`);
+      setSaveProblem(`${titles.length} titles were not added. ${problem}`);
       setAdded((before) => new Set([...before].filter((key) => !keys.includes(key))));
     }
-    // Several titles are added one by one, so some can be saved even after a problem
+    // They are added one by one, so some can be saved even after a problem
     void refresh();
   };
 

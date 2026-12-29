@@ -1,3 +1,4 @@
+import { SaveProblem } from "@/components/tracking/save-problem";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SearchContext } from "@/components/search/search-context";
@@ -91,10 +92,15 @@ describe("The search results", () => {
 
   it("the plus comes back with a message when it was not saved", async () => {
     answers["POST /api/tracking"] = () => problem("Something was wrong");
-    render(show("harbor three"));
+    render(
+      <>
+        <SaveProblem />
+        {show("harbor three")}
+      </>
+    );
     fireEvent.click((await card("Foggy Harbor")).getByRole("button"));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Foggy Harbor was not added. Something was wrong");
+    expect(await screen.findByText(/“Foggy Harbor” could not be saved.*Something was wrong/)).toBeInTheDocument();
     expect((await card("Foggy Harbor")).getByRole("button")).toBeInTheDocument();
   });
 

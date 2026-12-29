@@ -1,15 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSessionContext } from "@/lib/auth/session";
+import { requireSession } from "@/lib/auth/session";
 import { KeyService } from "@/lib/services/key.service";
 import { TmdbService } from "@/lib/services/tmdb.service";
-import { handleApiError, AuthenticationError, ValidationError } from "@/lib/errors/app-error";
+import { handleApiError, ValidationError } from "@/lib/errors/app-error";
 
 export async function GET(req: NextRequest) {
   try {
-    const session = await getSessionContext();
-    if (!session) {
-      throw new AuthenticationError("Sign in to search movies and series");
-    }
+    const session = await requireSession();
 
     const { searchParams } = new URL(req.url);
     const query = searchParams.get("q") || "";
@@ -38,4 +35,3 @@ export async function GET(req: NextRequest) {
     return handleApiError(error);
   }
 }
-
