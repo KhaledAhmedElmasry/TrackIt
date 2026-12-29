@@ -1,9 +1,7 @@
 import { timingSafeEqual } from "crypto";
 import { NextRequest, NextResponse, connection } from "next/server";
-import { ObjectId } from "mongodb";
 import { getDb } from "@/lib/db/mongodb";
 import { ensureIndexes } from "@/lib/db/init-indexes";
-import { getAppUrl } from "@/lib/utils/app-url";
 import { KeyService } from "@/lib/services/key.service";
 import { TmdbService } from "@/lib/services/tmdb.service";
 import { NotificationService } from "@/lib/services/notification.service";
@@ -27,7 +25,7 @@ function secretMatches(provided: string | null, expected: string): boolean {
  *    new is in lib/utils/new-episode.ts.
  * 2. Deduplicates TMDB calls across users to preserve free API quotas.
  * 3. Updates status from "watched" to "currently_watching" when new episodes air.
- * 4. Creates in-app notifications and sends ONE combined daily ntfy/Bark push per user.
+ * 4. Adds a notification on the site for each new episode.
  * 5. Cleans up unverified accounts > 7 days, read notifications > 30 days, expired sessions & tokens.
  *
  * Protected by CRON_SECRET bearer token.
@@ -80,18 +78,6 @@ export async function GET(req: NextRequest) {
 
     let processedSeriesCount = 0;
     let newEpisodesDetected = 0;
-
-    // Per-user new episodes queue: userIdStr -> Array<{ seriesTitle, season, episode, airDate, tmdbId }>
-    const userUpdatesQueue = new Map<
-      string,
-      Array<{
-        seriesTitle: string;
-        seasonNumber: number;
-        episodeNumber: number;
-        airDate: string;
-        tmdbId: number;
-      }>
-    >();
 
     // --- Step 2: For each unique series, fetch TMDB using an opted-in user's key ---
     for (const [tmdbId, items] of seriesMap.entries()) {
@@ -162,18 +148,6 @@ export async function GET(req: NextRequest) {
               link: `/title/tv/${tmdbId}`,
               type: "new_episode",
             });
-
-            // Queue for combined daily push
-            const userIdStr = item.userId.toHexString();
-            const queue = userUpdatesQueue.get(userIdStr) || [];
-            queue.push({
-              seriesTitle,
-              seasonNumber: lastAired.seasonNumber,
-              episodeNumber: lastAired.episodeNumber,
-              airDate: lastAired.airDate,
-              tmdbId,
-            });
-            userUpdatesQueue.set(userIdStr, queue);
           }
         }
       } catch (err) {
@@ -181,51 +155,7 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    // --- Step 3: Dispatch ONE combined push notification per user ---
-    let pushesSent = 0;
-    const appBaseUrl = getAppUrl();
-
-    for (const [userIdStr, episodes] of userUpdatesQueue.entries()) {
-      if (episodes.length === 0) continue;
-
-      const user = await db.collection<UserDocument>("users").findOne({
-        _id: new ObjectId(userIdStr),
-      });
-
-      if (!user) continue;
-
-      const title =
-        episodes.length === 1
-          ? `New Episode: ${episodes[0].seriesTitle}`
-          : `${episodes.length} New Episodes Aired Today`;
-
-      const lines = episodes
-        .slice(0, 5)
-        .map((ep) => `• ${ep.seriesTitle} S${ep.seasonNumber}E${ep.episodeNumber}`)
-        .join("\n");
-
-      const message =
-        episodes.length > 5 ? `${lines}\n...and ${episodes.length - 5} more.` : lines;
-
-      const clickUrl =
-        episodes.length === 1
-          ? `${appBaseUrl}/title/tv/${episodes[0].tmdbId}`
-          : `${appBaseUrl}/notifications`;
-
-      const res = await NotificationService.sendPush({
-        topic: user.ntfyTopic,
-        barkKey: user.barkKey,
-        title,
-        message,
-        clickUrl,
-      });
-
-      if (res.ntfySent || res.barkSent) {
-        pushesSent++;
-      }
-    }
-
-    // --- Step 4: Maintenance Cleanups ---
+    // --- Step 3: Maintenance Cleanups ---
     const now = new Date();
 
     // 1. Delete unverified accounts older than 7 days, along with their data
@@ -267,7 +197,6 @@ export async function GET(req: NextRequest) {
         uniqueSeriesChecked: seriesMap.size,
         processedSeriesCount,
         newEpisodesDetected,
-        pushesSent,
         cleanups: {
           unverifiedAccountsRemoved: unverifiedUsersResult.deletedCount,
           readNotificationsRemoved: oldNotificationsDeleted,

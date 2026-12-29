@@ -73,7 +73,7 @@ export const newRecoveryCodesSchema = z.object({
 });
 
 export const saveKeySchema = z.object({
-  keyType: z.enum(["tmdb", "gemini"]),
+  keyType: z.enum(["tmdb"]),
   key: z
     .string()
     .trim()
@@ -82,6 +82,6 @@ export const saveKeySchema = z.object({
 });
 
 export const deleteKeySchema = z.object({
-  keyType: z.enum(["tmdb", "gemini"]),
+  keyType: z.enum(["tmdb"]),
 });
 

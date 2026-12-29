@@ -1,6 +1,6 @@
 # TrackIt
 
-Track every film and episode you watch. Keep a watchlist, tick off episodes as you go, get a push notification when a new one airs, and get picks based on what you like.
+Track every film and episode you watch. Keep a watchlist, tick off episodes as you go, and get a notification on the site when a new one airs.
 
 **Live:** [track-itt.vercel.app](https://track-itt.vercel.app)
 
@@ -15,13 +15,12 @@ TrackIt is a single Next.js App Router app (UI and API in one codebase) that run
 - **Films and series in one place.** Search TMDB, add titles to *Want to watch*, and lists update themselves: a series moves to *Watching* when you tick an episode and to *Watched* when you finish it. Mark titles *On hold* or *Dropped* by hand.
 - **Episode checklist.** Season tabs with progress, one-tap tick boxes, *Watched up to here*, *Mark season watched*, locked unaired episodes, and specials kept out of your totals.
 - **Home screen that knows what's next.** *Now showing* lists the next episode of everything in progress, *Coming soon* lists upcoming air dates, and *Your reels* shows list counts.
-- **New-episode alerts.** A daily job checks your series and sends one combined push per user through [ntfy](https://ntfy.sh) (private random topic) and/or [Bark](https://github.com/Finb/Bark) on iOS, plus an in-app notification.
-- **Picks for you.** Google Gemini suggests titles from your ratings and history; every suggestion is checked against TMDB before it is shown.
+- **New-episode notifications.** A daily job checks your series and adds a notification on the site. Nothing is sent to your phone, and each series has its own switch.
 - **Ratings** from 0 to 10, with up to two decimals.
 - **In sync with [Forgaya](https://github.com/KhaledAhmedElmasry/forgaya)**, the Windows app for your own movies and series. Sign in there with the same account: what you watch on your PC is marked here, and what you tick here is marked there. A title you stopped in the middle is under *Watching*.
 - **Accounts without lock-in.** Email verification and password reset by email, plus 10 one-time recovery codes in case email never arrives. Export and import your whole library as JSON.
 - **Fast and installable.** Installs as a PWA; pages render instantly from an on-device cache and refresh in the background; read-only offline mode.
-- **Private by design.** Every query is scoped to the signed-in user, sessions are server-side and revocable, and each user's TMDB and Gemini keys are encrypted at rest with AES-256-GCM.
+- **Private by design.** Every query is scoped to the signed-in user, sessions are server-side and revocable, and each user's TMDB key is encrypted at rest with AES-256-GCM.
 
 ## Stack
 
@@ -32,12 +31,10 @@ TrackIt is a single Next.js App Router app (UI and API in one codebase) that run
 | Database | MongoDB Atlas | M0 cluster (512 MB) |
 | Hosting | Vercel | Hobby plan |
 | Film and TV data | [TMDB API](https://developer.themoviedb.org/) | Free key per user |
-| Picks | [Google Gemini](https://aistudio.google.com/) | Free key per user |
 | Email | [Brevo](https://www.brevo.com/) | 300 emails/day |
-| Push | ntfy.sh, Bark | Free |
 | CI and backups | GitHub Actions | 2,000 minutes/month |
 
-Each user brings their own free TMDB key (required) and Gemini key (optional, for Picks), entered in the app's Settings.
+Each user brings their own free TMDB key, entered in the app's Settings.
 
 ---
 
@@ -67,7 +64,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"   # MAS
 node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"   # CRON_SECRET
 ```
 
-[SETUP.md](SETUP.md) walks through creating every free account (Atlas, TMDB, Gemini, Brevo, Vercel) step by step.
+[SETUP.md](SETUP.md) walks through creating every free account (Atlas, TMDB, Brevo, Vercel) step by step.
 
 ### Environment variables
 
@@ -75,10 +72,10 @@ node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"   # CRO
 | :--- | :---: | :--- |
 | `MONGODB_URI` | Yes | Atlas connection string |
 | `MONGODB_DB_NAME` | No | Database name. Defaults to `watchtrack`, the name kept from before the rename so existing data stays put |
-| `MASTER_ENCRYPTION_KEY` | Yes | 64 hex characters; encrypts users' API keys. Changing it makes stored keys unreadable |
+| `MASTER_ENCRYPTION_KEY` | Yes | 64 hex characters; encrypts users' TMDB keys. Changing it makes stored keys unreadable |
 | `SESSION_SECRET` | Yes | At least 32 characters |
 | `CRON_SECRET` | Yes | Protects `/api/cron/daily` (sent as `Authorization: Bearer <secret>`) |
-| `APP_URL` | In production | Public URL used in email and push links, e.g. `https://track-itt.vercel.app` |
+| `APP_URL` | In production | Public URL used in the links of emails, e.g. `https://track-itt.vercel.app` |
 | `BREVO_API_KEY` | For email | Without it, emails are only logged to the console (handy locally) |
 | `BREVO_SENDER_EMAIL` | With Brevo | Must be a sender verified in Brevo. A domain you own delivers far better than a Gmail address |
 | `BREVO_SENDER_NAME` | No | Defaults to `TrackIt` |
@@ -119,10 +116,10 @@ CI runs lint, type-check, tests and a production build on every push and pull re
 
 ```
 app/
-  api/                 Route handlers: auth, tracking, tmdb, notifications, recommendations,
-                       user (export/import/username/bark), keys, sync (Forgaya), cron/daily, health
+  api/                 Route handlers: auth, tracking, tmdb, notifications,
+                       user (export/import/username), keys, sync (Forgaya), cron/daily, health
   (main)/              Pages with the menu and the search: Home, search, lists,
-                       recommendations, notifications, profile, title/[type]/[id]
+                       notifications, profile, title/[type]/[id]
   (auth)/              login, signup, verify-email, forgot-password, reset-password
   styles/tokens.css    The palette, the only place with colors
   globals.css          What holds for every page
@@ -134,7 +131,7 @@ components/
   title/               Title page (actions, episode checklist, franchise list)
   auth/ pwa/ brand/
 lib/
-  services/            Business logic: auth, tracking, sync, tmdb, gemini, email, notification, keys, rate limits
+  services/            Business logic: auth, tracking, sync, tmdb, email, notification, keys, rate limits
   auth/session.ts      Server-side sessions
   security/            Password hashing (scrypt), AES-256-GCM key encryption
   db/                  MongoDB client and indexes
@@ -159,7 +156,7 @@ e2e/                   Tests in real browsers
 
 ### Daily job
 
-`GET /api/cron/daily` checks followed series for newly aired episodes, sends the pushes, and cleans up (unverified accounts older than 7 days, read notifications older than 30 days, expired sessions and tokens). It must be called once a day with `Authorization: Bearer <CRON_SECRET>`, for example by a Vercel Cron entry in `vercel.json`:
+`GET /api/cron/daily` checks followed series for newly aired episodes, adds the notifications, and cleans up (unverified accounts older than 7 days, read notifications older than 30 days, expired sessions and tokens). It must be called once a day with `Authorization: Bearer <CRON_SECRET>`, for example by a Vercel Cron entry in `vercel.json`:
 
 ```json
 { "crons": [{ "path": "/api/cron/daily", "schedule": "0 8 * * *" }] }

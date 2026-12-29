@@ -58,13 +58,9 @@ describe("Authentication Input Validation Schemas", () => {
   });
 
   describe("saveKeySchema", () => {
-    it("should accept valid tmdb and gemini key entries", () => {
-      expect(saveKeySchema.safeParse({ keyType: "tmdb", key: "valid_tmdb_key_123" }).success).toBe(
-        true
-      );
-      expect(
-        saveKeySchema.safeParse({ keyType: "gemini", key: "valid_gemini_key_123" }).success
-      ).toBe(true);
+    it("should accept a tmdb key, and no other kind", () => {
+      expect(saveKeySchema.safeParse({ keyType: "tmdb", key: "valid_tmdb_key_123" }).success).toBe(true);
+      expect(saveKeySchema.safeParse({ keyType: "gemini", key: "valid_other_key_123" }).success).toBe(false);
     });
 
     it("should reject unknown keyType or too-short keys", () => {

@@ -13,9 +13,7 @@ This guide contains **exact, numbered, step-by-step instructions** and direct li
 | **MongoDB Atlas** | 512 MB storage, 500 connections, ~100 ops/sec | ❌ No | Singleton connection pool (`maxPoolSize: 10`), compact range math |
 | **Vercel** | 100 GB bandwidth, Serverless functions, 1 Cron job | ❌ No | Cron executes once daily via protected GET route (`/api/cron/daily`) |
 | **TMDB API** | Free non-commercial developer access (~40 req/10s) | ❌ No | Shared metadata cached in MongoDB TTL cache |
-| **Google Gemini API** | Free tier (15 RPM, 1,500 requests/day on Flash models) | ❌ No | Only invoked on-demand when tapping "Get Recommendations" |
 | **Brevo** | 300 emails/day (9,000/month) | ❌ No | Transactional emails for 30-min verification & password resets |
-| **ntfy.sh** | Unlimited public server pushes | ❌ No | Zero signup; uses long random private topic per user |
 | **GitHub Actions** | 2,000 free runner minutes/month | ❌ No | Runs CI lint/tests and automated weekly encrypted MongoDB backups |
 
 ---
@@ -36,7 +34,7 @@ node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"
 ```
 
 Values:
-- `MASTER_ENCRYPTION_KEY`: 64-character hex string (used to encrypt user TMDB and Gemini keys at rest)
+- `MASTER_ENCRYPTION_KEY`: 64-character hex string (used to encrypt the TMDB keys of users at rest)
 - `SESSION_SECRET`: 64-character string (used to sign session cookies and integrity hashes)
 - `CRON_SECRET`: 48-character string (sent in `Authorization: Bearer <token>` by Vercel Cron)
 
@@ -80,18 +78,7 @@ Values:
 
 ---
 
-## Step 4: Get a Free Google Gemini API Key
-
-1. Go to [Google AI Studio](https://aistudio.google.com/).
-2. Sign in with your Google account.
-3. Click **Get API key** in the top navigation.
-4. Click **Create API key** (select "Create API key in new project").
-5. Copy the generated key.
-6. Paste it into **Settings &rarr; Google Gemini Key** in TrackIt.
-
----
-
-## Step 5: Set Up Brevo for Transactional Emails (Optional for local dev)
+## Step 4: Set Up Brevo for Transactional Emails (Optional for local dev)
 
 1. Sign up at [Brevo Free Registration](https://onboarding.brevo.com/account/register).
 2. Confirm your email address.
@@ -109,27 +96,7 @@ Values:
 
 ---
 
-## Step 6: Set Up Push Notifications (ntfy.sh)
-
-1. Install the free **ntfy** app on your phone:
-   - [ntfy for iOS (App Store)](https://apps.apple.com/us/app/ntfy/id1625396347)
-   - [ntfy for Android (Google Play / F-Droid)](https://play.google.com/store/apps/details?id=io.heckel.ntfy)
-   - Or open the web app: [ntfy.sh](https://ntfy.sh)
-2. In TrackIt, go to **Settings (Profile)**.
-3. Copy your unique, private **Notification Topic** (e.g. `trackit-usr-abcdef1234567890`).
-4. In the ntfy app, tap **Subscribe to topic**, paste your topic, and tap **Subscribe**.
-5. Tap the **Send Test Notification** button in TrackIt Settings &mdash; your phone will buzz immediately with a test alert!
-
-### Optional: Bark (Native iOS Push)
-1. Install the free **Bark** app on your iPhone from the [App Store](https://apps.apple.com/us/app/bark-customed-notifications/id1403753865).
-2. Open Bark and copy your device key (or URL `https://api.day.app/YOUR_KEY/`).
-3. In TrackIt **Settings (Profile)** &rarr; **Push Notifications**, paste your Bark key into the Bark field and tap **Save Bark Key**.
-4. Tap **Send Test Notification** &mdash; TrackIt dispatches to both ntfy and Bark!
-
-
----
-
-## Step 7: Deploy Free to Vercel
+## Step 5: Deploy Free to Vercel
 
 1. Push your repository to your GitHub account:
    ```bash
@@ -148,12 +115,12 @@ Values:
    - `BREVO_API_KEY` (optional)
    - `BREVO_SENDER_EMAIL` (required if `BREVO_API_KEY` is set; must be a verified Brevo sender)
    - `BREVO_SENDER_NAME` = `TrackIt`
-   - `APP_URL` = your Vercel URL (e.g. `https://track-it-chi-rose.vercel.app`), used for links in emails and push notifications
+   - `APP_URL` = your Vercel URL (e.g. `https://track-it-chi-rose.vercel.app`), used for the links in emails
 5. Click **Deploy**. Vercel will build and launch your production app in under 2 minutes.
 
 ---
 
-## Step 8: Automated Weekly Backups (GitHub Actions)
+## Step 6: Automated Weekly Backups (GitHub Actions)
 
 In your GitHub repository:
 1. Go to **Settings &rarr; Secrets and variables &rarr; Actions**.
@@ -179,7 +146,7 @@ Follow this step-by-step verification checklist to test all features:
   - You are presented with **10 one-time backup recovery codes** (`XXXX-XXXX-XXXX`).
   - A copy button lets you save them.
   - Revocable session cookie (`httpOnly`, `Secure`, `SameSite=Lax`) is set.
-  - Redirects to Home dashboard with your private unguessable `ntfyTopic` assigned.
+  - Redirects to Home dashboard.
 
 ### 3. First-Run Setup & API Key Encryption
 - **Action**: The First-Run Setup Modal appears on your first visit (or visit `/profile`). Paste your free TMDB API key.
@@ -235,29 +202,18 @@ Follow this step-by-step verification checklist to test all features:
   - The detail page displays the Franchise Collection banner: "Part of the Harry Potter Collection".
   - Tapping "Mark whole collection as watched" tracks and marks all 8 movies in the franchise as watched idempotently!
 
-### 9. Google Gemini AI Recommendations
-- **Action**: Track/rate at least 3 titles. Go to `/recommendations` and tap "Get AI Recommendations".
-- **Expected Result**:
-  - Sends anonymized title list and star ratings to Gemini free tier.
-  - Gemini returns structured recommendations.
-  - Every returned TMDB ID is verified against TMDB API to prevent hallucinations.
-  - Cards show poster, title, TMDB Verified badge, and AI reason.
-  - Tap "+ Want to Watch" to instantly add recommendations to your watchlist.
-  - A 2-minute cooldown timer prevents accidental API quota exhaustion.
-
-### 10. Push Notifications & Daily Cron Job
+### 9. Notifications & Daily Cron Job
 - **Action**:
-  - In `/profile`, tap "Send Test Notification". Verify push notification on your ntfy app.
-  - In terminal or browser, test the daily cron route:
+  - In a terminal, test the daily cron route:
     ```bash
     curl -H "Authorization: Bearer <CRON_SECRET>" http://localhost:3000/api/cron/daily
     ```
 - **Expected Result**:
   - Cron returns execution time, deduplicated series checked, and cleanups performed.
-  - When new episodes air, it creates in-app notifications and sends ONE combined push per user.
+  - When new episodes air, it adds a notification on the site for each. The bell counts it and `/notifications` lists it.
   - Unverified accounts >7 days and read notifications >30 days are automatically pruned.
 
-### 11. Data Export & Import (Offline JSON Backup)
+### 10. Data Export & Import (Offline JSON Backup)
 - **Action**: Go to `/profile`.
   - Click "Export Library (JSON)".
   - Open the downloaded file to verify all tracked titles, ratings, and compact episode intervals are included (and passwords/keys are omitted).
@@ -266,7 +222,7 @@ Follow this step-by-step verification checklist to test all features:
   - File is validated with Zod schema.
   - Data is merged idempotently with existing records without data loss.
 
-### 12. PWA Standalone Installation & Offline Mode
+### 11. PWA Standalone Installation & Offline Mode
 - **Action**:
   - On iPhone Safari: Tap Share &rarr; "Add to Home Screen".
   - On Chrome / Android: Tap the Install icon in the address bar.

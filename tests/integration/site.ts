@@ -14,7 +14,7 @@ export const items = async () => (await getDb()).collection<TrackedItemDocument>
 /** Adds a viewer and gives their id with the value of their session cookie. */
 export async function newViewer(): Promise<{ userId: ObjectId; cookie: string }> {
   const userId = new ObjectId();
-  const user = { _id: userId, email: `${userId}@example.com`, isVerified: true, ntfyTopic: "", createdAt: new Date() };
+  const user = { _id: userId, email: `${userId}@example.com`, isVerified: true, createdAt: new Date() };
   await (await getDb()).collection("users").insertOne(user);
   return { userId, cookie: await createSession(userId) };
 }
