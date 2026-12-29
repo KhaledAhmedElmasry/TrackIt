@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Bell,
@@ -162,9 +161,6 @@ export default function NotificationsPage() {
     <div className="space-y-6 pb-20 animate-in fade-in duration-300">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <h1 className="font-display font-black text-5xl md:text-[76px] leading-[0.9]">Notifications</h1>
-        <Link href="/profile#push" className="text-sm font-semibold text-smoke hover:text-cream">
-          Push alert settings &rarr;
-        </Link>
       </div>
 
       {/* Notifications List */}

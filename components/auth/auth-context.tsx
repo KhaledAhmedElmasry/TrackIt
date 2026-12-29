@@ -16,8 +16,6 @@ export interface UserProfile {
   email: string;
   username?: string;
   isVerified: boolean;
-  ntfyTopic: string;
-  barkKey?: string;
   hasTmdbKey: boolean;
   createdAt: string;
 }

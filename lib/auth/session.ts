@@ -19,15 +19,12 @@ export const SESSION_COOKIE_NAME = "wt_session";
 const SESSION_TTL_DAYS = 30;
 const SESSION_TTL_MS = SESSION_TTL_DAYS * 24 * 60 * 60 * 1000;
 const RENEWAL_THRESHOLD_MS = SESSION_TTL_MS / 2;
-const LEGACY_TOPIC_PREFIX = "watchtrack-usr-";
 
 export interface AuthenticatedUser {
   id: string;
   email: string;
   username?: string;
   isVerified: boolean;
-  ntfyTopic: string;
-  barkKey?: string;
   hasTmdbKey: boolean;
   createdAt: Date;
 }
@@ -100,7 +97,7 @@ async function findSession(token: string): Promise<SessionContext | null> {
   const tokenHash = hashToken(token);
   const db = await getDb();
 
-  // Single round trip: session joined with its user (secrets projected out).
+  // Single round trip: session joined with the few fields of its user that are used.
   const [session] = await db
     .collection<SessionDocument>("sessions")
     .aggregate<SessionDocument & { user: UserDocument }>([
@@ -115,10 +112,11 @@ async function findSession(token: string): Promise<SessionContext | null> {
           pipeline: [
             {
               $project: {
-                passwordHash: 0,
-                recoveryCodes: 0,
-                verificationTokenHash: 0,
-                resetTokenHash: 0,
+                email: 1,
+                username: 1,
+                isVerified: 1,
+                "keys.tmdb.encrypted": 1,
+                createdAt: 1,
               },
             },
           ],
@@ -133,22 +131,12 @@ async function findSession(token: string): Promise<SessionContext | null> {
     return null;
   }
 
-  // One-time rename of topics created before the WatchTrack -> TrackIt rebrand
-  if (user.ntfyTopic?.startsWith(LEGACY_TOPIC_PREFIX)) {
-    user.ntfyTopic = `trackit-usr-${user.ntfyTopic.slice(LEGACY_TOPIC_PREFIX.length)}`;
-    await db
-      .collection<UserDocument>("users")
-      .updateOne({ _id: user._id }, { $set: { ntfyTopic: user.ntfyTopic, updatedAt: new Date() } });
-  }
-
   return {
     user: {
       id: user._id.toHexString(),
       email: user.email,
       username: user.username || "",
       isVerified: user.isVerified,
-      ntfyTopic: user.ntfyTopic,
-      barkKey: user.barkKey || "",
       hasTmdbKey: Boolean(user.keys?.tmdb?.encrypted),
       createdAt: user.createdAt,
     },

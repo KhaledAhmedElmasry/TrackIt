@@ -632,7 +632,7 @@ export function TitleDetailClient({ params }: TitleDetailClientProps) {
               <div className="rounded-[14px] bg-plum p-5 flex items-center gap-4">
                 <span className="flex-1 flex flex-col gap-1">
                   <span className="text-sm font-semibold">New episode alerts</span>
-                  <span className="text-xs text-smoke">Push to your phone when an episode airs</span>
+                  <span className="text-xs text-smoke">A notification on this site when an episode airs</span>
                 </span>
                 <button
                   type="button"

@@ -446,7 +446,7 @@ export class TrackingService {
   }
 
   /**
-   * Toggles the "notify" push notification flag for a series.
+   * Sets whether new episodes of a series are announced on the site.
    */
   static async setNotify(
     userId: string | ObjectId,

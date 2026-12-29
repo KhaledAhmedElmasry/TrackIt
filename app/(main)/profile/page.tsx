@@ -7,7 +7,6 @@
  * - User account summary and sign out.
  * - AES-256-GCM encrypted TMDB key management.
  *   Only displays masked status and last 4 characters with Add, Replace, and Delete.
- * - Private unguessable ntfy topic display with one-tap copy and client instructions.
  * - Permanent cascaded account deletion with password verification.
  */
 
@@ -17,12 +16,10 @@ import { useRouter } from "next/navigation";
 import {
   Key,
   Shield,
-  Bell,
   Trash2,
   ExternalLink,
   Loader2,
   Check,
-  Copy,
   LogOut,
   AlertTriangle,
   Plus,
@@ -30,7 +27,6 @@ import {
   ShieldCheck,
   Download,
   Upload,
-  Send,
   FileJson,
   User as UserIcon,
 } from "lucide-react";
@@ -61,7 +57,6 @@ export default function ProfilePage() {
   const [keyError, setKeyError] = useState<string | null>(null);
 
   // Copy Topic Feedback
-  const [copiedTopic, setCopiedTopic] = useState(false);
 
   // Account Deletion State
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -109,88 +104,10 @@ export default function ProfilePage() {
     }
   };
 
-  // Bark Push Key State
-  const [barkKeyInput, setBarkKeyInput] = useState(user?.barkKey || "");
-  const [isSavingBarkKey, setIsSavingBarkKey] = useState(false);
-  const [barkFeedback, setBarkFeedback] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (user?.barkKey !== undefined) {
-      queueMicrotask(() => {
-        setBarkKeyInput(user.barkKey || "");
-      });
-    }
-  }, [user?.barkKey]);
-
-  const handleSaveBarkKey = async () => {
-    if (!barkKeyInput.trim()) return;
-    setIsSavingBarkKey(true);
-    setBarkFeedback(null);
-    try {
-      const res = await fetch("/api/user/bark", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ barkKey: barkKeyInput.trim() }),
-      });
-      const json = await res.json();
-      if (res.ok && json.success) {
-        await refreshUser();
-        setBarkFeedback("Bark key saved! Test notification will now alert Bark.");
-      } else {
-        alert(apiErrorMessage(json, "Failed to save Bark key"));
-      }
-    } catch {
-      alert("Failed to save Bark key");
-    } finally {
-      setIsSavingBarkKey(false);
-    }
-  };
-
-  const handleDeleteBarkKey = async () => {
-    if (!confirm("Remove Bark key?")) return;
-    setIsSavingBarkKey(true);
-    setBarkFeedback(null);
-    try {
-      const res = await fetch("/api/user/bark", { method: "DELETE" });
-      const json = await res.json();
-      if (res.ok && json.success) {
-        setBarkKeyInput("");
-        await refreshUser();
-        setBarkFeedback("Bark key removed.");
-      } else {
-        alert(apiErrorMessage(json, "Failed to remove Bark key"));
-      }
-    } catch {
-      alert("Failed to remove Bark key");
-    } finally {
-      setIsSavingBarkKey(false);
-    }
-  };
-
-  // Test Push & Data Management State
-  const [isSendingTestPush, setIsSendingTestPush] = useState(false);
-  const [testPushFeedback, setTestPushFeedback] = useState<string | null>(null);
+  // Data Management State
   const [isImporting, setIsImporting] = useState(false);
   const [importStatus, setImportStatus] = useState<string | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
-
-  const handleSendTestPush = async () => {
-    setIsSendingTestPush(true);
-    setTestPushFeedback(null);
-    try {
-      const res = await fetch("/api/notifications/test-push", { method: "POST" });
-      const json = await res.json();
-      if (res.ok && json.success) {
-        setTestPushFeedback("Test notification dispatched to your device!");
-      } else {
-        alert(apiErrorMessage(json, "Failed to send test push"));
-      }
-    } catch {
-      alert("Failed to send test push");
-    } finally {
-      setIsSendingTestPush(false);
-    }
-  };
 
   const handleExportData = () => {
     const anchor = document.createElement("a");
@@ -311,13 +228,6 @@ export default function ProfilePage() {
     } catch (err) {
       console.error("Failed to delete key:", err);
     }
-  };
-
-  const handleCopyTopic = () => {
-    if (!user?.ntfyTopic) return;
-    navigator.clipboard.writeText(user.ntfyTopic);
-    setCopiedTopic(true);
-    setTimeout(() => setCopiedTopic(false), 2000);
   };
 
   const handleDeleteAccount = async (e: React.FormEvent) => {
@@ -579,130 +489,6 @@ export default function ProfilePage() {
             </div>
           </div>
 
-        </div>
-      </section>
-
-      {/* Push Notifications Section */}
-      <section id="push" className="space-y-3">
-        <div className="flex items-center gap-2">
-          <Bell className="w-5 h-5 text-lilac" />
-          <h2 className="text-base font-bold text-cream">Push Notifications (ntfy.sh & Bark)</h2>
-        </div>
-
-        <div className="ios-card p-5 space-y-5">
-          {/* Channel 1: ntfy.sh */}
-          <div className="space-y-2.5">
-            <div>
-              <p className="text-xs font-semibold text-cream">ntfy.sh (Free Public Server)</p>
-              <p className="text-xs text-[#b7a9bc] mt-0.5">
-                Each user receives a unique, long random topic. Subscribe to this topic in the free <strong>ntfy</strong> app (iOS / Android / Web) to get alerts for new aired episodes.
-              </p>
-            </div>
-
-            <div className="p-3 rounded-xl bg-[#2c1b33] border border-plum-line flex items-center justify-between gap-3">
-              <span className="font-mono text-xs text-lilac truncate select-all">
-                {user.ntfyTopic}
-              </span>
-              <button
-                type="button"
-                onClick={handleCopyTopic}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-plum-line hover:bg-plum-line text-cream text-xs font-semibold transition-all ios-press shrink-0"
-              >
-                {copiedTopic ? <Check className="w-3.5 h-3.5 text-[#4fd27f]" /> : <Copy className="w-3.5 h-3.5" />}
-                <span>{copiedTopic ? "Copied" : "Copy"}</span>
-              </button>
-            </div>
-
-            <div>
-              <a
-                href={`https://ntfy.sh/${user.ntfyTopic}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#4fd27f] hover:underline"
-              >
-                <span>Open topic on ntfy.sh</span>
-                <ExternalLink className="w-3.5 h-3.5" />
-              </a>
-            </div>
-          </div>
-
-          {/* Channel 2: Bark */}
-          <div className="pt-4 border-t border-plum-line space-y-2.5">
-            <div>
-              <div className="flex items-center gap-2">
-                <p className="text-xs font-semibold text-cream">Bark (iOS Push)</p>
-                {user.barkKey && (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#4fd27f]/15 text-[#4fd27f] border border-[#4fd27f]/30">
-                    Connected
-                  </span>
-                )}
-              </div>
-              <p className="text-xs text-[#b7a9bc] mt-0.5">
-                Paste your device key from the Bark iOS app (or your custom server URL) to receive native iOS notifications.
-              </p>
-            </div>
-
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-              <input
-                type="text"
-                value={barkKeyInput}
-                onChange={(e) => setBarkKeyInput(e.target.value)}
-                placeholder="e.g. your_bark_key or https://api.day.app/..."
-                className="flex-1 px-3 py-2 rounded-xl bg-[#2c1b33] border border-plum-line text-cream text-xs font-mono placeholder:text-[#8a7c90] focus:outline-none focus:border-green"
-              />
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={handleSaveBarkKey}
-                  disabled={isSavingBarkKey || !barkKeyInput.trim() || barkKeyInput.trim() === user.barkKey}
-                  className="px-3 py-2 rounded-xl bg-plum-line hover:bg-plum-line text-cream text-xs font-semibold transition-all ios-press disabled:opacity-40"
-                >
-                  {isSavingBarkKey ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : "Save Bark Key"}
-                </button>
-                {user.barkKey && (
-                  <button
-                    type="button"
-                    onClick={handleDeleteBarkKey}
-                    disabled={isSavingBarkKey}
-                    className="btn-danger px-2.5 py-2 rounded-xl bg-[#ff8a80]/15 hover:bg-[#ff8a80]/25 text-[#ff8a80] text-xs font-semibold transition-all ios-press"
-                    title="Remove Bark key"
-                  >
-                    Remove
-                  </button>
-                )}
-              </div>
-            </div>
-            {barkFeedback && (
-              <p className="text-[11px] text-[#4fd27f] font-semibold">{barkFeedback}</p>
-            )}
-          </div>
-
-          {/* Combined Test Notification Dispatcher */}
-          <div className="pt-4 border-t border-plum-line flex flex-wrap items-center justify-between gap-3">
-            <span className="text-xs text-[#b7a9bc]">
-              Send a test push to all configured services:
-            </span>
-
-            <button
-              type="button"
-              onClick={handleSendTestPush}
-              disabled={isSendingTestPush}
-              className="btn-outline inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-transparent hover:bg-green hover:text-ink border border-green text-green text-xs font-bold transition-all ios-press disabled:opacity-50"
-            >
-              {isSendingTestPush ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              ) : (
-                <Send className="w-3.5 h-3.5" />
-              )}
-              <span>Send Test Notification</span>
-            </button>
-          </div>
-
-          {testPushFeedback && (
-            <p className="text-[11px] text-[#4fd27f] font-semibold pt-1">
-              {testPushFeedback}
-            </p>
-          )}
         </div>
       </section>
 

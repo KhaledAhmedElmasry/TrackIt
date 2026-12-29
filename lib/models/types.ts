@@ -33,6 +33,13 @@ export interface UserRecoveryCode {
   usedAt?: Date;
 }
 
+/**
+ * An account.
+ *
+ * Older ones can hold more: `keys.gemini`, `keys.barkKey`, `barkKey`, `ntfyTopic` and
+ * `recommendationsCache`, from Picks and the phone alerts, which are gone. Nothing reads
+ * or changes them, so never replace a whole account. Set only single fields.
+ */
 export interface UserDocument {
   _id?: ObjectId;
   email: string;
@@ -46,10 +53,7 @@ export interface UserDocument {
   recoveryCodes: UserRecoveryCode[];
   keys?: {
     tmdb?: EncryptedKeyData;
-    barkKey?: string;
   };
-  ntfyTopic: string; // Long random unguessable topic generated per user
-  barkKey?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -103,7 +107,7 @@ export interface TrackedItemDocument {
   status: WatchStatus; // Derived & indexed for high-performance list queries
   override?: StatusOverride; // Manual "dropped" or "on_hold"
   rating?: number | null; // 0-10 rating, up to 2 decimals
-  notify: boolean; // Opt-in push notification toggle
+  notify: boolean; // Whether new episodes are announced on the site
   minimalSnapshot: MinimalSnapshot;
   lastSeenAiredEpisode?: LastSeenAiredEpisode | null;
   watchedEpisodes: SeasonWatchRange[];

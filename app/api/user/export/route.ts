@@ -36,8 +36,6 @@ export async function GET() {
       account: {
         email: user.email,
         createdAt: user.createdAt,
-        ntfyTopic: user.ntfyTopic || null,
-        barkKey: user.barkKey || null,
       },
       library: trackedItems.map((item) => ({
         tmdbId: item.tmdbId,

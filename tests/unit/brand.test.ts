@@ -11,7 +11,6 @@ const STILL_OLD: string[] = [
   "app/(auth)/login/page.tsx",
   "app/(auth)/signup/page.tsx",
   "app/(auth)/verify-email/page.tsx",
-  "app/api/notifications/test-push/route.ts",
 ];
 // The name in a comment is about the code, not for visitors
 const withoutComments = (source: string) => source.replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, "");
