@@ -5,7 +5,7 @@ import HomePage from "@/app/page";
 import ListsPage from "@/app/lists/page";
 import { TitleDetailClient } from "@/components/title/title-detail-client";
 import { SaveProblem } from "@/components/tracking/save-problem";
-import { clearCache } from "@/lib/client/cache";
+import { cacheKey, clearCache, setCached } from "@/lib/client/cache";
 import type { HomeSummary } from "@/lib/services/tracking.service";
 
 vi.mock("next/navigation", () => ({
@@ -81,7 +81,7 @@ beforeEach(() => {
   const reads: Record<string, () => object> = {
     "/api/tmdb/title?id=202&type=tv": () => ({ details: DETAILS, tracked }),
     "/api/tmdb/season?tvId=202&season=1": () => SEASON,
-    "/api/tracking/home": () => HOME,
+    "/api/tracking/home?v=2": () => HOME,
     "/api/tracking": () => ({ items: tracked ? [tracked] : [] }),
   };
   vi.stubGlobal("alert", vi.fn());
@@ -180,6 +180,15 @@ describe("The page of a series", () => {
 });
 
 describe("Home", () => {
+  it("opens for someone whose browser still has the copy from before", async () => {
+    const series = { ...HOME.nowShowing[0], episodes: undefined, season: 1, episode: 13, episodeAired: true };
+    const old = { ...HOME, nowShowing: [series] };
+    setCached(cacheKey("viewer-1", "/api/tracking/home"), old);
+
+    render(<HomePage />);
+    expect(await screen.findByText("NEXT · S01 E11")).toBeInTheDocument();
+  });
+
   const card = (title: string) => within(screen.getAllByRole("link", { name: title })[0].closest("article")!);
 
   it("moves to the next episode at once, and a double press marks only one", async () => {

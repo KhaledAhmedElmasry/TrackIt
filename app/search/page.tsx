@@ -111,7 +111,7 @@ export default function SearchPage() {
 
         if (!res.ok) {
           const json = await res.json().catch(() => null);
-          throw new Error(json?.error || `Search failed (${res.status})`);
+          throw new Error(apiErrorMessage(json, `Search failed (${res.status})`));
         }
 
         const json = await res.json();
