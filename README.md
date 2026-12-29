@@ -100,7 +100,7 @@ docker run -d --rm --name trackit-test-db -p 127.0.0.1:27017:27017 mongo:8
 TEST_MONGODB_URI=mongodb://localhost:27017/ npm test
 ```
 
-The browser tests in `e2e/` open the built site as a computer, an Android phone and an iPhone, and press the buttons. They use made-up titles, a pretend TMDB and the same kind of database, and block every address outside your computer. On GitHub they run on every pull request, and keep the pictures they took:
+The browser tests in `e2e/` open the built site as a computer, an Android phone and an iPhone, and press the buttons. They use made-up titles, a pretend TMDB and the same kind of database, and block every address outside your computer. On GitHub they run on every pull request, and the newest pictures are on the branch [`browser-pictures`](https://github.com/KhaledAhmedElmasry/TrackIt/tree/browser-pictures):
 
 ```bash
 npx playwright install chromium webkit

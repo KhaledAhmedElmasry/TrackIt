@@ -1,7 +1,8 @@
 name: Browser tests
 
 # Opens the built site with made-up titles, presses the buttons and keeps pictures.
-# It uses no secrets, and everything it talks to runs on GitHub's own machine.
+# It uses no secrets, and everything it talks to runs on GitHub's own machine. The newest
+# pictures are on the branch browser-pictures, which holds nothing else.
 
 on:
   push:
@@ -61,9 +62,43 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
-          name: browser-tests
+          name: pictures
+          path: pictures
+          retention-days: 14
+
+      - name: Keep what explains a failure
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: failure
           path: |
-            pictures
             playwright-report
             test-results
           retention-days: 14
+
+  # The only job that may write, and it runs no code of the repository
+  pictures:
+    name: Show the pictures
+    needs: browsers
+    if: ${{ !cancelled() && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: pictures
+          path: pictures
+
+      - name: Replace the branch with the new pictures
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd pictures
+          git init --quiet --initial-branch browser-pictures
+          git config user.name "Khaled Elmasry"
+          git config user.email "69255060+KhaledAhmedElmasry@users.noreply.github.com"
+          git add --all
+          git commit --quiet --message "Pictures of the browser tests [skip ci] #VERCEL_SKIP"
+          git push --quiet --force "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" browser-pictures
