@@ -7,6 +7,7 @@ import { getAppUrl } from "@/lib/utils/app-url";
 import { KeyService } from "@/lib/services/key.service";
 import { TmdbService } from "@/lib/services/tmdb.service";
 import { NotificationService } from "@/lib/services/notification.service";
+import { checkNewEpisode, isLaterEpisode } from "@/lib/utils/new-episode";
 import { TrackedItemDocument, UserDocument } from "@/lib/models/types";
 
 export const maxDuration = 60; // Up to 60 seconds where supported
@@ -22,7 +23,8 @@ function secretMatches(provided: string | null, expected: string): boolean {
  * GET /api/cron/daily
  *
  * Daily automated cron job:
- * 1. Checks new episode releases for all series with opted-in users.
+ * 1. Checks new episode releases for all series with opted-in users. What counts as
+ *    new is in lib/utils/new-episode.ts.
  * 2. Deduplicates TMDB calls across users to preserve free API quotas.
  * 3. Updates status from "watched" to "currently_watching" when new episodes air.
  * 4. Creates in-app notifications and sends ONE combined daily ntfy/Bark push per user.
@@ -127,40 +129,29 @@ export async function GET(req: NextRequest) {
         }
 
         for (const item of items) {
-          const lastSeen = item.lastSeenAiredEpisode;
-          const lastSeenSeason = lastSeen?.seasonNumber ?? lastSeen?.season ?? 0;
-          const lastSeenEpisode = lastSeen?.episodeNumber ?? lastSeen?.episode ?? 0;
+          if (!isLaterEpisode(lastAired, item.lastSeenAiredEpisode)) continue;
 
-          const isNewerEpisode =
-            !lastSeen ||
-            lastAired.seasonNumber > lastSeenSeason ||
-            (lastAired.seasonNumber === lastSeenSeason &&
-              lastAired.episodeNumber > lastSeenEpisode);
-
-          if (isNewerEpisode) {
-            newEpisodesDetected++;
-
-            // Update tracked item: update lastSeenAiredEpisode and transition status
-            const updateFields: Record<string, unknown> = {
-              lastSeenAiredEpisode: {
-                seasonNumber: lastAired.seasonNumber,
-                episodeNumber: lastAired.episodeNumber,
-                season: lastAired.seasonNumber,
-                episode: lastAired.episodeNumber,
-                airDate: lastAired.airDate,
+          const { isNews, startsAgain } = checkNewEpisode(item, lastAired, todayStr);
+          const lastSeenAiredEpisode = {
+            seasonNumber: lastAired.seasonNumber,
+            episodeNumber: lastAired.episodeNumber,
+            airDate: lastAired.airDate,
+          };
+          const { matchedCount } = await db.collection<TrackedItemDocument>("tracked_items").updateOne(
+            // A title that the viewer changed in the meantime waits for the next check
+            { _id: item._id, updatedAt: item.updatedAt },
+            {
+              $set: {
+                lastSeenAiredEpisode,
+                ...(startsAgain && { status: "currently_watching" }),
+                // Only news moves a title on Home and in the sync
+                ...((isNews || startsAgain) && { updatedAt: new Date() }),
               },
-              updatedAt: new Date(),
-            };
-
-            // If series was previously marked "watched", move it back to "currently_watching"
-            if (item.status === "watched") {
-              updateFields.status = "currently_watching";
             }
+          );
 
-            await db.collection("tracked_items").updateOne(
-              { _id: item._id },
-              { $set: updateFields }
-            );
+          if (isNews && matchedCount > 0) {
+            newEpisodesDetected++;
 
             // Create in-app notification
             const seriesTitle = item.minimalSnapshot?.title || details.title;
