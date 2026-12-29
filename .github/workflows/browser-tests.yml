@@ -1,0 +1,69 @@
+name: Browser tests
+
+# Opens the built site with made-up titles, presses the buttons and keeps pictures.
+# It uses no secrets, and everything it talks to runs on GitHub's own machine.
+
+on:
+  push:
+    branches: [develop]
+  pull_request:
+    branches: [master, develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browsers:
+    name: Computer, Android and iPhone
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      mongodb:
+        image: mongo:8
+        ports: ["127.0.0.1:27017:27017"]
+
+    env:
+      TEST_MONGODB_URI: "mongodb://127.0.0.1:27017/"
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Install the browsers
+        run: npx playwright install --with-deps chromium webkit
+
+      - name: Build the site
+        env:
+          # Made up. The tests give the running site its own
+          MONGODB_URI: "mongodb://127.0.0.1:27017/"
+          MONGODB_DB_NAME: "trackit_browser_tests"
+          MASTER_ENCRYPTION_KEY: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+          SESSION_SECRET: "a-made-up-secret-for-the-browser-tests"
+          CRON_SECRET: "a-made-up-secret-for-the-browser-tests"
+          APP_URL: "http://localhost:3300"
+        run: npm run build
+
+      - name: Press the buttons
+        run: npm run test:browser
+
+      - name: Keep the pictures
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-tests
+          path: |
+            pictures
+            playwright-report
+            test-results
+          retention-days: 14

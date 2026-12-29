@@ -1,0 +1,145 @@
+import { expect, test as base, type Page, type TestInfo } from "@playwright/test";
+import { MongoClient, type Db } from "mongodb";
+import type { TrackedItemDocument } from "../lib/models/types";
+import { DATABASE, SITE } from "./addresses";
+import { drawPicture } from "./pictures";
+import type { Rule } from "./server/between";
+
+const PASSWORD = "made-up-pass-1";
+/** Presses that the browser keeps until the site has saved them. See lib/client/outbox.ts. */
+const WAITING = "|waiting|";
+
+type Marks = Pick<TrackedItemDocument, "status" | "watchedEpisodes"> & Partial<TrackedItemDocument>;
+
+export const watching = (...ranges: Array<[number, number]>): Marks => ({
+  status: "currently_watching",
+  watchedEpisodes: [{ season: 1, ranges }],
+});
+
+/** A made-up viewer in front of the site, and the few things a test does around them. */
+export class Viewer {
+  private email = "";
+
+  constructor(
+    readonly page: Page,
+    private readonly db: Db,
+    private readonly info: TestInfo
+  ) {}
+
+  get isPhone() {
+    return this.info.project.name !== "computer";
+  }
+
+  async signUp() {
+    await this.db.collection("rate_limits").deleteMany({});
+    this.email = `viewer-${Date.now()}@example.com`;
+    await this.send("/api/auth/signup", { email: this.email, password: PASSWORD });
+    await this.send("/api/keys", { keyType: "tmdb", key: "made-up-tmdb-key-0001" });
+    await this.db.collection("users").updateOne({ email: this.email }, { $set: { isVerified: true } });
+  }
+
+  /** Puts a title on the lists, and writes the marks straight into the database. */
+  async has(mediaType: "tv" | "movie", tmdbId: number, marks?: Marks) {
+    const answer = await this.page.request.get(`/api/tmdb/title?id=${tmdbId}&type=${mediaType}`);
+    const { title, posterPath, yearRange } = (await answer.json()).data.details;
+    await this.send("/api/tracking", { tmdbId, mediaType, title, posterPath, yearRange });
+    if (marks) await this.items().updateOne(await this.key(tmdbId), { $set: marks });
+  }
+
+  /** What the database holds, which is what every other device would show. */
+  async saved(tmdbId: number) {
+    const item = await this.items().findOne(await this.key(tmdbId));
+    if (!item) return null;
+    const { status, watchedEpisodes, rating, notify, override } = item;
+    return { status, watchedEpisodes: watchedEpisodes ?? [], rating, notify, override };
+  }
+
+  async expectWatched(tmdbId: number, ...ranges: Array<[number, number]>) {
+    await expect.poll(async () => (await this.saved(tmdbId))?.watchedEpisodes).toEqual([{ season: 1, ranges }]);
+  }
+
+  /** Waits until no press waits for the site any more. */
+  async settles(timeout = 15_000) {
+    const waiting = () =>
+      this.page.evaluate((mark) => Object.keys(localStorage).filter((key) => key.includes(mark)), WAITING);
+    await expect.poll(waiting, { timeout }).toEqual([]);
+  }
+
+  /** Makes the site slow, broken or silent from now on. */
+  async site(...rules: Rule[]) {
+    await fetch(`${SITE}/__rules`, { method: "POST", body: JSON.stringify(rules) });
+  }
+
+  /** Keeps a picture of the screen, to look at after the run. */
+  async picture(name: string, fullPage = false) {
+    await this.page.screenshot({ path: `pictures/${this.info.project.name}/${name}.png`, fullPage });
+  }
+
+  private items() {
+    return this.db.collection<TrackedItemDocument>("tracked_items");
+  }
+
+  private async key(tmdbId: number) {
+    const user = await this.db.collection("users").findOne({ email: this.email });
+    return { userId: user!._id, tmdbId };
+  }
+
+  private async send(path: string, data: object) {
+    const answer = await this.page.request.post(path, { data });
+    expect(answer.ok(), `${path} answered ${answer.status()}`).toBe(true);
+  }
+}
+
+/** What an episode button showed since the page opened, so a mark that blinks is caught. */
+export async function watchEpisode(page: Page, episode: number) {
+  await page.addInitScript((label) => {
+    const seen: string[] = [];
+    Object.assign(window, { seen });
+    const look = () => {
+      const state = document.querySelector(`[aria-label^="${label},"]`)?.getAttribute("aria-pressed");
+      if (state && seen.at(-1) !== state) seen.push(state);
+      requestAnimationFrame(look);
+    };
+    look();
+  }, `Episode ${episode}`);
+  return () => page.evaluate(() => (window as unknown as { seen: string[] }).seen);
+}
+
+export const test = base.extend<{ viewer: Viewer }, { db: Db }>({
+  db: [
+    async ({}, provide) => {
+      const client = await MongoClient.connect(DATABASE.uri);
+      await provide(client.db(DATABASE.name));
+      await client.close();
+    },
+    { scope: "worker" },
+  ],
+
+  viewer: async ({ page, db }, provide, info) => {
+    const outside: string[] = [];
+    const problems: string[] = [];
+    page.on("pageerror", (error) => problems.push(error.message));
+    // Nothing may leave this computer. Posters are drawn here
+    await page.context().route(
+      (url) => url.hostname !== "localhost",
+      (route) => {
+        const address = route.request().url();
+        if (address.startsWith("https://image.tmdb.org/")) {
+          return route.fulfill({ contentType: "image/svg+xml", body: drawPicture(address) });
+        }
+        outside.push(address);
+        return route.abort();
+      }
+    );
+
+    const viewer = new Viewer(page, db, info);
+    await viewer.site();
+    await viewer.signUp();
+    await provide(viewer);
+    await viewer.site();
+    expect(outside, "addresses outside this computer").toEqual([]);
+    expect(problems, "errors on the page").toEqual([]);
+  },
+});
+
+export { expect };
