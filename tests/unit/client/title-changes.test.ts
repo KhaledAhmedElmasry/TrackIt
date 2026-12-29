@@ -100,6 +100,23 @@ describe("What a press does to a title", () => {
     ]);
   });
 
+  it("uses the real numbers of a season that goes on from the one before", () => {
+    const seasons = [
+      { seasonNumber: 1, episodeCount: 61 },
+      { seasonNumber: 2, episodeCount: 16, firstEpisode: 62 },
+      { seasonNumber: 3, episodeCount: 10, firstEpisode: 78 },
+    ];
+    const press = (change: TitleChange) =>
+      applyChange(tracked(), { tmdbId: 202, mediaType: "tv" }, change, { totalEpisodes: 87, seasons })!.watchedEpisodes;
+
+    expect(press({ type: "season", season: 2, lastEpisode: 3 })).toEqual([{ season: 2, ranges: [[62, 64]] }]);
+    expect(press({ type: "upTo", season: 3, episode: 79 })).toEqual([
+      { season: 1, ranges: [[1, 61]] },
+      { season: 2, ranges: [[62, 77]] },
+      { season: 3, ranges: [[78, 79]] },
+    ]);
+  });
+
   it("sets a movie, a rating, notifications and an own status", () => {
     const seen = applyChange(movie(), { tmdbId: 202, mediaType: "movie" }, { type: "movie", watched: true });
     expect(seen!.status).toBe("watched");

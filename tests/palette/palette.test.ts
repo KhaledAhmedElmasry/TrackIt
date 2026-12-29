@@ -17,8 +17,6 @@ const STILL_OLD: string[] = [
   "app/(auth)/signup/page.tsx",
   "app/(auth)/verify-email/page.tsx",
   "app/(main)/profile/page.tsx",
-  "app/(main)/title/[type]/[id]/page.tsx",
-  "components/title/title-detail-client.tsx",
 ];
 
 describe("Finding colors that bypass the palette", () => {
