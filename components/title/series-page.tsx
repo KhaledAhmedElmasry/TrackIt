@@ -6,7 +6,7 @@ import { ProgressBar } from "@/components/ui/marks";
 import { useSinglePress } from "@/lib/client/double-press";
 import { useKnownSeasons, useSeason } from "@/lib/client/use-titles";
 import type { SeasonSize } from "@/lib/utils/real-episodes";
-import { dayText } from "@/lib/utils/title-text";
+import { shortDate } from "@/lib/utils/dates";
 import { SeasonEpisodes } from "./season-episodes";
 import { countWatched, firstUnwatched } from "./series-progress";
 import { AddButton, RemoveButton } from "./title-actions";
@@ -70,7 +70,7 @@ export function SeriesPage({ details, tracked, change }: TitleParts) {
           !isNextLoading && (
             <p className="font-bold">
               {details.nextEpisodeToAir
-                ? `You are up to date. The next episode airs ${dayText(details.nextEpisodeToAir.airDate)}.`
+                ? `You are up to date. The next episode airs ${shortDate(details.nextEpisodeToAir.airDate)}.`
                 : watched < all
                   ? "You are up to date."
                   : "You have watched every episode."}

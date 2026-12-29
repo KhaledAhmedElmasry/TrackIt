@@ -9,16 +9,6 @@ const tokens = new Map(
   [...readFileSync(TOKENS, "utf8").matchAll(/--color-([a-z]+):\s*(#[0-9a-f]{6})/g)].map(([, name, hex]) => [name, hex])
 );
 
-/** Screens that still wear the old design. Only take names away from here. */
-const STILL_OLD: string[] = [
-  "app/(auth)/forgot-password/page.tsx",
-  "app/(auth)/login/page.tsx",
-  "app/(auth)/reset-password/page.tsx",
-  "app/(auth)/signup/page.tsx",
-  "app/(auth)/verify-email/page.tsx",
-  "app/(main)/profile/page.tsx",
-];
-
 describe("Finding colors that bypass the palette", () => {
   it.each([
     ["color: #ff0000;", "#ff0000"],
@@ -51,8 +41,8 @@ test("no screen uses a color outside the palette", () => {
     .filter((file) => file !== TOKENS && file !== "lib/brand.ts");
   expect(files.length).toBeGreaterThan(50);
 
-  const old = files.filter((file) => strayColors(readFileSync(file, "utf8")).length > 0);
-  expect(old.sort()).toEqual([...STILL_OLD].sort());
+  const stray = files.filter((file) => strayColors(readFileSync(file, "utf8")).length > 0);
+  expect(stray).toEqual([]);
 });
 
 test("the colors for the manifest and the emails are the ones of the palette", () => {

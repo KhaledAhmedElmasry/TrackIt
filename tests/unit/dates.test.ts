@@ -17,7 +17,9 @@ describe("Dates in words", () => {
 
   it("a date as a tile and in a line", () => {
     expect(dateTile("2027-01-02")).toEqual({ month: "JAN", day: "02" });
-    expect(shortDate("2027-01-02")).toBe("Jan 2");
+    expect(shortDate("2027-01-02", NOW)).toBe("Jan 2");
+    expect(shortDate("2015-01-02", NOW)).toBe("Jan 2, 2015");
+    expect(shortDate("2028-03-01", NOW)).toBe("Mar 1, 2028");
   });
 
   const before = (minutes: number) => new Date(NOW.getTime() - minutes * 60_000).toISOString();

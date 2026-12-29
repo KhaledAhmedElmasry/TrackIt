@@ -1,7 +1,8 @@
 import { WatchedMark } from "@/components/ui/marks";
 import { Poster } from "@/components/ui/poster";
 import type { TmdbEpisodeSummary } from "@/lib/services/tmdb.service";
-import { dayText, minutesText } from "@/lib/utils/title-text";
+import { shortDate } from "@/lib/utils/dates";
+import { minutesText } from "@/lib/utils/title-text";
 
 interface EpisodeRowProps {
   episode: TmdbEpisodeSummary;
@@ -47,7 +48,7 @@ export function EpisodeRow({ episode, isWatched, isNext, onMark, onUpToHere }: E
         </div>
         <div className="flex shrink-0 flex-col whitespace-nowrap text-sm leading-[22px] md:items-end">
           {!isAired ? (
-            <p className="font-bold">{airDate ? `Airs ${dayText(airDate)}` : "No date yet"}</p>
+            <p className="font-bold">{airDate ? `Airs ${shortDate(airDate)}` : "No date yet"}</p>
           ) : (
             runtime && <p className={QUIET}>{minutesText(runtime)}</p>
           )}

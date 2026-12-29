@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useAuth } from "@/components/auth/auth-context";
-import { SignInFirst } from "@/components/auth/sign-in-first";
+import { SignInFirst } from "@/components/auth/first-steps";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { LoadProblem } from "@/components/ui/load-problem";

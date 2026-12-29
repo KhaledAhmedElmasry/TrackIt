@@ -3,6 +3,7 @@
 import { use } from "react";
 import { useAuth } from "@/components/auth/auth-context";
 import { TitleBar } from "@/components/layout/title-bar";
+import { KeyFirst, SignInFirst } from "@/components/auth/first-steps";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { EmptyState, PageLoading } from "@/components/ui/page";
 import { useTitle } from "@/lib/client/use-titles";
@@ -43,19 +44,9 @@ function ForAccount(title: TitleProps) {
 
   if (isLoading) return <PageLoading />;
   if (!user) {
-    return (
-      <EmptyState icon="lists" title="Sign in to open titles" text="Your lists and your marks need an account.">
-        <ButtonLink href="/login">Sign in</ButtonLink>
-      </EmptyState>
-    );
+    return <SignInFirst icon="lists" title="Sign in to open titles" text="Your lists and your marks need an account." />;
   }
-  if (!user.hasTmdbKey) {
-    return (
-      <EmptyState icon="key" title="A free TMDB key is missing" text="Titles and posters come from TMDB, with your own key.">
-        <ButtonLink href="/profile">Open Settings</ButtonLink>
-      </EmptyState>
-    );
-  }
+  if (!user.hasTmdbKey) return <KeyFirst />;
   return <Title {...title} />;
 }
 

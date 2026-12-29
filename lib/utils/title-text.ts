@@ -16,13 +16,6 @@ export function yearsText(yearRange: string | undefined): string {
   return to ? `${from} to ${to}` : `since ${from}`;
 }
 
-/** "Jan 2", with the year when it is another one. */
-export function dayText(isoDay: string): string {
-  const day = new Date(`${isoDay}T00:00:00`);
-  const year = day.getFullYear() === new Date().getFullYear() ? undefined : "numeric";
-  return day.toLocaleDateString("en-US", { month: "short", day: "numeric", year });
-}
-
 /** "45 min", and longer ones as "1 h 52 min". */
 export function minutesText(minutes: number): string {
   if (minutes < 60) return `${minutes} min`;

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/components/auth/auth-context";
-import { SignInFirst } from "@/components/auth/sign-in-first";
+import { SignInFirst } from "@/components/auth/first-steps";
 import { ButtonLink } from "@/components/ui/button";
 import { Choice, QuietChoice } from "@/components/ui/choice";
 import { LoadProblem } from "@/components/ui/load-problem";

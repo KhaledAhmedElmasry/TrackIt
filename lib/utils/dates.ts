@@ -10,14 +10,16 @@ const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Frida
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
+const HALF_A_YEAR = 182 * DAY;
 
 const partsOf = (day: string) => day.split("-").map(Number);
 const monthDay = (month: number, day: number) => `${MONTHS[month]} ${day}`;
 
-/** "2027-01-02" as "Jan 2". */
-export function shortDate(day: string): string {
-  const [, month, date] = partsOf(day);
-  return monthDay(month - 1, date);
+/** "2027-01-02" as "Jan 2", with the year when nobody would guess it. */
+export function shortDate(day: string, now = new Date()): string {
+  const [year, month, date] = partsOf(day);
+  const isNear = Math.abs(Date.UTC(year, month - 1, date) - now.getTime()) < HALF_A_YEAR;
+  return isNear ? monthDay(month - 1, date) : `${monthDay(month - 1, date)}, ${year}`;
 }
 
 /** For a small calendar page: "JAN" over "02". */
