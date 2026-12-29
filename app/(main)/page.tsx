@@ -5,7 +5,6 @@ import Link from "next/link";
 import Image from "next/image";
 import { Check, Loader2, Plus } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-context";
-import { Logo } from "@/components/brand/logo";
 import type { HomeSummary } from "@/lib/services/tracking.service";
 import { useCachedFetch } from "@/lib/client/cache";
 
@@ -61,7 +60,6 @@ export default function HomePage() {
   if (!user) {
     return (
       <div className="min-h-[70vh] flex flex-col justify-center gap-8 max-w-2xl">
-        <Logo size="lg" className="md:hidden" />
         <h1 className="font-display font-black text-6xl md:text-8xl leading-[0.88]">
           Every film.
           <br />
