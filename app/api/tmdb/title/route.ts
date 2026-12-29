@@ -1,17 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSessionContext } from "@/lib/auth/session";
-import { KeyService } from "@/lib/services/key.service";
+import { requireSession } from "@/lib/auth/session";
+import { KeyService, NO_TMDB_KEY } from "@/lib/services/key.service";
 import { TmdbService } from "@/lib/services/tmdb.service";
 import { TrackingService } from "@/lib/services/tracking.service";
-import { handleApiError, AuthenticationError, ValidationError } from "@/lib/errors/app-error";
+import { handleApiError, ValidationError } from "@/lib/errors/app-error";
 import { MediaType } from "@/lib/models/types";
 
 export async function GET(req: NextRequest) {
   try {
-    const session = await getSessionContext();
-    if (!session) {
-      throw new AuthenticationError("Sign in required");
-    }
+    const session = await requireSession();
 
     const { searchParams } = new URL(req.url);
     const tmdbIdStr = searchParams.get("id");
@@ -22,16 +19,15 @@ export async function GET(req: NextRequest) {
     }
 
     const tmdbId = parseInt(tmdbIdStr, 10);
-    const apiKey = await KeyService.getDecryptedKey(session.user.id, "tmdb");
-    if (!apiKey) {
-      throw new ValidationError("Connect your free TMDB key in Settings first");
+    if (!session.user.hasTmdbKey) {
+      throw new ValidationError(NO_TMDB_KEY);
     }
 
-    // Fetch TMDB metadata (cached)
-    const details = await TmdbService.getTitleDetails(tmdbId, mediaType, apiKey);
-
-    // Fetch user's current tracked state if tracked
-    const trackedItem = await TrackingService.getTrackedItem(session.user.id, tmdbId, mediaType);
+    // The key itself is only read when the shared cache does not have the title
+    const [details, trackedItem] = await Promise.all([
+      TmdbService.getTitleDetails(tmdbId, mediaType, () => KeyService.requireTmdbKey(session.user.id)),
+      TrackingService.getTrackedItem(session.user.id, tmdbId, mediaType),
+    ]);
 
     return NextResponse.json({
       success: true,
@@ -44,4 +40,3 @@ export async function GET(req: NextRequest) {
     return handleApiError(error);
   }
 }
-

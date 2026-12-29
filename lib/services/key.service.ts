@@ -13,6 +13,8 @@ import { getDb } from "../db/mongodb";
 import { encryptApiKey, decryptApiKey } from "../security/encryption";
 import { AppError, NotFoundError, ValidationError } from "../errors/app-error";
 
+export const NO_TMDB_KEY = "Connect your free TMDB key in Settings first";
+
 export type KeyType = "tmdb" | "gemini";
 
 export interface KeyStatusSummary {
@@ -139,6 +141,15 @@ export class KeyService {
         "INTERNAL_SERVER_ERROR"
       );
     }
+  }
+
+  /** The user's TMDB key, or an error that says where to add one. */
+  static async requireTmdbKey(userId: string | ObjectId): Promise<string> {
+    const key = await this.getDecryptedKey(userId, "tmdb");
+    if (!key) {
+      throw new ValidationError(NO_TMDB_KEY);
+    }
+    return key;
   }
 }
 

@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { getSessionContext } from "@/lib/auth/session";
+import { requireSession } from "@/lib/auth/session";
 import { TrackingService } from "@/lib/services/tracking.service";
-import { UnauthorizedError } from "@/lib/errors/app-error";
+import { handleApiError } from "@/lib/errors/app-error";
+import { readJson } from "@/lib/utils/read-json";
 
 const RatingSchema = z.object({
   tmdbId: z.number().int().positive(),
@@ -21,13 +22,9 @@ const RatingSchema = z.object({
  */
 export async function POST(req: NextRequest) {
   try {
-    const session = await getSessionContext();
-    if (!session) {
-      throw new UnauthorizedError("Authentication required");
-    }
+    const session = await requireSession();
 
-    const body = await req.json();
-    const parsed = RatingSchema.parse(body);
+    const parsed = RatingSchema.parse(await readJson(req));
 
     await TrackingService.setRating(
       session.user.id,
@@ -41,15 +38,6 @@ export async function POST(req: NextRequest) {
       message: parsed.rating !== null ? `Rating set to ${parsed.rating}/10` : "Rating cleared",
     });
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return NextResponse.json(
-        { success: false, error: error.issues[0]?.message || "Invalid input data" },
-        { status: 400 }
-      );
-    }
-    const message = error instanceof Error ? error.message : "Failed to set rating";
-    const status = error instanceof UnauthorizedError ? 401 : 500;
-    return NextResponse.json({ success: false, error: message }, { status });
+    return handleApiError(error);
   }
 }
-

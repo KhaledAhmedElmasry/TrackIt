@@ -8,6 +8,7 @@
 
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
+import { isDatabaseUnreachable } from "../db/mongodb";
 
 export type ErrorCode =
   | "VALIDATION_ERROR"
@@ -107,7 +108,10 @@ export class ServiceUnavailableError extends AppError {
  * Standardized API Error Handler
  * Converts thrown errors into clean, typed JSON responses with appropriate HTTP status codes.
  */
-export function handleApiError(error: unknown): NextResponse {
+export function handleApiError(cause: unknown): NextResponse {
+  // A short outage is not the fault of what was asked, and it can be asked again
+  const error = isDatabaseUnreachable(cause) ? new ServiceUnavailableError() : cause;
+
   // Handle Zod validation errors
   if (error instanceof ZodError) {
     const formattedErrors = error.issues.map((issue) => ({

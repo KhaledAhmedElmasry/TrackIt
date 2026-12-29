@@ -1,13 +1,12 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Check, Loader2, Plus } from "lucide-react";
+import { Check, Plus } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-context";
 import { Logo } from "@/components/brand/logo";
-import type { HomeSummary } from "@/lib/services/tracking.service";
-import { useCachedFetch } from "@/lib/client/cache";
+import { useSinglePress } from "@/lib/client/double-press";
+import { useHome } from "@/lib/client/use-titles";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const episodeCode = (s: number, e: number) => `S${pad(s)} E${pad(e)}`;
@@ -33,28 +32,8 @@ function airDateParts(airDate: string) {
 
 export default function HomePage() {
   const { user, isLoading: authLoading } = useAuth();
-  const { data: summary, refresh } = useCachedFetch<HomeSummary>(user ? "/api/tracking/home" : null, user?.id);
-  const [markingId, setMarkingId] = useState<string | null>(null);
-
-
-  const markWatched = async (item: HomeSummary["nowShowing"][number]) => {
-    setMarkingId(item.id);
-    try {
-      await fetch("/api/tracking/episode", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          tmdbId: item.tmdbId,
-          seasonNumber: item.season,
-          episodeNumber: item.episode,
-          totalAiredEpisodes: 0,
-        }),
-      });
-      await refresh();
-    } finally {
-      setMarkingId(null);
-    }
-  };
+  const { home: summary, markNext } = useHome();
+  const once = useSinglePress();
 
   if (authLoading) return null;
 
@@ -135,6 +114,7 @@ export default function HomePage() {
         ) : (
           <div className="grid gap-5 grid-cols-[repeat(auto-fill,minmax(300px,1fr))]">
             {nowShowing.map((item) => {
+              const next = item.episodes[0];
               const pct = item.totalEpisodes ? Math.min(100, Math.round((item.watchedCount / item.totalEpisodes) * 100)) : null;
               return (
                 <article key={item.id} className="card-hover flex rounded-[14px] bg-plum overflow-hidden min-h-[196px]">
@@ -155,13 +135,15 @@ export default function HomePage() {
                   </Link>
                   <div className="ticket-perf w-3 shrink-0" aria-hidden="true" />
                   <div className="flex-1 min-w-0 py-4 pr-4 pl-1.5 flex flex-col gap-2">
-                    <span className="font-mono text-xs tracking-[0.08em] text-lilac">
-                      NEXT · {episodeCode(item.season, item.episode)}
-                    </span>
+                    {next && (
+                      <span className="font-mono text-xs tracking-[0.08em] text-lilac">
+                        NEXT · {episodeCode(next.season, next.episode)}
+                      </span>
+                    )}
                     <Link href={`/title/tv/${item.tmdbId}`} className="text-lg font-bold leading-tight hover:text-green">
                       {item.title}
                     </Link>
-                    {item.episodeName && <span className="text-[13px] text-smoke truncate">&ldquo;{item.episodeName}&rdquo;</span>}
+                    {next?.name && <span className="text-[13px] text-smoke truncate">&ldquo;{next.name}&rdquo;</span>}
                     {pct !== null && (
                       <div className="mt-auto flex flex-col gap-1.5">
                         <div className="h-1 rounded-full bg-plum-line overflow-hidden">
@@ -172,14 +154,20 @@ export default function HomePage() {
                         </span>
                       </div>
                     )}
-                    {item.episodeAired ? (
+                    {!next ? (
+                      <Link
+                        href={`/title/tv/${item.tmdbId}`}
+                        className={`${pct === null ? "mt-auto" : ""} h-10 rounded-[9px] border border-plum-line text-sm font-semibold flex items-center justify-center hover:border-green`}
+                      >
+                        See the episodes
+                      </Link>
+                    ) : next.isAired ? (
                       <button
                         type="button"
-                        onClick={() => markWatched(item)}
-                        disabled={markingId === item.id}
-                        className={`btn-primary ${pct === null ? "mt-auto" : ""} h-10 rounded-[9px] bg-green text-ink text-sm font-bold flex items-center justify-center gap-2 ios-press disabled:opacity-70`}
+                        onClick={() => once(item.tmdbId, () => markNext(item))}
+                        className={`btn-primary ${pct === null ? "mt-auto" : ""} h-10 rounded-[9px] bg-green text-ink text-sm font-bold flex items-center justify-center gap-2 ios-press`}
                       >
-                        {markingId === item.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" strokeWidth={2.6} />}
+                        <Check className="w-4 h-4" strokeWidth={2.6} />
                         Mark watched
                       </button>
                     ) : (

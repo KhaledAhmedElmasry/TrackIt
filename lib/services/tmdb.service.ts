@@ -20,6 +20,12 @@ const TMDB_BASE_URL = "https://api.themoviedb.org/3";
 const ONGOING_TTL_SECONDS = 24 * 60 * 60; // 1 day
 const FINISHED_TTL_SECONDS = 7 * 24 * 60 * 60; // 7 days
 
+/** A key, or how to get it. It is only asked for when the cache does not have the answer. */
+export type TmdbKey = string | (() => Promise<string>);
+
+export const detailKey = (mediaType: MediaType, tmdbId: number) => `tmdb:detail:${mediaType}:${tmdbId}`;
+export const seasonKey = (tvId: number, season: number) => `tmdb:season:${tvId}:${season}`;
+
 export interface TmdbSearchResultItem {
   id: number;
   mediaType: MediaType;
@@ -106,9 +112,10 @@ export class TmdbService {
    */
   private static async fetchTmdb<T>(
     endpoint: string,
-    apiKey: string,
+    key: TmdbKey,
     params: Record<string, string | number | undefined> = {}
   ): Promise<T> {
+    const apiKey = typeof key === "string" ? key : await key();
     if (!apiKey || apiKey.trim().length < 8) {
       throw new ValidationError("A valid TMDB API key is required to fetch movie data.");
     }
@@ -170,7 +177,7 @@ export class TmdbService {
    */
   static async searchMulti(
     query: string,
-    apiKey: string,
+    apiKey: TmdbKey,
     filter: "all" | "movie" | "tv" = "all",
     page = 1
   ): Promise<{ results: TmdbSearchResultItem[]; totalResults: number; totalPages: number }> {
@@ -261,9 +268,9 @@ export class TmdbService {
   static async getTitleDetails(
     tmdbId: number,
     mediaType: MediaType,
-    apiKey: string
+    apiKey: TmdbKey
   ): Promise<TmdbTitleDetail> {
-    const cacheKey = `tmdb:detail:${mediaType}:${tmdbId}`;
+    const cacheKey = detailKey(mediaType, tmdbId);
     const cached = await this.getCachedData<TmdbTitleDetail>(cacheKey);
     if (cached) {
       return cached;
@@ -428,9 +435,9 @@ export class TmdbService {
   static async getSeasonEpisodes(
     tvId: number,
     seasonNumber: number,
-    apiKey: string
+    apiKey: TmdbKey
   ): Promise<TmdbSeasonDetail> {
-    const cacheKey = `tmdb:season:${tvId}:${seasonNumber}`;
+    const cacheKey = seasonKey(tvId, seasonNumber);
     const cached = await this.getCachedData<TmdbSeasonDetail>(cacheKey);
     if (cached) {
       return cached;
@@ -493,7 +500,7 @@ export class TmdbService {
    */
   static async getCollection(
     collectionId: number,
-    apiKey: string
+    apiKey: TmdbKey
   ): Promise<{
     id: number;
     name: string;
@@ -561,6 +568,23 @@ export class TmdbService {
       return record ? (record.data as T) : null;
     } catch {
       return null;
+    }
+  }
+
+  /** Everything that the shared cache has of these, in one question. */
+  static async getCachedMany(cacheKeys: string[]): Promise<Map<string, unknown>> {
+    try {
+      const db = await getDb();
+      const records = await db
+        .collection<MetadataCacheDocument>("metadata_cache")
+        .find(
+          { cacheKey: { $in: cacheKeys }, expiresAt: { $gt: new Date() } },
+          { projection: { cacheKey: 1, data: 1 } }
+        )
+        .toArray();
+      return new Map(records.map(({ cacheKey, data }) => [cacheKey, data]));
+    } catch {
+      return new Map();
     }
   }
 
