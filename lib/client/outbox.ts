@@ -41,7 +41,7 @@ import {
 import type { HomeSummary } from "@/lib/services/tracking.service";
 
 /** The number changes with the shape of the answer, so a copy from before is never shown. */
-export const HOME_URL = "/api/tracking/home?v=2";
+export const HOME_URL = "/api/tracking/home?v=3";
 export const LIBRARY_URL = "/api/tracking";
 export const titleUrl = ({ tmdbId, mediaType }: TitleKey) => `/api/tmdb/title?id=${tmdbId}&type=${mediaType}`;
 

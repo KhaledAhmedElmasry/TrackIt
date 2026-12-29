@@ -1,0 +1,98 @@
+import { expect, PASSWORD, test, watching } from "./viewer";
+
+/** Every page once, with a picture of it. */
+test("a new account, from signing up to the first title", async ({ page, viewer }) => {
+  await page.context().clearCookies();
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: "Create an account" })).toBeVisible();
+  await viewer.picture("welcome");
+  await page.goto("/forgot-password");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await viewer.picture("forgot-password");
+  await page.goto("/login");
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await viewer.picture("sign-in");
+
+  await page.goto("/signup");
+  await page.getByLabel("Name (optional)").fill("Alex");
+  await page.getByLabel("Email").fill(`new-${Date.now()}@example.com`);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await viewer.picture("sign-up");
+  await page.getByRole("button", { name: "Create account" }).click();
+
+  const codes = page.getByRole("dialog", { name: "Your recovery codes" });
+  await expect(codes.getByRole("listitem")).toHaveCount(10);
+  await viewer.picture("recovery-codes");
+  // Leaving without saving them asks first
+  await codes.getByRole("button", { name: "Done" }).click();
+  const question = page.getByRole("dialog", { name: "Did you save your codes?" });
+  await expect(question).toBeVisible();
+  await viewer.picture("recovery-codes-not-saved");
+  await question.getByRole("button", { name: "Go back" }).click();
+  await expect(codes.getByRole("listitem")).toHaveCount(10);
+  await codes.getByRole("button", { name: "Done" }).click();
+  await question.getByRole("button", { name: "I saved them" }).click();
+
+  const key = page.getByRole("dialog", { name: "Add your free TMDB key" });
+  await expect(key).toBeVisible();
+  await viewer.picture("first-key");
+  await key.getByRole("button", { name: "Not now" }).click();
+  await expect(page.getByText("Your lists are empty")).toBeVisible();
+  await viewer.picture("home-empty");
+});
+
+test("the pages of a full account", async ({ page, viewer }) => {
+  await viewer.has("tv", 101, { ...watching([1, 8]), rating: 8.5 });
+  await viewer.has("tv", 102, watching([1, 6]));
+  await viewer.has("tv", 103, watching([1, 10]));
+  await viewer.has("tv", 104, { status: "watched", watchedEpisodes: [{ season: 1, ranges: [[1, 12]] }] });
+  await viewer.has("movie", 201, { status: "watched", rating: 9, watchedEpisodes: [] });
+  await viewer.has("movie", 206);
+  const now = Date.now();
+  await viewer.hears(
+    { tmdbId: 102, title: "Foggy Harbor", message: "Season 1, episode 7 is out: The Map Room", createdAt: new Date(now - 7_200_000) },
+    { tmdbId: 101, title: "Northern Lights", message: "Season 2, episode 1 is out: Quiet Water", createdAt: new Date(now - 90_000_000) }
+  );
+
+  await page.goto("/");
+  await expect(page.getByRole("region", { name: "Next to watch" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Northern Lights" }).first()).toBeVisible();
+  await viewer.picture("home", true);
+
+  await page.goto("/lists");
+  await expect(page.getByRole("link", { name: /Foggy Harbor/ }).first()).toBeVisible();
+  await viewer.picture("lists");
+
+  await page.goto("/notifications");
+  await expect(page.getByText("Foggy Harbor").first()).toBeVisible();
+  await viewer.picture("notifications");
+
+  await page.goto("/title/tv/101");
+  await expect(page.getByText("8 of 24 watched")).toBeVisible();
+  await viewer.picture("series", true);
+
+  await page.goto("/title/movie/201");
+  await expect(page.getByText("A Thousand Kites: Headwind")).toBeVisible();
+  await viewer.picture("movie", true);
+});
+
+test("the search at the top finds a title and adds it", async ({ page, viewer }) => {
+  await page.goto("/");
+  await page.getByRole("searchbox").fill("kite");
+  await expect(page.getByText("Kite Season").first()).toBeVisible();
+  await viewer.picture("search");
+  await page.getByRole("button", { name: /^Add Kite Season/ }).click();
+  await expect.poll(async () => (await viewer.saved(211))?.status).toBe("want_to_watch");
+});
+
+test("new recovery codes from the settings", async ({ page, viewer }) => {
+  await page.goto("/profile");
+  await expect(page.getByRole("heading", { name: "Recovery codes" })).toBeVisible();
+  await viewer.picture("settings", true);
+  await page.getByRole("button", { name: "Make new codes" }).click();
+  const question = page.getByRole("dialog", { name: "Make new recovery codes?" });
+  await question.getByLabel("Your password").fill(PASSWORD);
+  await viewer.picture("new-codes-question");
+  await question.getByRole("button", { name: "Make new codes" }).click();
+  await expect(page.getByRole("dialog", { name: "Your recovery codes" }).getByRole("listitem")).toHaveCount(10);
+});

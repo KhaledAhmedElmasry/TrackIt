@@ -53,7 +53,6 @@ describe.skipIf(!hasTestDatabase)("Recovery codes", () => {
       isVerified: true,
       passwordHash: await hashPassword(PASSWORD),
       recoveryCodes: hashedCodes,
-      ntfyTopic: "topic",
       createdAt: new Date(),
       updatedAt: new Date(),
     });

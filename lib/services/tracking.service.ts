@@ -1,7 +1,7 @@
 /**
  * Tracking & Status Derivation Service
  *
- * Implements the core business logic of TrackIt:
+ * Implements the core business logic of Trackema:
  * - Pure compact numerical range algorithms for episode tracking ([start, end] contiguous intervals).
  * - Automatic status derivation:
  *   - No episodes watched -> "want_to_watch"
@@ -449,7 +449,7 @@ export class TrackingService {
   }
 
   /**
-   * Toggles the "notify" push notification flag for a series.
+   * Sets whether new episodes of a series are announced on the site.
    */
   static async setNotify(
     userId: string | ObjectId,
@@ -602,17 +602,18 @@ export class TrackingService {
       const isFinished = size !== null && statusOfSeries(progress, size, false) === "watched";
 
       const next = details && !isFinished ? await findNextEpisodes(item, details, info) : null;
-      return { item, size, isFinished, next };
+      return { item, size, isFinished, next, backdropPath: details?.backdropPath ?? null };
     });
 
     const nowShowing = looked
       // Nothing is left of the ones with an empty list. Null only means that it is not known
       .filter(({ isFinished, next }) => !isFinished && next?.length !== 0)
-      .map(({ item, size, next }) => ({
+      .map(({ item, size, next, backdropPath }) => ({
         id: item._id!.toHexString(),
         tmdbId: item.tmdbId,
         title: item.minimalSnapshot.title,
         posterPath: item.minimalSnapshot.posterPath,
+        backdropPath,
         episodes: next ?? [],
         watchedCount: countRealEpisodes(item.watchedEpisodes || [], size?.seasons),
         totalEpisodes: size && countAllEpisodes(size),
@@ -667,6 +668,8 @@ export interface HomeSummary {
     tmdbId: number;
     title: string;
     posterPath: string | null;
+    /** A wide picture of the series. Null when TMDB has none, or could not be asked. */
+    backdropPath: string | null;
     /** The next ones in order. Empty when TMDB could not say which exist. */
     episodes: NextEpisode[];
     watchedCount: number;

@@ -1,29 +1,11 @@
 "use client";
 
-/**
- * Offline State Context and Hook
- *
- * Tracks network connectivity in real-time using React 19 useSyncExternalStore.
- * Avoids cascading re-renders and handles SSR hydration safely.
- * Exposes isOffline boolean to disable mutating actions (write buttons)
- * and display the iOS offline indicator banner across the application.
- */
+import { createContext, type ReactNode, use, useMemo, useSyncExternalStore } from "react";
+import { Notice } from "@/components/ui/notice";
 
-import React, { createContext, useContext, useSyncExternalStore } from "react";
-import { WifiOff } from "lucide-react";
-
-interface OfflineContextType {
-  isOffline: boolean;
-}
-
-const OfflineContext = createContext<OfflineContextType>({
-  isOffline: false,
-});
+const OfflineContext = createContext({ isOffline: false });
 
 function subscribe(callback: () => void) {
-  if (typeof window === "undefined") {
-    return () => {};
-  }
   window.addEventListener("online", callback);
   window.addEventListener("offline", callback);
   return () => {
@@ -32,56 +14,25 @@ function subscribe(callback: () => void) {
   };
 }
 
-function getSnapshot(): boolean {
-  if (typeof window === "undefined") return false;
-  return !navigator.onLine;
+/** Knows whether there is a connection, so buttons that save something can be turned off. */
+export function OfflineProvider({ children }: { children: ReactNode }) {
+  const isOffline = useSyncExternalStore(
+    subscribe,
+    () => !navigator.onLine,
+    () => false
+  );
+  const value = useMemo(() => ({ isOffline }), [isOffline]);
+  return <OfflineContext value={value}>{children}</OfflineContext>;
 }
 
-function getServerSnapshot(): boolean {
-  return false;
-}
+export const useOffline = () => use(OfflineContext);
 
-export function OfflineProvider({ children }: { children: React.ReactNode }) {
-  const isOffline = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
-
+/** Says that there is no connection, at the top of the page. */
+export function OfflineNotice() {
+  if (!useOffline().isOffline) return null;
   return (
-    <OfflineContext.Provider value={{ isOffline }}>
-      {children}
-      {isOffline && <OfflineBanner />}
-    </OfflineContext.Provider>
+    <Notice icon="offline" look="warning" title="You are offline">
+      You see what was saved last. Changes can be saved once you are back online.
+    </Notice>
   );
 }
-
-export function useOffline() {
-  return useContext(OfflineContext);
-}
-
-/**
- * Apple iOS-styled Translucent Offline Banner
- * Floats near the top bar with subtle blur and clear warning.
- */
-export function OfflineBanner() {
-  return (
-    <div
-      role="status"
-      aria-live="polite"
-      className="fixed top-14 left-0 right-0 z-50 px-4 py-2 pointer-events-none transition-all duration-300 animate-in fade-in slide-in-from-top-2"
-    >
-      <div className="max-w-md mx-auto flex items-center justify-between gap-3 px-4 py-2.5 rounded-2xl bg-[#1f1424]/90 border border-[#e9b44c]/30 backdrop-blur-xl shadow-2xl pointer-events-auto">
-        <div className="flex items-center gap-2.5">
-          <div className="p-1 rounded-full bg-[#e9b44c]/20 text-[#e9b44c]">
-            <WifiOff className="w-4 h-4" />
-          </div>
-          <div>
-            <p className="text-xs font-semibold text-[#f2ece4]">Offline Mode</p>
-            <p className="text-[11px] text-[#f2ece4]/80">Viewing cached data. Write actions are disabled.</p>
-          </div>
-        </div>
-        <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-[#e9b44c]/20 text-[#f2ece4]">
-          Read-Only
-        </span>
-      </div>
-    </div>
-  );
-}
-

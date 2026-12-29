@@ -1,12 +1,12 @@
-# TrackIt — System Architecture & Engineering Guide
+# Trackema — System Architecture & Engineering Guide
 
-This document defines the architectural patterns, security model, and structural guidelines of **TrackIt**. Any future developer or AI assistant must adhere strictly to these conventions.
+This document defines the architectural patterns, security model, and structural guidelines of **Trackema**. Any future developer or AI assistant must adhere strictly to these conventions.
 
 ---
 
 ## 1. Architectural Philosophy: The Monolithic MVC in Next.js
 
-TrackIt is built as **ONE cohesive, monolithic Next.js App Router application**. There is no separate NestJS or Express backend, and no third-party database-as-a-service abstraction layer (e.g. Supabase). All backend routes and business logic execute inside Next.js Route Handlers.
+Trackema is built as **ONE cohesive, monolithic Next.js App Router application**. There is no separate NestJS or Express backend, and no third-party database-as-a-service abstraction layer (e.g. Supabase). All backend routes and business logic execute inside Next.js Route Handlers.
 
 ```
 ┌────────────────────────────────────────────────────────┐
@@ -31,7 +31,7 @@ TrackIt is built as **ONE cohesive, monolithic Next.js App Router application**.
                      ┌────────────────────┴────────────────────┐
                      ▼                                         ▼
             MongoDB Atlas (M0)                         External Services
-      (Cached Connection Pool)                   (TMDB, Gemini, Brevo, ntfy)
+      (Cached Connection Pool)                   (TMDB, Brevo)
 ```
 
 ### Directory Structure & Layers
@@ -87,7 +87,7 @@ To allow thousands of titles and tens of thousands of episodes per user without 
 - No route or API endpoint may ever expose another user's document or ID.
 
 ### AES-256-GCM User Key Encryption
-- Users supply their own TMDB and Google Gemini keys.
+- Users supply their own TMDB key.
 - Keys are encrypted before writing to MongoDB using **AES-256-GCM**:
   - `MASTER_ENCRYPTION_KEY`: 32-byte secret stored in environment variables.
   - Unique random 12-byte IV per record.
@@ -104,17 +104,22 @@ To allow thousands of titles and tens of thousands of episodes per user without 
 - Each user receives **8-10 one-time recovery backup codes** at signup as a guaranteed fallback to recover accounts if email deliverability fails.
 - `POST /api/auth/recovery-codes` with the password makes ten new codes and ends the old ones. A wrong password is `403 WRONG_PASSWORD`, not `401`, so that an app does not end a sign-in that is still good.
 
+### What Older Accounts Still Hold
+- Picks, the Gemini key and the phone alerts are gone, and `/recommendations` opens Home. What accounts saved for them is still in `users`: `keys.gemini`, `keys.barkKey`, `barkKey`, `ntfyTopic` and `recommendationsCache`. The owner has not decided yet to delete it. Nothing uses it, and new accounts do not get it.
+- So write single fields of an account and never the whole document. `tests/integration/kept-fields.test.ts` checks that a new TMDB key, a new name and a visit leave them as they are.
+
 ---
 
-## 5. PWA Shell & Apple iOS Design System
+## 5. The Look and the Frame
 
-- **Dark Theme ONLY**: Strict dark mode with deep black `#000000` system background and `#161618` card surfaces. No light mode permitted.
-- **Glassmorphism**: Apple-style translucent blurred bars (`backdrop-filter: blur(24px) saturate(190%)`).
-- **Responsive Navigation**:
-  - Phone: Translucent 5-tab bottom navigation bar with safe-area insets (`env(safe-area-inset-bottom)`) and minimum 44px touch targets.
-  - PC / Desktop: Fixed left sidebar with brand badge and TMDB attribution.
-- **Top Header**: Translucent blurred header with unread notification bell badge.
-- **Service Worker (`public/sw.js`)**: Caches App Shell assets for instant launch. Detects offline state, rendering an iOS-style translucent amber banner and disabling write actions (read-only offline in v1).
+- **One palette**, Deep water, shared with Forgaya. The colors live in `app/styles/tokens.css` and nowhere else. Tailwind's own colors are removed, and `tests/palette` fails for a color outside the palette and for text that is too close to its background. `lib/brand.ts` repeats a few of them for the emails, the manifest and the icons, and a test keeps both the same.
+- **Amber and red** have one meaning each, a warning and a mistake or a delete. They are a small icon or an outline, never a filled area.
+- **One name.** Everything a visitor reads takes the name from `lib/brand.ts`. The names of the cookie, the database and the browser cache stay as they were.
+- **One mark.** `components/brand/mark.ts` is drawn in the menu, and `scripts/generate-icons.ts` makes the icons from it.
+- **Two frames.** `app/(main)` has the menu and the search at the top. `app/(auth)` has only the logo. A wide window has a floating sidebar, and a phone a bar at the bottom.
+- **The search** is part of the frame. Typing on any page opens `/search`, and the address follows what is typed.
+- **Building blocks** are in `components/ui`. A page is made of those.
+- **Service worker (`public/sw.js`)**: keeps the pages for a start without a connection. A note at the top then says that changes can not be saved.
 
 ---
 
@@ -123,7 +128,7 @@ To allow thousands of titles and tens of thousands of episodes per user without 
 - Route: `GET /api/cron/daily`
 - Authentication: Protected by `Authorization: Bearer <CRON_SECRET>`
 - Idempotent and resumable in batches to remain under Vercel serverless execution limits and Atlas ~100 ops/sec.
-- Deduplicates tracked series across users, fetching TMDB updates with one user's decrypted key and updating in-app notifications and ntfy.sh pushes.
+- Deduplicates tracked series across users, fetching TMDB updates with one user's decrypted key and adding a notification on the site for each new episode. Nothing is sent to a phone.
 - What counts as a new episode is in `lib/utils/new-episode.ts`. The first check of a series only remembers its last episode, unless it aired since the series was added. Watched episodes, specials and series that are dropped or on hold are never announced.
 - Performs automated cleanup of unverified accounts (>7 days), read notifications (>30 days), and expired tokens.
 

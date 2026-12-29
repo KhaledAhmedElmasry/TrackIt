@@ -32,8 +32,12 @@ let clearedAt = 0;
 const changedAt = new Map<string, number>();
 const answeredAt = new Map<string, number>();
 
+/** Goes up with everything that is saved here. */
+let version = 0;
+
 /** Tells everyone who reads the cache to look again. */
 export function notifyCache() {
+  version += 1;
   for (const listener of listeners) listener();
 }
 
@@ -80,6 +84,19 @@ export function getCached<T>(key: string): T | null {
   }
   const value = memory.get(key);
   return value === MISS ? null : (value as T);
+}
+
+/**
+ * For reading several entries with `getCached` while drawing. Without it React does not
+ * know that they changed.
+ */
+export function useCacheReader(): typeof getCached {
+  useSyncExternalStore(
+    subscribeToCache,
+    () => version,
+    () => 0
+  );
+  return getCached;
 }
 
 /** Answers that were asked for before now are out of date for this key. */

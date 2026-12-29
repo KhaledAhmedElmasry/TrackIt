@@ -1,7 +1,7 @@
 "use client";
 
-import { AlertCircle, X } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-context";
+import { Icon } from "@/components/ui/icon";
 import { dismissSaveProblem, useSaveProblem, useSendWaiting } from "@/lib/client/outbox";
 
 /** In the frame of every page: sends the presses that still wait, and says when one was not saved. */
@@ -11,18 +11,23 @@ export function SaveProblem() {
   const problem = useSaveProblem();
 
   return (
-    <div role="alert" className="fixed inset-x-4 bottom-24 md:bottom-8 z-50 flex justify-center pointer-events-none">
+    <div
+      role="alert"
+      className="pointer-events-none fixed inset-x-4 bottom-28 z-30 flex justify-center md:bottom-8 md:left-[250px]"
+    >
       {problem && (
-        <div className="pointer-events-auto w-full max-w-lg flex items-start gap-3 rounded-[14px] border border-danger/60 bg-plum-raised p-4 shadow-2xl">
-          <AlertCircle className="w-5 h-5 shrink-0 text-danger" />
-          <p className="flex-1 text-sm font-semibold text-cream">{problem}</p>
+        <div className="pointer-events-auto flex w-full max-w-lg items-start gap-3 rounded-card border border-danger bg-deep p-4">
+          <span className="text-danger">
+            <Icon name="warning" />
+          </span>
+          <p className="flex-1 text-[15px]">{problem}</p>
           <button
             type="button"
             aria-label="Close this message"
             onClick={dismissSaveProblem}
-            className="-m-3 w-11 h-11 shrink-0 flex items-center justify-center text-smoke hover:text-cream"
+            className="-m-3 flex size-11 shrink-0 items-center justify-center rounded-control"
           >
-            <X className="w-5 h-5" />
+            <Icon name="close" size={18} />
           </button>
         </div>
       )}

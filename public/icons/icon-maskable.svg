@@ -1,7 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <!-- Maskable variant: full-bleed background, mark kept inside the central 80% safe zone -->
-  <rect width="512" height="512" fill="#0b090c" />
-  <rect x="116" y="151" width="280" height="210" rx="32" fill="none" stroke="#4fd27f" stroke-width="27" />
-  <path d="M116 216H396M116 296H396" stroke="#4fd27f" stroke-width="27" />
-  <path d="M236 241L284 256L236 271Z" fill="#4fd27f" stroke="#4fd27f" stroke-width="9" stroke-linejoin="round" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="512" height="512"><rect width="256" height="256" fill="#0c1220"/><clipPath id="cut"><path clip-rule="evenodd" d="M0 0H256V256H0ZM104 102h8a6 6 0 0 1 6 6v8a6 6 0 0 1-6 6h-8a6 6 0 0 1-6-6v-8a6 6 0 0 1 6-6ZM104 136h8a6 6 0 0 1 6 6v8a6 6 0 0 1-6 6h-8a6 6 0 0 1-6-6v-8a6 6 0 0 1 6-6ZM104 170h8a6 6 0 0 1 6 6v8a6 6 0 0 1-6 6h-8a6 6 0 0 1-6-6v-8a6 6 0 0 1 6-6ZM141 65a27 27 0 1 0 54 0a27 27 0 1 0-54 0Z"/></clipPath><g transform="translate(19.200000000000003 19.200000000000003) scale(0.85)"><g clip-path="url(#cut)"><path d="M168 50H209A15 15 0 0 1 209 80H168Z" fill="#2e6fa0"/><path d="M47 50H168V80H130V190A16 16 0 0 1 114 206H102A16 16 0 0 1 86 190V80H47A15 15 0 0 1 47 50Z" fill="#cfeae0"/></g><path d="M149 65a19 19 0 1 0 38 0a19 19 0 1 0-38 0Z" fill="#15d8b3"/><path d="M160 118.1L210.8 146L160 173.9Z" fill="#15d8b3" stroke="#15d8b3" stroke-width="11.5" stroke-linejoin="round"/></g></svg>

@@ -17,6 +17,10 @@ export interface NextEpisode {
   season: number;
   episode: number;
   name: string | null;
+  /** "2027-01-02", or null when nobody knows it yet. */
+  airDate: string | null;
+  /** The path of its picture in TMDB. */
+  stillPath: string | null;
   isAired: boolean;
 }
 
@@ -81,10 +85,12 @@ export async function findNextEpisodes(
 
   const today = new Date().toISOString().slice(0, 10);
   return (
-    next?.slice(0, AT_MOST).map(({ seasonNumber, episodeNumber, name, airDate }) => ({
+    next?.slice(0, AT_MOST).map(({ seasonNumber, episodeNumber, name, airDate, stillPath }) => ({
       season: seasonNumber,
       episode: episodeNumber,
       name: name || null,
+      airDate: airDate || null,
+      stillPath: stillPath || null,
       isAired: Boolean(airDate && airDate <= today),
     })) ?? null
   );

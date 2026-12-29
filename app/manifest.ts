@@ -1,18 +1,16 @@
 import type { MetadataRoute } from "next";
+import { BRAND, BRAND_COLORS } from "@/lib/brand";
 
-/**
- * Web App Manifest definition for TrackIt
- * Standalone PWA display on the ink background, with rounded ("any") and maskable icons.
- */
+/** What a phone or a computer needs to install the site as an app. */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "TrackIt",
-    short_name: "TrackIt",
-    description: "Track every film and episode you watch, keep a watchlist and get alerts when new episodes air.",
+    name: BRAND.name,
+    short_name: BRAND.name,
+    description: BRAND.description,
     start_url: "/",
     display: "standalone",
-    background_color: "#0b090c",
-    theme_color: "#0b090c",
+    background_color: BRAND_COLORS.background,
+    theme_color: BRAND_COLORS.background,
     orientation: "portrait-primary",
     icons: [
       { src: "/icons/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
@@ -23,17 +21,8 @@ export default function manifest(): MetadataRoute.Manifest {
     ],
     categories: ["entertainment", "utilities"],
     shortcuts: [
-      {
-        name: "Want to Watch",
-        url: "/lists?tab=want_to_watch",
-        description: "View saved movies and series to watch",
-      },
-      {
-        name: "Search Titles",
-        url: "/search",
-        description: "Search TMDB movies and TV series",
-      },
+      { name: "Want to watch", url: "/lists?tab=want_to_watch", description: "Movies and series you saved for later" },
+      { name: "Search", url: "/search", description: "Find a movie or a series" },
     ],
   };
 }
-

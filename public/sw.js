@@ -1,5 +1,5 @@
 /**
- * TrackIt Service Worker
+ * Service Worker of the Site
  *
  * Implements App Shell caching for instant loading on phone and desktop.
  * Provides read-only offline support:
@@ -8,7 +8,7 @@
  * - Read-only offline experience displays an offline banner with write actions disabled.
  */
 
-const CACHE_NAME = "trackit-shell-v3";
+const CACHE_NAME = "trackema-shell-v1";
 
 // Account, key and export responses must never be persisted in Cache Storage.
 const UNCACHEABLE_API_PREFIXES = ["/api/auth/", "/api/keys", "/api/user/", "/api/cron/"];
@@ -18,7 +18,7 @@ const APP_SHELL_ASSETS = [
   "/",
   "/search",
   "/lists",
-  "/recommendations",
+  "/notifications",
   "/profile",
   "/manifest.webmanifest",
   "/icons/icon.svg",

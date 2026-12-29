@@ -1,32 +1,22 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/components/auth/auth-context";
+import { useCachedFetch } from "@/lib/client/cache";
 
-/**
- * Unread in-app notification count for the nav badge, refreshed on every navigation.
- */
+/** Where the number of new notifications is cached, for a page that changes it. */
+export const UNREAD_URL = "/api/notifications?countOnly=1";
+
+/** How many notifications are new. It is asked for again on every page that is opened. */
 export function useUnreadCount(): number {
   const { user } = useAuth();
   const pathname = usePathname();
-  const [count, setCount] = useState(0);
+  const { data, refresh } = useCachedFetch<{ unreadCount: number }>(user ? UNREAD_URL : null, user?.id);
 
   useEffect(() => {
-    if (!user) return;
-    let cancelled = false;
-    fetch("/api/notifications?countOnly=1")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((json) => {
-        if (!cancelled && json?.success) setCount(json.data.unreadCount || 0);
-      })
-      .catch(() => {
-        // Badge is best-effort
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [user, pathname]);
+    void refresh();
+  }, [pathname, refresh]);
 
-  return user ? count : 0;
+  return data?.unreadCount ?? 0;
 }

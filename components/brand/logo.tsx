@@ -1,22 +1,45 @@
-import { cn } from "@/lib/utils/cn";
+import { useId } from "react";
+import { BRAND } from "@/lib/brand";
+import { MARK } from "./mark";
 
-/**
- * TrackIt wordmark: a film-frame mark with a play notch and the condensed poster logotype.
- */
-export function Logo({ className, size = "md" }: { className?: string; size?: "sm" | "md" | "lg" }) {
-  const markSize = { sm: 24, md: 30, lg: 40 }[size];
-  const textSize = { sm: "text-[26px]", md: "text-[34px]", lg: "text-5xl" }[size];
+const { viewBox, cut, bar, strip, knob, play } = MARK;
+const paint = (color: string) => `var(--color-${color})`;
 
+/** The mark alone. The name has to be beside it, or be its label. */
+export function LogoMark({ size = 30 }: { size?: number }) {
+  const mask = useId();
   return (
-    <span className={cn("inline-flex items-center gap-2.5", className)}>
-      <svg width={markSize} height={markSize} viewBox="0 0 30 30" aria-hidden="true">
-        <rect x="2" y="5" width="26" height="20" rx="3" fill="none" stroke="var(--green)" strokeWidth="2.5" />
-        <path d="M2 11h26M2 19h26" stroke="var(--green)" strokeWidth="2.5" />
-        <path d="M12 13l6 2-6 2z" fill="var(--green)" />
-      </svg>
-      <span className={cn("font-display font-black leading-none text-cream", textSize)}>
-        Track<span className="text-green">It</span>
-      </span>
+    <svg
+      viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.width} ${viewBox.height}`}
+      width={(size * viewBox.width) / viewBox.height}
+      height={size}
+      aria-hidden="true"
+      className="shrink-0"
+    >
+      <mask id={mask} maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="256" style={{ maskType: "alpha" }}>
+        <path fillRule="evenodd" d={cut} />
+      </mask>
+      <g mask={`url(#${mask})`}>
+        <path d={bar.d} fill={paint(bar.color)} />
+        <path d={strip.d} fill={paint(strip.color)} />
+      </g>
+      <path d={knob.d} fill={paint(knob.color)} />
+      <path
+        d={play.d}
+        fill={paint(play.color)}
+        stroke={paint(play.color)}
+        strokeWidth={play.line}
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function Logo() {
+  return (
+    <span className="inline-flex items-center gap-2.5">
+      <LogoMark />
+      <span className="font-bold text-[23px] leading-7">{BRAND.name}</span>
     </span>
   );
 }

@@ -1,11 +1,11 @@
 import { expect, test as base, type Page, type TestInfo } from "@playwright/test";
 import { MongoClient, type Db } from "mongodb";
-import type { TrackedItemDocument } from "../lib/models/types";
+import type { NotificationDocument, TrackedItemDocument } from "../lib/models/types";
 import { DATABASE, SITE } from "./addresses";
 import { drawPicture } from "./pictures";
 import type { Rule } from "./server/between";
 
-const PASSWORD = "made-up-pass-1";
+export const PASSWORD = "made-up-pass-1";
 /** Presses that the browser keeps until the site has saved them. See lib/client/outbox.ts. */
 const WAITING = "|waiting|";
 
@@ -25,10 +25,6 @@ export class Viewer {
     private readonly db: Db,
     private readonly info: TestInfo
   ) {}
-
-  get isPhone() {
-    return this.info.project.name !== "computer";
-  }
 
   async signUp() {
     await this.db.collection("rate_limits").deleteMany({});
@@ -70,9 +66,51 @@ export class Viewer {
     await fetch(`${SITE}/__rules`, { method: "POST", body: JSON.stringify(rules) });
   }
 
-  /** Keeps a picture of the screen, to look at after the run. */
+  /** Announces new episodes, as the daily check does. */
+  async hears(...news: Array<Pick<NotificationDocument, "tmdbId" | "title" | "message" | "createdAt">>) {
+    const user = await this.db.collection("users").findOne({ email: this.email });
+    const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+    await this.db.collection<NotificationDocument>("notifications").insertMany(
+      news.map((one) => ({
+        ...one,
+        userId: user!._id,
+        mediaType: "tv",
+        type: "new_episode",
+        link: `/title/tv/${one.tmdbId}`,
+        read: false,
+        expiresAt,
+      }))
+    );
+  }
+
+  /** Keeps a picture of the screen, to look at after the run. No page may scroll sideways. */
   async picture(name: string, fullPage = false) {
+    const width = await this.page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+    expect(width[0], `${name} is wider than the window`).toBeLessThanOrEqual(width[1]);
+    await this.postersAreShown(name);
+    if (fullPage) {
+      // The browser waits with what is further down until somebody scrolls there
+      await this.page.evaluate(() => document.querySelectorAll("img").forEach((img) => (img.loading = "eager")));
+      await this.postersAreShown(name, true);
+    }
     await this.page.screenshot({ path: `pictures/${this.info.project.name}/${name}.png`, fullPage });
+  }
+
+  /** Every poster in the window has arrived, or on the whole page. */
+  private async postersAreShown(name: string, wholePage = false) {
+    const missing = () =>
+      this.page.evaluate(
+        (all) =>
+          [...document.querySelectorAll("img")]
+            .filter((img) => {
+              const { top, bottom, width } = img.getBoundingClientRect();
+              return width > 0 && (all || (bottom > 0 && top < window.innerHeight));
+            })
+            .filter((img) => !img.complete || img.naturalWidth === 0)
+            .map((img) => img.src),
+        wholePage
+      );
+    await expect.poll(missing, { message: `posters that do not show on ${name}` }).toEqual([]);
   }
 
   private items() {

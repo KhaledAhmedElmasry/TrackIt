@@ -25,6 +25,10 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  async redirects() {
+    // Picks is gone. Saved links and the installed app can still open it
+    return [{ source: "/recommendations", destination: "/", permanent: false }];
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

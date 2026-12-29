@@ -1,3 +1,4 @@
+import { BRAND } from "@/lib/brand";
 import { NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
 import { getSessionContext } from "@/lib/auth/session";
@@ -35,8 +36,6 @@ export async function GET() {
       account: {
         email: user.email,
         createdAt: user.createdAt,
-        ntfyTopic: user.ntfyTopic || null,
-        barkKey: user.barkKey || null,
       },
       library: trackedItems.map((item) => ({
         tmdbId: item.tmdbId,
@@ -54,7 +53,7 @@ export async function GET() {
     };
 
     const dateStr = new Date().toISOString().slice(0, 10);
-    const filename = `trackit-export-${dateStr}.json`;
+    const filename = `${BRAND.name.toLowerCase()}-export-${dateStr}.json`;
 
     return new NextResponse(JSON.stringify(sanitizedExport, null, 2), {
       status: 200,

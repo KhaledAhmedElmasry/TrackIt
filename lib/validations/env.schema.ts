@@ -6,6 +6,7 @@
  */
 
 import { z } from "zod";
+import { BRAND } from "../brand";
 
 export const envSchema = z.object({
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
@@ -16,7 +17,7 @@ export const envSchema = z.object({
       message: "MONGODB_URI must be a valid mongodb:// or mongodb+srv:// connection URI",
     }),
   MONGODB_DB_NAME: z.string().default("watchtrack"),
-  // Master key for AES-256-GCM encryption of user TMDB and Gemini keys.
+  // Master key for AES-256-GCM encryption of the TMDB keys of users.
   // Must be 32 bytes represented as a 64-character hex string.
   MASTER_ENCRYPTION_KEY: z
     .string()
@@ -29,7 +30,7 @@ export const envSchema = z.object({
   // Brevo transactional email API key (free tier 300/day)
   BREVO_API_KEY: z.string().optional(),
   BREVO_SENDER_EMAIL: z.string().email().optional(),
-  BREVO_SENDER_NAME: z.string().default("TrackIt"),
+  BREVO_SENDER_NAME: z.string().default(BRAND.name),
   // Base URL for links in verification/reset emails
   APP_URL: z.string().url().default("http://localhost:3000"),
 });
