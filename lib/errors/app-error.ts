@@ -8,6 +8,7 @@
 
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
+import { BRAND } from "../brand";
 
 export type ErrorCode =
   | "VALIDATION_ERROR"
@@ -98,7 +99,7 @@ export class ExternalServiceError extends AppError {
 }
 
 export class ServiceUnavailableError extends AppError {
-  constructor(message = "TrackIt can not be reached right now. Please try again in a moment.") {
+  constructor(message = `${BRAND.name} can not be reached right now. Please try again in a moment.`) {
     super(message, 503, "SERVICE_UNAVAILABLE");
   }
 }
