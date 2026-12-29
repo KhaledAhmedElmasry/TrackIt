@@ -41,9 +41,18 @@ describe.skipIf(!hasTestDatabase)("What Home offers to watch next", () => {
     const { nowShowing } = await home();
     expect(nowShowing).toMatchObject([{ title: "Northern Lights", watchedCount: 9, totalEpisodes: 12 }]);
     expect(nowShowing[0].episodes).toEqual([
-      { season: 1, episode: 10, name: "Part 10", isAired: true },
-      { season: 1, episode: 11, name: "Part 11", isAired: true },
-      { season: 1, episode: 12, name: "Part 12", isAired: false },
+      { season: 1, episode: 10, name: "Part 10", airDate: isoDay(-10), stillPath: null, isAired: true },
+      { season: 1, episode: 11, name: "Part 11", airDate: isoDay(-10), stillPath: null, isAired: true },
+      { season: 1, episode: 12, name: "Part 12", airDate: isoDay(10), stillPath: null, isAired: false },
+    ]);
+  });
+
+  it("the pictures of the series and of the episode", async () => {
+    await knowSeries({ 1: 2 }, 202, { backdropPath: "/wide.jpg" });
+    await knowSeason(1, 1, 2, 0, 202, { stillPath: "/still.jpg" });
+    await watch(season(1, [1, 1]));
+    expect((await home()).nowShowing).toMatchObject([
+      { backdropPath: "/wide.jpg", episodes: [{ episode: 2, stillPath: "/still.jpg" }] },
     ]);
   });
 
