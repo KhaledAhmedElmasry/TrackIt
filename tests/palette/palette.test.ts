@@ -11,11 +11,6 @@ const tokens = new Map(
 
 /** Screens that still wear the old design. Only take names away from here. */
 const STILL_OLD: string[] = [
-  "app/(auth)/forgot-password/page.tsx",
-  "app/(auth)/login/page.tsx",
-  "app/(auth)/reset-password/page.tsx",
-  "app/(auth)/signup/page.tsx",
-  "app/(auth)/verify-email/page.tsx",
   "app/(main)/lists/page.tsx",
   "app/(main)/notifications/page.tsx",
   "app/(main)/page.tsx",
