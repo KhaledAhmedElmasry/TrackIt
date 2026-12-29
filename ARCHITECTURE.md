@@ -102,6 +102,7 @@ To allow thousands of titles and tens of thousands of episodes per user without 
   `httpOnly: true`, `secure: true`, `sameSite: "lax"`, `path: "/"`.
 - Rate limiting implemented directly via MongoDB collections with TTL counters (`rate_limits`) — no paid Redis required.
 - Each user receives **8-10 one-time recovery backup codes** at signup as a guaranteed fallback to recover accounts if email deliverability fails.
+- `POST /api/auth/recovery-codes` with the password makes ten new codes and ends the old ones. A wrong password is `403 WRONG_PASSWORD`, not `401`, so that an app does not end a sign-in that is still good.
 
 ---
 
