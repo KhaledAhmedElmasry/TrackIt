@@ -87,7 +87,30 @@ export class Viewer {
   async picture(name: string, fullPage = false) {
     const width = await this.page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
     expect(width[0], `${name} is wider than the window`).toBeLessThanOrEqual(width[1]);
+    await this.postersAreShown(name);
+    if (fullPage) {
+      // The browser waits with what is further down until somebody scrolls there
+      await this.page.evaluate(() => document.querySelectorAll("img").forEach((img) => (img.loading = "eager")));
+      await this.postersAreShown(name, true);
+    }
     await this.page.screenshot({ path: `pictures/${this.info.project.name}/${name}.png`, fullPage });
+  }
+
+  /** Every poster in the window has arrived, or on the whole page. */
+  private async postersAreShown(name: string, wholePage = false) {
+    const missing = () =>
+      this.page.evaluate(
+        (all) =>
+          [...document.querySelectorAll("img")]
+            .filter((img) => {
+              const { top, bottom, width } = img.getBoundingClientRect();
+              return width > 0 && (all || (bottom > 0 && top < window.innerHeight));
+            })
+            .filter((img) => !img.complete || img.naturalWidth === 0)
+            .map((img) => img.src),
+        wholePage
+      );
+    await expect.poll(missing, { message: `posters that do not show on ${name}` }).toEqual([]);
   }
 
   private items() {

@@ -1,8 +1,8 @@
-# TrackIt — Complete Setup & Verification Guide
+# Trackema — Complete Setup & Verification Guide
 
 This guide contains **exact, numbered, step-by-step instructions** and direct links to create all required free accounts, configure your environment, deploy the application, and verify every single feature.
 
-> **Zero Paid Services Guarantee**: Every single component in TrackIt operates on a **100% free tier** with **no credit card required**.
+> **Zero Paid Services Guarantee**: Every single component in Trackema operates on a **100% free tier** with **no credit card required**.
 
 ---
 
@@ -70,11 +70,11 @@ Values:
 4. Click **Create** and choose **Developer**.
 5. Accept the terms of use.
 6. Fill in the short application:
-   - Application Name: `TrackIt`
+   - Application Name: `Trackema`
    - Application URL: Your deployment URL or `http://localhost:3000`
    - Summary: "Personal private movie and TV show tracking application"
 7. Copy your **API Key (v3 auth)** (32 characters).
-8. Once logged into TrackIt, paste it into **Settings &rarr; TMDB Key** (or the First-Run Setup modal).
+8. Once logged into Trackema, paste it into **Settings &rarr; TMDB Key** (or the First-Run Setup modal).
 
 ---
 
@@ -83,7 +83,7 @@ Values:
 1. Sign up at [Brevo Free Registration](https://onboarding.brevo.com/account/register).
 2. Confirm your email address.
 3. Go to [Brevo SMTP & API Keys](https://app.brevo.com/settings/keys/api).
-4. Click **Generate a new API key**, name it `TrackIt`, and copy the key (`xkeysib-...`).
+4. Click **Generate a new API key**, name it `Trackema`, and copy the key (`xkeysib-...`).
 5. Go to [Senders & IP](https://app.brevo.com/senders) and ensure your registered email address is verified as a valid Sender.
 6. Add `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, and `BREVO_SENDER_NAME` to `.env.local`. `BREVO_SENDER_EMAIL` is required whenever `BREVO_API_KEY` is set and must exactly match a verified sender.
 
@@ -92,7 +92,7 @@ Values:
 > 2. **Free-mail sender**: if `BREVO_SENDER_EMAIL` is a `@gmail.com` / `@outlook.com` address, other inboxes reject or spam it because Brevo cannot pass Gmail's DMARC check for that domain. Use an address on a domain you own and authenticate it under **Senders, Domains & Dedicated IPs &rarr; Domains** (add the DKIM and DMARC DNS records Brevo shows).
 > 3. **Account activation**: new Brevo accounts may need their profile completed / activation approved before mail to arbitrary recipients is delivered.
 
-> **Note on Backup Codes**: If Brevo is unconfigured or in local development, TrackIt issues **10 one-time recovery backup codes** (`XXXX-XXXX-XXXX`) directly on screen upon signup, which guarantee you can reset your password anytime even without email delivery!
+> **Note on Backup Codes**: If Brevo is unconfigured or in local development, Trackema issues **10 one-time recovery backup codes** (`XXXX-XXXX-XXXX`) directly on screen upon signup, which guarantee you can reset your password anytime even without email delivery!
 
 ---
 
@@ -101,7 +101,7 @@ Values:
 1. Push your repository to your GitHub account:
    ```bash
    git add .
-   git commit -m "Complete TrackIt build"
+   git commit -m "Complete Trackema build"
    git push origin main
    ```
 2. Go to [Vercel](https://vercel.com/) and click **Add New Project**.
@@ -114,7 +114,7 @@ Values:
    - `CRON_SECRET`
    - `BREVO_API_KEY` (optional)
    - `BREVO_SENDER_EMAIL` (required if `BREVO_API_KEY` is set; must be a verified Brevo sender)
-   - `BREVO_SENDER_NAME` = `TrackIt`
+   - `BREVO_SENDER_NAME` = `Trackema`
    - `APP_URL` = your Vercel URL (e.g. `https://track-it-chi-rose.vercel.app`), used for the links in emails
 5. Click **Deploy**. Vercel will build and launch your production app in under 2 minutes.
 

@@ -1,7 +1,7 @@
 /**
  * Sync with Forgaya, the Windows App
  *
- * Forgaya plays the user's own files and tells TrackIt what was watched and where
+ * Forgaya plays the user's own files and tells Trackema what was watched and where
  * they stopped. It sets things to a value and never toggles them, so sending the same
  * thing twice changes nothing.
  */

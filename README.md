@@ -1,4 +1,4 @@
-# TrackIt
+# Trackema
 
 Track every film and episode you watch. Keep a watchlist, tick off episodes as you go, and get a notification on the site when a new one airs.
 
@@ -6,7 +6,7 @@ Track every film and episode you watch. Keep a watchlist, tick off episodes as y
 
 [![CI](https://github.com/KhaledAhmedElmasry/TrackIt/actions/workflows/ci.yml/badge.svg)](https://github.com/KhaledAhmedElmasry/TrackIt/actions/workflows/ci.yml)
 
-TrackIt is a single Next.js App Router app (UI and API in one codebase) that runs entirely on free tiers and installs on your phone or desktop as a PWA.
+Trackema (TrackIt until December 2026) is a single Next.js App Router app (UI and API in one codebase) that runs entirely on free tiers and installs on your phone or desktop as a PWA.
 
 ---
 
@@ -78,7 +78,7 @@ node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"   # CRO
 | `APP_URL` | In production | Public URL used in the links of emails, e.g. `https://track-itt.vercel.app` |
 | `BREVO_API_KEY` | For email | Without it, emails are only logged to the console (handy locally) |
 | `BREVO_SENDER_EMAIL` | With Brevo | Must be a sender verified in Brevo. A domain you own delivers far better than a Gmail address |
-| `BREVO_SENDER_NAME` | No | Defaults to `TrackIt` |
+| `BREVO_SENDER_NAME` | No | Defaults to `Trackema` |
 
 ---
 
@@ -108,7 +108,7 @@ npm run build
 TEST_MONGODB_URI=mongodb://localhost:27017/ npm run test:browser
 ```
 
-CI runs lint, type-check, tests and a production build on every push and pull request to `master`.
+CI runs lint, type-check, tests and a production build on every push and pull request to `master` and `develop`.
 
 ---
 
