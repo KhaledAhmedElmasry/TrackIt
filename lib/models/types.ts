@@ -54,6 +54,8 @@ export interface UserDocument {
   keys?: {
     tmdb?: EncryptedKeyData;
   };
+  /** When somebody last looked for new episodes of this viewer's series. */
+  episodesCheckedAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }

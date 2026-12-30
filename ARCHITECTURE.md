@@ -129,6 +129,7 @@ To allow thousands of titles and tens of thousands of episodes per user without 
 - Authentication: Protected by `Authorization: Bearer <CRON_SECRET>`
 - Idempotent and resumable in batches to remain under Vercel serverless execution limits and Atlas ~100 ops/sec.
 - Deduplicates tracked series across users, fetching TMDB updates with one user's decrypted key and adding a notification on the site for each new episode. Nothing is sent to a phone.
+- It also runs for one viewer when they open the site or Forgaya syncs, at most every 6 hours, after the answer was sent (`lib/services/check-in-passing.ts`). So a daily run that did not happen loses nothing.
 - What counts as a new episode is in `lib/utils/new-episode.ts`. The first check of a series only remembers its last episode, unless it aired since the series was added. Watched episodes, specials and series that are dropped or on hold are never announced.
 - Performs automated cleanup of read notifications (>30 days) and expired tokens. Unverified accounts (>7 days) are only deleted with `?accounts=delete`.
 

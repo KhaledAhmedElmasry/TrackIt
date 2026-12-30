@@ -572,7 +572,12 @@ export class TrackingService {
         .toArray(),
       tracked
         .find(
-          { userId: userObjectId, mediaType: "tv", $or: [{ notify: true }, { status: "currently_watching" }] },
+          {
+            userId: userObjectId,
+            mediaType: "tv",
+            override: { $in: [null, undefined] },
+            $or: [{ notify: true }, { status: "currently_watching" }],
+          },
           { projection: { tmdbId: 1, minimalSnapshot: 1 } }
         )
         .limit(100)
@@ -620,8 +625,11 @@ export class TrackingService {
       }));
 
     const today = new Date().toISOString().slice(0, 10);
-    const upcoming = alertSeries
-      .map((item) => ({ item, next: info.detailsAtHand(item.tmdbId)?.nextEpisodeToAir }))
+    const withDates = await mapFewAtOnce(alertSeries, async (item) => ({
+      item,
+      next: (await info.details(item.tmdbId))?.nextEpisodeToAir,
+    }));
+    const upcoming = withDates
       .filter(({ next }) => next?.airDate && next.airDate >= today)
       .map(({ item, next }) => ({
         tmdbId: item.tmdbId,

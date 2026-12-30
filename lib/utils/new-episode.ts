@@ -32,6 +32,22 @@ type FollowedSeries = Pick<
 
 const dayOf = (date: Date) => date.toISOString().slice(0, 10);
 
+/**
+ * What came since the last check, in words. The viewer hears once of a series, also when
+ * several episodes came at once or nobody looked for some days.
+ */
+export function newsMessage(
+  { seasonNumber, episodeNumber, name }: { seasonNumber: number; episodeNumber: number; name?: string },
+  seen: LastSeenAiredEpisode | null | undefined
+): string {
+  const seenSeason = seen?.seasonNumber ?? seen?.season;
+  const seenEpisode = seen?.episodeNumber ?? seen?.episode ?? 0;
+  const first = !seen ? episodeNumber : seenSeason === seasonNumber ? seenEpisode + 1 : 1;
+  return first < episodeNumber
+    ? `Season ${seasonNumber}, Episodes ${first} to ${episodeNumber} are now available.`
+    : `Season ${seasonNumber}, Episode ${episodeNumber}${name ? ` "${name}"` : ""} is now available.`;
+}
+
 /** Whether it is a regular episode after the one that the last check saw, if there was one. */
 export function isLaterEpisode(episode: AiredEpisode, seen: LastSeenAiredEpisode | null | undefined): boolean {
   if (episode.seasonNumber === 0) return false;

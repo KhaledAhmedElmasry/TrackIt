@@ -3,6 +3,7 @@ import { ObjectId } from "mongodb";
 import { z } from "zod";
 import { requireSession } from "@/lib/auth/session";
 import { handleApiError } from "@/lib/errors/app-error";
+import { checkInPassing } from "@/lib/services/check-in-passing";
 import { NotificationService } from "@/lib/services/notification.service";
 import { readJson } from "@/lib/utils/read-json";
 
@@ -20,7 +21,9 @@ const deleteSchema = z.union([
  */
 export async function GET(req: NextRequest) {
   try {
-    const { user } = await requireSession();
+    const session = await requireSession();
+    const { user } = session;
+    checkInPassing(session);
 
     if (req.nextUrl.searchParams.get("countOnly") === "1") {
       const unreadCount = await NotificationService.getUnreadCount(user.id);

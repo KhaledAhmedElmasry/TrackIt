@@ -162,6 +162,8 @@ e2e/                   Tests in real browsers
 
 With `?accounts=delete` it also deletes accounts that were not confirmed within 7 days, with everything in them. The daily run does not do that.
 
+The same check also runs for a viewer who comes by, at most every 6 hours, so nothing is lost when a daily run does not happen.
+
 To run it by hand:
 
 ```bash

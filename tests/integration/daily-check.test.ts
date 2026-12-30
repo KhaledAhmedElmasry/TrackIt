@@ -38,15 +38,10 @@ describe.skipIf(!hasTestDatabase)("The daily check for new episodes", () => {
     expect(response.status).toBe(200);
   };
 
-  /** What TMDB says about a series, from the shared cache, so nothing asks the real one. */
-  const airs = async (tmdbId: number, airDate: Date, season = 2, episode = 8) => {
-    const lastEpisodeToAir = { airDate: day(airDate), seasonNumber: season, episodeNumber: episode, name: "Homeward" };
-    await (await getDb()).collection("metadata_cache").updateOne(
-      { cacheKey: `tmdb:detail:tv:${tmdbId}` },
-      { $set: { data: { title: `Series ${tmdbId}`, lastEpisodeToAir }, expiresAt: new Date(NOW.getTime() + DAY) } },
-      { upsert: true }
-    );
-  };
+  /** What the pretend TMDB says about the last episode of each series. */
+  const last = new Map<number, object>();
+  const airs = async (tmdbId: number, airDate: Date, season = 2, episode = 8) =>
+    void last.set(tmdbId, { air_date: day(airDate), season_number: season, episode_number: episode, name: "Homeward" });
   const follow = async (tmdbId: number, changes: Partial<TrackedItemDocument> = {}) =>
     (await items()).insertOne({
       userId,
@@ -67,7 +62,10 @@ describe.skipIf(!hasTestDatabase)("The daily check for new episodes", () => {
     useTestDatabase();
     process.env.CRON_SECRET = "a-secret-for-the-daily-check";
     process.env.MASTER_ENCRYPTION_KEY = "0123456789abcdef".repeat(4);
-    internet.mockRejectedValue(new Error("no internet"));
+    internet.mockImplementation(async (url) => {
+      const id = Number(/\/tv\/(\d+)\?/.exec(String(url))?.[1]);
+      return Response.json({ id, name: `Series ${id}`, last_episode_to_air: last.get(id) ?? null });
+    });
   });
   beforeEach(async () => {
     await (await getDb()).collection("users").insertOne({
@@ -83,6 +81,7 @@ describe.skipIf(!hasTestDatabase)("The daily check for new episodes", () => {
   });
   afterEach(async () => {
     internet.mockClear();
+    last.clear();
     for (const name of ["users", "tracked_items", "notifications", "metadata_cache"]) {
       await (await getDb()).collection(name).deleteMany({});
     }
@@ -142,7 +141,8 @@ describe.skipIf(!hasTestDatabase)("The daily check for new episodes", () => {
 
     expect(await told()).toEqual(["New Episode: Series 1"]);
     // Only on the site. Nothing is sent to a phone
-    expect(internet).not.toHaveBeenCalled();
+    // Nothing goes to a phone
+    for (const [url] of internet.mock.calls) expect(String(url)).toMatch(/^https:\/\/api\.themoviedb\.org\//);
     expect((await saved(1)).status).toBe("currently_watching");
   });
 

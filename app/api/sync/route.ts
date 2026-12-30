@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { renewSession, requireSession } from "@/lib/auth/session";
 import { handleApiError } from "@/lib/errors/app-error";
+import { checkInPassing } from "@/lib/services/check-in-passing";
 import { SyncService } from "@/lib/services/sync.service";
 import { readJson } from "@/lib/utils/read-json";
 import { syncSchema } from "@/lib/validations/sync.schema";
@@ -13,6 +14,7 @@ export async function GET() {
   try {
     const session = await requireSession();
     await renewSession(session);
+    checkInPassing(session);
 
     const data = await SyncService.getAccount(session.user);
     return NextResponse.json({ success: true, data });
