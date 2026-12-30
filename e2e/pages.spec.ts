@@ -99,6 +99,8 @@ test("the open list of seasons can be read, and works with a press and with the 
   await viewer.picture("seasons-open");
   // Whatever is further down is scrolled to first
   for (const option of await options.all()) await viewer.canRead(option);
+  // A mouse that comes in and moves on
+  await at.season("Season 6").hover();
   await at.season("Season 7").hover();
   await viewer.canRead(at.season("Season 7"));
   await viewer.picture("seasons-one-pressed");

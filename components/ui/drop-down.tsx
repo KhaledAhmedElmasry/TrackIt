@@ -1,6 +1,6 @@
 "use client";
 
-import { type KeyboardEvent, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { type KeyboardEvent, type PointerEvent as Move, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { findTyped } from "./find-typed";
 import { Icon } from "./icon";
 
@@ -23,7 +23,7 @@ interface Open {
 /** Letters that come sooner after each other than this, in milliseconds, are one word. */
 const ONE_WORD = 700;
 const OPTION = 44;
-const HIGHEST = 8.5 * OPTION;
+const HIGHEST = 10.5 * OPTION;
 /** What the search at the top and the menu at the bottom of a phone cover, with some room. */
 const COVERED = 104;
 
@@ -37,6 +37,8 @@ export function DropDown<Value extends string | number>({ label, options, value,
   const box = useRef<HTMLSpanElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const typed = useRef({ letters: "", at: 0 });
+  /** Where the mouse was last seen over the open list. */
+  const mouse = useRef<string | null>(null);
   const [open, setOpen] = useState<Open | null>(null);
   const isOpen = open !== null;
   const current = open?.current;
@@ -60,31 +62,37 @@ export function DropDown<Value extends string | number>({ label, options, value,
 
   const goTo = (place: number) => {
     const next = Math.min(Math.max(place, 0), last);
+    if (!isOpen) mouse.current = null;
     setOpen((before) => ({ ...(before ?? roomFor(box.current!, options.length)), current: next }));
+  };
+  /** A browser also tells of a move when the list opens or scrolls under a mouse that lies still. */
+  const follow = ({ clientX, clientY }: Move, place: number) => {
+    const before = mouse.current;
+    mouse.current = `${clientX} ${clientY}`;
+    if (before !== null && before !== mouse.current && place !== current) goTo(place);
   };
   const choose = (place: number) => {
     setOpen(null);
     if (place !== chosen) onChange(options[place].value);
   };
 
-  const type = (letter: string) => {
-    const { letters, at } = typed.current;
-    const word = Date.now() - at < ONE_WORD ? letters + letter : letter;
-    typed.current = { letters: word, at: Date.now() };
+  const isTyping = (now: number) => typed.current.letters !== "" && now - typed.current.at < ONE_WORD;
+  const type = (letter: string, now: number) => {
+    const word = isTyping(now) ? typed.current.letters + letter : letter;
+    typed.current = { letters: word, at: now };
     const from = current ?? chosen;
     goTo(findTyped(word, options.map((option) => option.label), from) ?? from);
   };
-  const isTyping = () => typed.current.letters !== "" && Date.now() - typed.current.at < ONE_WORD;
 
   const press = (event: KeyboardEvent) => {
-    const { key, ctrlKey, altKey, metaKey } = event;
+    const { key, ctrlKey, altKey, metaKey, timeStamp } = event;
     if (ctrlKey || altKey || metaKey) return;
 
     if (key === "Tab") {
       if (current !== undefined) choose(current);
       return;
     }
-    if (key.length === 1 && (key !== " " || isTyping())) type(key);
+    if (key.length === 1 && (key !== " " || isTyping(timeStamp))) type(key, timeStamp);
     else if (key === "Home") goTo(0);
     else if (key === "End") goTo(last);
     else if (key === "ArrowDown") goTo(current === undefined ? chosen : current + 1);
@@ -138,7 +146,7 @@ export function DropDown<Value extends string | number>({ label, options, value,
               role="option"
               aria-selected={place === chosen}
               data-current={place === current || undefined}
-              onPointerMove={() => place !== current && goTo(place)}
+              onPointerMove={(event) => follow(event, place)}
               onClick={() => choose(place)}
               className="flex min-h-11 items-center justify-between gap-6 rounded-control px-4 aria-selected:font-bold aria-selected:text-main data-current:bg-text/12"
             >

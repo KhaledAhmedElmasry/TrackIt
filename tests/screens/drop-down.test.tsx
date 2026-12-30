@@ -26,10 +26,7 @@ beforeEach(() => {
   render(<Example />);
   button().focus();
 });
-afterEach(() => {
-  vi.useRealTimers();
-  cleanup();
-});
+afterEach(cleanup);
 
 describe("A drop-down list", () => {
   it("shows what is chosen, and all options once it is pressed", () => {
@@ -83,6 +80,24 @@ describe("A drop-down list", () => {
     expect(list()).toBeNull();
   });
 
+  it("follows a mouse that moves, and not one that lies still while the list scrolls under it", () => {
+    const moveTo = (name: string, clientY: number) =>
+      fireEvent.pointerMove(screen.getByRole("option", { name }), { clientX: 50, clientY });
+    press("Enter");
+    moveTo("Season 3", 200);
+    moveTo("Season 10", 240);
+    expect(current()).toBe("Season 10");
+    press("End");
+    // Safari tells of a move whenever something else comes to lie under the mouse
+    moveTo("Season 12", 240);
+    expect(current()).toBe("Specials");
+
+    // The list opens where the mouse happens to be
+    press("Escape", "Enter");
+    moveTo("Season 12", 260);
+    expect(current()).toBe("Season 2");
+  });
+
   it.each(["Enter", " ", "ArrowUp", "ArrowDown"])("opens with the key “%s”", (key) => {
     press(key);
     expect(current()).toBe("Season 2");
@@ -115,10 +130,9 @@ describe("A drop-down list", () => {
     expect(current()).toBe(label);
   });
 
-  it("begins a new word after a pause", () => {
-    vi.useFakeTimers();
+  it("begins a new word after a pause", async () => {
     press("1");
-    vi.advanceTimersByTime(1000);
+    await new Promise((resolve) => setTimeout(resolve, 800));
     press("3");
     expect(current()).toBe("Season 3");
   });
