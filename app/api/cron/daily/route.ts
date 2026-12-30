@@ -26,7 +26,8 @@ function secretMatches(provided: string | null, expected: string): boolean {
  * 2. Deduplicates TMDB calls across users to preserve free API quotas.
  * 3. Updates status from "watched" to "currently_watching" when new episodes air.
  * 4. Adds a notification on the site for each new episode.
- * 5. Cleans up unverified accounts > 7 days, read notifications > 30 days, expired sessions & tokens.
+ * 5. Cleans up read notifications > 30 days, expired sessions & tokens. With ?accounts=delete
+ *    also accounts that were not confirmed within 7 days, which can not be undone.
  *
  * Protected by CRON_SECRET bearer token.
  */
@@ -164,13 +165,16 @@ export async function GET(req: NextRequest) {
     // --- Step 3: Maintenance Cleanups ---
     const now = new Date();
 
-    // 1. Delete unverified accounts older than 7 days, along with their data
+    // 1. Delete unverified accounts older than 7 days, along with their data. Only when asked to
+    const deletesAccounts = req.nextUrl.searchParams.get("accounts") === "delete";
     const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-    const staleUserIds = await db
-      .collection<UserDocument>("users")
-      .find({ isVerified: false, createdAt: { $lt: sevenDaysAgo } }, { projection: { _id: 1 } })
-      .map((u) => u._id!)
-      .toArray();
+    const staleUserIds = deletesAccounts
+      ? await db
+          .collection<UserDocument>("users")
+          .find({ isVerified: false, createdAt: { $lt: sevenDaysAgo } }, { projection: { _id: 1 } })
+          .map((u) => u._id!)
+          .toArray()
+      : [];
     const unverifiedUsersResult = await db.collection("users").deleteMany({ _id: { $in: staleUserIds } });
     await Promise.all([
       db.collection("sessions").deleteMany({ userId: { $in: staleUserIds } }),

@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { readFileSync } from "node:fs";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { ObjectId } from "mongodb";
@@ -31,9 +32,9 @@ describe.skipIf(!hasTestDatabase)("The daily check for new episodes", () => {
       .map(({ title }) => title)
       .toArray();
 
-  const run = async () => {
+  const run = async (query = "") => {
     const headers = { authorization: `Bearer ${process.env.CRON_SECRET}` };
-    const response = await GET(new NextRequest("http://localhost/api/cron/daily", { headers }));
+    const response = await GET(new NextRequest(`http://localhost/api/cron/daily${query}`, { headers }));
     expect(response.status).toBe(200);
   };
 
@@ -87,6 +88,31 @@ describe.skipIf(!hasTestDatabase)("The daily check for new episodes", () => {
     }
   });
   afterAll(removeTestDatabase);
+
+  it("runs once a day by itself", () => {
+    expect(JSON.parse(readFileSync("vercel.json", "utf8")).crons).toEqual([
+      { path: "/api/cron/daily", schedule: expect.stringMatching(/^\d+ \d+ \* \* \*$/) },
+    ]);
+  });
+
+  it("deletes accounts that were never confirmed only when it is told to", async () => {
+    const users = (await getDb()).collection("users");
+    const never = { email: "never@example.com", isVerified: false, createdAt: daysAgo(8) };
+    await users.insertOne(never);
+    await run();
+    expect(await users.countDocuments({ email: never.email })).toBe(1);
+    await run("?accounts=delete");
+    expect(await users.countDocuments({ email: never.email })).toBe(0);
+    expect(await users.countDocuments({})).toBe(1);
+  });
+
+  it("says which episode is new", async () => {
+    await airs(1, daysAgo(1));
+    await follow(1, { lastSeenAiredEpisode: { seasonNumber: 2, episodeNumber: 7 } });
+    await run();
+    const told = await (await getDb()).collection("notifications").findOne({ userId });
+    expect(told).toMatchObject({ tmdbId: 1, mediaType: "tv", seasonNumber: 2, episodeNumber: 8, episodeName: "Homeward" });
+  });
 
   it("says nothing on the first day about series that were just added", async () => {
     await airs(1, daysAgo(900));

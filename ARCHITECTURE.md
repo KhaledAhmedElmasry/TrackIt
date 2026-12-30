@@ -130,13 +130,16 @@ To allow thousands of titles and tens of thousands of episodes per user without 
 - Idempotent and resumable in batches to remain under Vercel serverless execution limits and Atlas ~100 ops/sec.
 - Deduplicates tracked series across users, fetching TMDB updates with one user's decrypted key and adding a notification on the site for each new episode. Nothing is sent to a phone.
 - What counts as a new episode is in `lib/utils/new-episode.ts`. The first check of a series only remembers its last episode, unless it aired since the series was added. Watched episodes, specials and series that are dropped or on hold are never announced.
-- Performs automated cleanup of unverified accounts (>7 days), read notifications (>30 days), and expired tokens.
+- Performs automated cleanup of read notifications (>30 days) and expired tokens. Unverified accounts (>7 days) are only deleted with `?accounts=delete`.
 
 ---
 
 ## 7. Sync with Forgaya
 
-[Forgaya](https://github.com/KhaledAhmedElmasry/forgaya) is the Windows app that plays the user's own files. It signs in with the same account through `/api/auth/*` and then uses two calls. It never opens the database.
+[Forgaya](https://github.com/KhaledAhmedElmasry/forgaya) is the Windows app that plays the user's own files. It signs in with the same account through `/api/auth/*` and then uses the calls below. It never opens the database.
+
+- **Signing in** goes through the viewer's own browser, as RFC 8252 says for desktop apps. Forgaya opens `/connect` with a PKCE challenge and an address on `127.0.0.1` where it listens. After the viewer agrees, the browser takes a code there, and Forgaya changes it at `POST /api/auth/app/session` for a session of its own. A code is good once, for two minutes, for one address, and only together with Forgaya's secret. Only its hash is kept, in `app_sign_ins`. Somebody who is signed in already has to press *Continue*, because any program on the computer can open the page.
+- **Notifications** are the same ones on the site and in Forgaya: `/api/notifications` for the list, and `notify` of each series in `/api/sync` for the switch.
 
 - `GET /api/sync` gives the whole account: each title with its watched marks, its places, when it was added and when it last changed.
 - `POST /api/sync` takes what changed, at most 100 titles and 2,000 videos. It **sets** `watched` to a value and never toggles it, so sending the same thing twice changes nothing.

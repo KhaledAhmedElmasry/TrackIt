@@ -26,6 +26,11 @@ export class Viewer {
     private readonly info: TestInfo
   ) {}
 
+  /** The email of the account. */
+  get address() {
+    return this.email;
+  }
+
   async signUp() {
     await this.db.collection("rate_limits").deleteMany({});
     this.email = `viewer-${Date.now()}@example.com`;
@@ -159,7 +164,7 @@ export const test = base.extend<{ viewer: Viewer }, { db: Db }>({
     page.on("pageerror", (error) => problems.push(error.message));
     // Nothing may leave this computer. Posters are drawn here
     await page.context().route(
-      (url) => url.hostname !== "localhost",
+      (url) => !["localhost", "127.0.0.1"].includes(url.hostname),
       (route) => {
         const address = route.request().url();
         if (address.startsWith("https://image.tmdb.org/")) {
