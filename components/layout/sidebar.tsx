@@ -9,7 +9,7 @@ import { describeLink, MENU, type MenuLink, type MenuProps, SETTINGS } from "./m
 /** The menu of a wide window, in a panel that floats beside the page. */
 export function Sidebar({ unread }: MenuProps) {
   return (
-    <div className="fixed top-[30px] bottom-[30px] left-4 z-30 hidden w-[202px] flex-col overflow-y-auto rounded-panel border border-line bg-deep px-[11px] pt-[23px] pb-[15px] md:flex">
+    <div className="fixed top-[30px] bottom-[30px] left-4 z-30 hidden w-[202px] flex-col overflow-y-auto glass rounded-panel px-[11px] pt-[23px] pb-[15px] md:flex">
       <Link href="/" className="mb-[28px] self-start rounded-item pr-1 pl-[14px]">
         <Logo />
       </Link>
@@ -31,10 +31,9 @@ function SidebarLink({ link, unread }: { link: MenuLink } & MenuProps) {
       href={link.href}
       aria-current={current}
       aria-label={label}
-      className="group relative flex h-[42px] shrink-0 items-center gap-[11px] rounded-item pr-1.5 pl-[14px] hover:bg-raised aria-[current=page]:bg-main/14 aria-[current=page]:font-bold aria-[current=page]:text-main"
+      className="group relative flex h-11 shrink-0 items-center gap-[11px] rounded-control pr-1.5 pl-[14px] font-medium transition-colors duration-[140ms] hover:not-aria-[current=page]:bg-text/8 aria-[current=page]:pressed aria-[current=page]:font-bold aria-[current=page]:text-main"
     >
-      <span className="absolute left-0 hidden h-6 w-1 rounded-full bg-main group-aria-[current=page]:block" />
-      <span className="opacity-75 group-aria-[current=page]:opacity-100">
+      <span className="opacity-85 group-aria-[current=page]:opacity-100">
         <Icon name={link.icon} />
       </span>
       {link.name}

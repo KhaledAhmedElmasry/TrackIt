@@ -23,16 +23,16 @@ export function EpisodeRow({ episode, isWatched, isNext, onMark, onUpToHere }: E
   return (
     <li
       aria-current={isNext || undefined}
-      className="group relative flex min-h-[84px] items-center rounded-item bg-surface py-2.5 pr-1.5 pl-3 aria-current:bg-raised md:pr-3.5 md:pl-0"
+      className="group relative flex min-h-[84px] items-center raised rounded-item border border-transparent py-2.5 pr-1.5 pl-3 aria-current:border-main/45 md:pr-3.5 md:pl-0"
     >
-      {isNext && <span className="absolute left-0 h-[52px] w-1 rounded-full bg-main" />}
+      {isNext && <span className="absolute -left-px h-[52px] w-1 rounded-full bg-main" />}
       <span aria-hidden="true" className={`w-16 shrink-0 text-center font-bold text-xl max-md:hidden ${QUIET}`}>
         {episodeNumber}
       </span>
-      <span className="relative block h-16 w-[114px] shrink-0 overflow-hidden rounded-control bg-raised group-aria-current:bg-surface">
+      <span className="relative block h-16 w-[114px] shrink-0 overflow-hidden rounded-inner bg-deep/50">
         <Poster path={stillPath} mediaType="tv" kind="still" />
       </span>
-      <div className="mx-3.5 flex min-w-0 flex-1 justify-between gap-x-6 max-md:flex-col md:mx-5 md:self-start md:pt-1">
+      <div className="mx-3.5 flex min-w-0 flex-1 justify-between gap-x-6 max-lg:flex-col md:mx-5 lg:self-start lg:pt-1">
         <div className="min-w-0 max-w-[640px]">
           <p className="flex gap-1 font-bold text-[15px] leading-[22px] md:text-[17px]">
             <span className="shrink-0 md:hidden">{episodeNumber}.</span>
@@ -46,7 +46,7 @@ export function EpisodeRow({ episode, isWatched, isNext, onMark, onUpToHere }: E
             </p>
           )}
         </div>
-        <div className="flex shrink-0 flex-col whitespace-nowrap text-sm leading-[22px] md:items-end">
+        <div className="flex shrink-0 flex-col whitespace-nowrap text-sm leading-[22px] max-lg:flex-row max-lg:flex-wrap max-lg:items-center max-lg:gap-x-4 lg:items-end">
           {!isAired ? (
             <p className="font-bold">{airDate ? `Airs ${shortDate(airDate)}` : "No date yet"}</p>
           ) : (
@@ -56,7 +56,7 @@ export function EpisodeRow({ episode, isWatched, isNext, onMark, onUpToHere }: E
             <button
               type="button"
               onClick={onUpToHere}
-              className="min-h-11 rounded-control font-bold text-main transition-colors hover:text-text max-md:-mb-2 max-md:self-start md:min-h-7"
+              className="min-h-11 rounded-control font-bold text-main transition-colors hover:text-text max-lg:-my-2.5 lg:min-h-7"
             >
               Watched up to here
             </button>

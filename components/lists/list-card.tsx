@@ -17,13 +17,13 @@ export function ListCard({ title }: { title: Library["items"][number] }) {
     >
       <span className="pointer-events-none absolute inset-x-0 top-0 aspect-2/3 font-bold text-sm">
         {rating !== null && rating !== undefined && (
-          <span className="absolute top-2.5 right-2.5 rounded-control bg-deep/85 px-2.5 py-1 text-main">
+          <span className="absolute top-2.5 right-2.5 glass-thick rounded-inner px-2.5 py-1 text-main">
             <span className="sr-only">My rating: </span>
             <span>{rating}</span>
           </span>
         )}
         {override && (
-          <span className="absolute bottom-2.5 left-2.5 rounded-control bg-deep/85 px-2.5 py-1">
+          <span className="absolute bottom-2.5 left-2.5 glass-thick rounded-inner px-2.5 py-1">
             {PUT_AWAY[override]}
           </span>
         )}

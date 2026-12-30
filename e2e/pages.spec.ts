@@ -42,6 +42,8 @@ test("a new account, from signing up to the first title", async ({ page, viewer 
 });
 
 test("the pages of a full account", async ({ page, viewer }) => {
+  await viewer.has("movie", 207);
+  await viewer.has("tv", 105, watching([1, 3]));
   await viewer.has("tv", 101, { ...watching([1, 8]), rating: 8.5 });
   await viewer.has("tv", 102, watching([1, 6]));
   await viewer.has("tv", 103, watching([1, 10]));
@@ -50,8 +52,8 @@ test("the pages of a full account", async ({ page, viewer }) => {
   await viewer.has("movie", 206);
   const now = Date.now();
   await viewer.hears(
-    { tmdbId: 102, title: "Foggy Harbor", message: "Season 1, episode 7 is out: The Map Room", createdAt: new Date(now - 7_200_000) },
-    { tmdbId: 101, title: "Northern Lights", message: "Season 2, episode 1 is out: Quiet Water", createdAt: new Date(now - 90_000_000) }
+    { tmdbId: 102, title: "Foggy Harbor", message: 'Season 1, Episode 7 "The Map Room" is now available.', createdAt: new Date(now - 7_200_000) },
+    { tmdbId: 101, title: "Northern Lights", message: 'Season 2, Episode 1 "Quiet Water" is now available.', createdAt: new Date(now - 90_000_000) }
   );
 
   await page.goto("/");
@@ -61,7 +63,7 @@ test("the pages of a full account", async ({ page, viewer }) => {
 
   await page.goto("/lists");
   await expect(page.getByRole("link", { name: /Foggy Harbor/ }).first()).toBeVisible();
-  await viewer.picture("lists");
+  await viewer.picture("lists", true);
 
   await page.goto("/notifications");
   await expect(page.getByText("Foggy Harbor").first()).toBeVisible();
@@ -74,6 +76,13 @@ test("the pages of a full account", async ({ page, viewer }) => {
   await page.goto("/title/movie/201");
   await expect(page.getByText("A Thousand Kites: Headwind")).toBeVisible();
   await viewer.picture("movie", true);
+
+  await page.goto("/title/tv/105");
+  await expect(page.getByText("3 of 20 watched")).toBeVisible();
+  await viewer.picture("series-long-name", true);
+  await page.goto("/title/movie/207");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await viewer.picture("movie-long-name");
 });
 
 test("the search at the top finds a title and adds it", async ({ page, viewer }) => {

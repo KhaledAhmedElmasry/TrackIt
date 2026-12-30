@@ -13,16 +13,16 @@ export function TitleBar() {
     else router.push("/");
   };
   return (
-    <div className="flex items-center justify-between">
+    <div className="beside-search flex items-center justify-between max-md:pt-4">
       <button
         type="button"
         onClick={goBack}
-        className="-ml-1 flex min-h-11 items-center gap-1.5 pr-3 font-bold text-main transition-colors hover:text-text"
+        className="glass flex min-h-11 items-center gap-1.5 rounded-full pr-5 pl-3 font-bold transition-[scale,color] duration-[140ms] hover:text-main active:scale-96"
       >
         <Icon name="back" size={20} />
         Back
       </button>
-      <Link href="/search" aria-label="Search" className="-mr-2.5 flex size-11 items-center justify-center md:hidden">
+      <Link href="/search" aria-label="Search" className="glass flex size-11 items-center justify-center rounded-full md:hidden">
         <Icon name="search" />
       </Link>
     </div>

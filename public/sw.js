@@ -125,6 +125,11 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // Signing in to Forgaya: every address is used once, and it needs the network
+  if (url.pathname.startsWith("/connect")) {
+    return;
+  }
+
   // Navigation requests (HTML pages): Network-first falling back to cached shell
   if (request.mode === "navigate") {
     event.respondWith(

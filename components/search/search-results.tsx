@@ -137,7 +137,7 @@ function Results({ query }: { query: string }) {
       </PosterGrid>
 
       {chosen.length > 0 && (
-        <div className="fixed inset-x-4 bottom-28 z-20 mx-auto max-w-[360px] rounded-card border border-line bg-deep p-3 md:bottom-8 md:left-[250px]">
+        <div className="fixed inset-x-4 bottom-28 z-20 mx-auto max-w-[360px] glass-thick rounded-card p-3 md:bottom-8 md:left-[250px]">
           <Button
             isWide
             icon="plus"
@@ -200,7 +200,7 @@ function AddMark({ title, onPress }: { title: string; onPress: () => void }) {
       onClick={onPress}
       className={`group/add rounded-full ${CORNER}`}
     >
-      <span className={`${ROUND} border-line bg-deep/85 transition-colors group-hover/add:border-main group-hover/add:text-main`}>
+      <span className={`${ROUND} glass-thick transition-colors group-hover/add:text-main`}>
         <Icon name="plus" size={18} />
       </span>
     </button>

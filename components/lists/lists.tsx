@@ -38,7 +38,7 @@ export function Lists() {
   const { library, problem, refresh } = useLibrary();
 
   return (
-    <Page title="My lists">
+    <Page title="My lists" isBesideSearch>
       {library ? (
         <Shelves library={library} />
       ) : !user && !isSigningIn ? (

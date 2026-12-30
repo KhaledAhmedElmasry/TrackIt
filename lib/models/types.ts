@@ -54,6 +54,8 @@ export interface UserDocument {
   keys?: {
     tmdb?: EncryptedKeyData;
   };
+  /** When somebody last looked for new episodes of this viewer's series. */
+  episodesCheckedAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -122,6 +124,17 @@ export interface SessionDocument {
   userId: ObjectId;
   userAgent?: string;
   ip?: string;
+  expiresAt: Date; // Indexed with MongoDB TTL
+  createdAt: Date;
+}
+
+/** The viewer let Forgaya sign in, and it did not fetch its sign-in yet. */
+export interface AppSignInDocument {
+  _id?: ObjectId;
+  codeHash: string; // SHA-256 hash of the code that the browser takes to Forgaya
+  userId: ObjectId;
+  redirectUri: string;
+  codeChallenge: string;
   expiresAt: Date; // Indexed with MongoDB TTL
   createdAt: Date;
 }

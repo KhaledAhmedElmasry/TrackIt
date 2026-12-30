@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkNewEpisode } from "@/lib/utils/new-episode";
+import { checkNewEpisode, newsMessage } from "@/lib/utils/new-episode";
 import type { SeasonWatchRange, StatusOverride, WatchStatus } from "@/lib/models/types";
 
 const TODAY = "2026-12-29";
@@ -83,5 +83,22 @@ describe("Whether an episode is news", () => {
     });
     // Too old for a notification, but there is still something to watch
     expect(check({ status: "watched", watched }, aired("2026-12-10"))).toEqual({ isNews: false, startsAgain: true });
+  });
+});
+
+describe("What a notification says", () => {
+  const latest = { seasonNumber: 2, episodeNumber: 5, name: "Quiet Water" };
+
+  it.each([
+    ["one episode", { seasonNumber: 2, episodeNumber: 4 }, 'Season 2, Episode 5 "Quiet Water" is now available.'],
+    ["the first time", null, 'Season 2, Episode 5 "Quiet Water" is now available.'],
+    ["what came while nobody looked", { seasonNumber: 2, episodeNumber: 2 }, "Season 2, Episodes 3 to 5 are now available."],
+    ["a new season that came at once", { seasonNumber: 1, episodeNumber: 10 }, "Season 2, Episodes 1 to 5 are now available."],
+  ])("names %s", (_, seen, message) => {
+    expect(newsMessage(latest, seen)).toBe(message);
+  });
+
+  it("does without the name of an episode", () => {
+    expect(newsMessage({ ...latest, name: "" }, null)).toBe("Season 2, Episode 5 is now available.");
   });
 });

@@ -114,6 +114,7 @@ describe.skipIf(!hasTestDatabase)("Syncing with Forgaya", () => {
           watched: false,
           watchedEpisodes: [{ season: 1, ranges: [[1, 1]] }],
           positions: [{ season: 1, episode: 2, seconds: 60, length: 2700, at: 1000 }],
+          notify: true,
         },
       ]);
     });

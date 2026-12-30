@@ -59,6 +59,11 @@ export async function ensureIndexes(dbOverride?: Db): Promise<void> {
     { expireAfterSeconds: 0, name: "idx_ratelimit_ttl" }
   );
 
+  // Codes that sign Forgaya in, with automatic TTL
+  const appSignIns = db.collection("app_sign_ins");
+  await appSignIns.createIndex({ codeHash: 1 }, { unique: true, name: "idx_app_sign_in_code" });
+  await appSignIns.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0, name: "idx_app_sign_in_ttl" });
+
   // 5. Shared TMDB metadata cache with automatic TTL
   const metadataCache = db.collection("metadata_cache");
   await metadataCache.createIndex({ cacheKey: 1 }, { unique: true, name: "idx_cache_key" });

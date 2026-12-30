@@ -17,6 +17,7 @@ Trackema (TrackIt until December 2026) is a single Next.js App Router app (UI an
 - **Home knows what is next.** The first card offers the next episode of a series in progress, *Watching now* shows all of them, *Coming soon* the dates of new episodes, and *My lists* how much is on each list.
 - **New-episode notifications.** A daily job checks your series and adds a notification on the site. Nothing is sent to your phone, and each series has its own switch.
 - **Ratings** from 0 to 10, with up to two decimals.
+- **One sign-in, one bell.** Forgaya signs in through the website, without a password of its own, and shows the same notifications and switches.
 - **In sync with [Forgaya](https://github.com/KhaledAhmedElmasry/forgaya)**, the Windows app for your own movies and series. Sign in there with the same account: what you watch on your PC is marked here, and what you tick here is marked there. A title you stopped in the middle is under *Watching*.
 - **Accounts without lock-in.** Email verification and password reset by email, plus 10 one-time recovery codes in case email never arrives. Export and import your whole library as JSON.
 - **Fast and installable.** Installs as a PWA; pages render instantly from an on-device cache and refresh in the background; read-only offline mode.
@@ -122,6 +123,7 @@ app/
                        notifications, profile, title/[type]/[id]
   (auth)/              login, signup, verify-email, forgot-password, reset-password
   styles/tokens.css    The palette, the only place with colors
+  styles/look.css      The glass look, made from the palette
   globals.css          What holds for every page
   manifest.ts          PWA manifest
 components/
@@ -157,11 +159,11 @@ e2e/                   Tests in real browsers
 
 ### Daily job
 
-`GET /api/cron/daily` checks followed series for newly aired episodes, adds the notifications, and cleans up (unverified accounts older than 7 days, read notifications older than 30 days, expired sessions and tokens). It must be called once a day with `Authorization: Bearer <CRON_SECRET>`, for example by a Vercel Cron entry in `vercel.json`:
+`GET /api/cron/daily` checks followed series for newly aired episodes, adds the notifications, and cleans up (read notifications older than 30 days, expired sessions and tokens). [vercel.json](vercel.json) has Vercel call it once a day, between 08:00 and 09:00 UTC, with the `CRON_SECRET` of the project. **Settings → Cron Jobs** in Vercel shows it and its last runs.
 
-```json
-{ "crons": [{ "path": "/api/cron/daily", "schedule": "0 8 * * *" }] }
-```
+With `?accounts=delete` it also deletes accounts that were not confirmed within 7 days, with everything in them. The daily run does not do that.
+
+The same check also runs for a viewer who comes by, at most every 6 hours, so nothing is lost when a daily run does not happen.
 
 To run it by hand:
 

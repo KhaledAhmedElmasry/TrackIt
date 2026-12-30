@@ -1,8 +1,8 @@
 const LARGE =
-  "flex min-h-11 flex-1 flex-col items-center justify-center rounded-control bg-surface px-3 py-1.5 font-bold transition-colors hover:not-aria-pressed:bg-raised aria-pressed:bg-main aria-pressed:text-deep md:flex-none md:flex-row md:gap-3.5 md:px-[22px]";
+  "flex min-h-11 flex-1 flex-col items-center justify-center rounded-inner px-3 py-1.5 font-semibold text-text/80 transition-colors duration-[140ms] hover:text-text aria-pressed:raised aria-pressed:text-main md:flex-none md:flex-row md:gap-2.5 md:px-[18px] md:text-[15px]";
 /** Words on a phone, and large buttons in a wider window. */
 const QUIET_ON_PHONE =
-  "min-h-11 px-3 text-[15px] transition-colors first:pl-0 max-md:text-info max-md:aria-pressed:font-bold max-md:aria-pressed:text-main md:rounded-control md:bg-surface md:px-[22px] md:first:pl-[22px] md:font-bold md:text-base md:aria-pressed:bg-main md:aria-pressed:text-deep md:hover:not-aria-pressed:bg-raised";
+  "min-h-11 px-3 text-[15px] transition-colors first:pl-0 max-md:text-info max-md:aria-pressed:font-bold max-md:aria-pressed:text-main md:rounded-inner md:px-[18px] md:font-semibold md:text-text/80 md:first:pl-[18px] md:hover:text-text md:aria-pressed:raised md:aria-pressed:text-main";
 
 interface ChoiceProps<Value> {
   /** What is chosen here, for a screen reader. */
@@ -23,7 +23,7 @@ export function Choice<Value extends string | null>({
   isQuietOnPhone = false,
 }: ChoiceProps<Value> & { isQuietOnPhone?: boolean }) {
   return (
-    <div role="group" aria-label={label} className={`flex md:gap-2.5 ${isQuietOnPhone ? "gap-1" : "gap-2"}`}>
+    <div role="group" aria-label={label} className={`flex gap-1 rounded-item md:pressed md:p-[5px] ${isQuietOnPhone ? "" : "max-md:pressed max-md:p-[5px]"}`}>
       {options.map((option) => (
         <button
           key={option.label}
@@ -32,8 +32,8 @@ export function Choice<Value extends string | null>({
           onClick={() => onChange(option.value)}
           className={isQuietOnPhone ? QUIET_ON_PHONE : LARGE}
         >
-          <span className={isQuietOnPhone ? "" : "order-2 text-[13px] md:order-none md:text-base"}>{option.label}</span>
-          {option.count !== undefined && <span className="text-lg md:text-base md:opacity-70">{option.count}</span>}
+          <span className={isQuietOnPhone ? "" : "order-2 text-[13px] md:order-none md:text-[15px]"}>{option.label}</span>
+          {option.count !== undefined && <span className="text-lg md:text-[13px] md:opacity-80">{option.count}</span>}
         </button>
       ))}
     </div>
