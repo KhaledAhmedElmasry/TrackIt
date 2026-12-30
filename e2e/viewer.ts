@@ -90,6 +90,8 @@ export class Viewer {
 
   /** Keeps a picture of the screen, to look at after the run. Everything has to fit into the window. */
   async picture(name: string, fullPage = false) {
+    // A page that is still sliding in stands beside its place
+    await expect.poll(() => this.page.evaluate(isMoving), { message: `${name} is still moving` }).toBe(false);
     const width = await this.page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
     expect(width[0], `${name} is wider than the window`).toBeLessThanOrEqual(width[1]);
     if (fullPage) expect(await this.page.evaluate(partOfTheWindow), `${name} leaves the window empty`).toBeGreaterThan(0.9);
@@ -133,6 +135,13 @@ export class Viewer {
     const answer = await this.page.request.post(path, { data });
     expect(answer.ok(), `${path} answered ${answer.status()}`).toBe(true);
   }
+}
+
+/** In the browser: something is on its way to its place. What turns until an answer comes does not count. */
+function isMoving(): boolean {
+  return document
+    .getAnimations()
+    .some((one) => one.playState === "running" && one.effect?.getComputedTiming().endTime !== Infinity);
 }
 
 /** In the browser: words and buttons that leave the window, are cut off without a sign, or are too small to press. */
