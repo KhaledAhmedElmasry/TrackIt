@@ -115,8 +115,19 @@ describe.skipIf(!hasTestDatabase)("Syncing with Forgaya", () => {
           watchedEpisodes: [{ season: 1, ranges: [[1, 1]] }],
           positions: [{ season: 1, episode: 2, seconds: 60, length: 2700, at: 1000 }],
           notify: true,
+          title: "Northern Lights",
+          posterPath: "/copper.jpg",
         },
       ]);
+    });
+
+    it("gives a series its name and poster, for Forgaya's list of switches", async () => {
+      const snapshot = { title: "Harbor Nights", posterPath: "/harbor.jpg" };
+      await TrackingService.addTitle({ userId, tmdbId: 202, mediaType: "tv", notify: true, snapshot });
+      await addToList(101, "movie");
+      const { items: given } = (await read()).data;
+      expect(given[0]).toMatchObject({ tmdbId: 202, title: "Harbor Nights", posterPath: "/harbor.jpg" });
+      expect(given[1]).not.toHaveProperty("title");
     });
 
     it("reads titles from before there were places, and titles on hold", async () => {
