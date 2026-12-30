@@ -23,13 +23,13 @@ export function EpisodeRow({ episode, isWatched, isNext, onMark, onUpToHere }: E
   return (
     <li
       aria-current={isNext || undefined}
-      className="group relative flex min-h-[84px] items-center rounded-item bg-surface py-2.5 pr-1.5 pl-3 aria-current:bg-raised md:pr-3.5 md:pl-0"
+      className="group relative flex min-h-[84px] items-center raised rounded-item border border-transparent py-2.5 pr-1.5 pl-3 aria-current:border-main/45 md:pr-3.5 md:pl-0"
     >
-      {isNext && <span className="absolute left-0 h-[52px] w-1 rounded-full bg-main" />}
+      {isNext && <span className="absolute -left-px h-[52px] w-1 rounded-full bg-main" />}
       <span aria-hidden="true" className={`w-16 shrink-0 text-center font-bold text-xl max-md:hidden ${QUIET}`}>
         {episodeNumber}
       </span>
-      <span className="relative block h-16 w-[114px] shrink-0 overflow-hidden rounded-control bg-raised group-aria-current:bg-surface">
+      <span className="relative block h-16 w-[114px] shrink-0 overflow-hidden rounded-inner bg-deep/50">
         <Poster path={stillPath} mediaType="tv" kind="still" />
       </span>
       <div className="mx-3.5 flex min-w-0 flex-1 justify-between gap-x-6 max-md:flex-col md:mx-5 md:self-start md:pt-1">

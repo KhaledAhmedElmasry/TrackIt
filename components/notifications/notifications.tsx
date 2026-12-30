@@ -86,7 +86,7 @@ export function Notifications() {
       {isEmpty ? (
         <EmptyState icon="bell" title="Nothing new" text="New episodes of the series you are notified about show up here." />
       ) : (
-        <ul className="flex flex-col gap-2.5">
+        <ul className="flex flex-col gap-3">
           {notifications.map((one) => (
             <NotificationRow
               key={one._id}

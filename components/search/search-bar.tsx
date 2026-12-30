@@ -60,9 +60,9 @@ export function SearchBar() {
         // Puts the keyboard of a phone away, so the results can be seen
         box.current?.blur();
       }}
-      className="group relative min-w-0 flex-1"
+      className="group relative min-w-0 flex-1 lg:max-w-[380px]"
     >
-      <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-info group-focus-within:text-main">
+      <span className="pointer-events-none absolute inset-y-0 left-[18px] z-10 flex items-center text-text/80 group-focus-within:text-main">
         <Icon name="search" size={20} />
       </span>
       <input
@@ -75,7 +75,7 @@ export function SearchBar() {
         placeholder={LABEL}
         value={query}
         onChange={(event) => type(event.target.value)}
-        className="h-12 w-full rounded-item border border-line bg-surface pr-12 pl-12 text-base text-text placeholder:text-info focus-visible:outline-offset-[-1px]"
+        className="glass-thick h-12 w-full rounded-full pr-12 pl-12 text-base text-text placeholder:text-text/80 focus-visible:outline-offset-[-1px]"
       />
       {query && (
         <button
@@ -85,7 +85,7 @@ export function SearchBar() {
             type("");
             box.current?.focus();
           }}
-          className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-item"
+          className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-full"
         >
           <Icon name="close" size={20} />
         </button>

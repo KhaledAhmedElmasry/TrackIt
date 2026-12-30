@@ -88,17 +88,18 @@ export class Viewer {
     );
   }
 
-  /** Keeps a picture of the screen, to look at after the run. No page may scroll sideways. */
+  /** Keeps a picture of the screen, to look at after the run. Everything has to fit into the window. */
   async picture(name: string, fullPage = false) {
     const width = await this.page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
     expect(width[0], `${name} is wider than the window`).toBeLessThanOrEqual(width[1]);
+    expect(await this.page.evaluate(whatSticksOut), `what does not fit on ${name}`).toEqual([]);
     await this.postersAreShown(name);
     if (fullPage) {
       // The browser waits with what is further down until somebody scrolls there
       await this.page.evaluate(() => document.querySelectorAll("img").forEach((img) => (img.loading = "eager")));
       await this.postersAreShown(name, true);
     }
-    await this.page.screenshot({ path: `pictures/${this.info.project.name}/${name}.png`, fullPage });
+    await this.page.screenshot({ path: `pictures/${this.info.project.name}/${name}.png`, fullPage, animations: "disabled" });
   }
 
   /** Every poster in the window has arrived, or on the whole page. */
@@ -131,6 +132,24 @@ export class Viewer {
     const answer = await this.page.request.post(path, { data });
     expect(answer.ok(), `${path} answered ${answer.status()}`).toBe(true);
   }
+}
+
+/** In the browser: words and buttons that leave the window, are cut off without a sign, or are too small to press. */
+function whatSticksOut(): string[] {
+  const found: string[] = [];
+  const isShown = (element: Element) => element.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+  for (const element of document.querySelectorAll<HTMLElement>("h1, h2, p, a, button, input, select, li, label")) {
+    if (!isShown(element) || element.closest(".sr-only, [aria-hidden=true]")) continue;
+    const { left, right, width, height } = element.getBoundingClientRect();
+    const name = `${element.tagName} ${(element.getAttribute("aria-label") ?? element.textContent ?? "").trim().slice(0, 50)}`;
+    if (width < 2 || height < 2) continue;
+    if (left < -1 || right > window.innerWidth + 1) found.push(`${name}: from ${Math.round(left)} to ${Math.round(right)}`);
+    const style = getComputedStyle(element);
+    const isMeant = style.textOverflow === "ellipsis" || style.webkitLineClamp !== "none";
+    if (!isMeant && style.overflowX === "hidden" && element.scrollWidth > element.clientWidth + 1) found.push(`${name}: cut off`);
+    if (element.tagName === "BUTTON" && (width < 28 || height < 28)) found.push(`${name}: ${Math.round(width)} by ${Math.round(height)}`);
+  }
+  return found;
 }
 
 /** What an episode button showed since the page opened, so a mark that blinks is caught. */

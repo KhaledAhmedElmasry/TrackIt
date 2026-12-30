@@ -80,7 +80,7 @@ export function MovieCollection({ id, name, movieId }: MovieCollectionProps) {
               detail={yearsText(part.yearRange) || "No date yet"}
               note={part.id === movieId ? "This movie" : undefined}
             >
-              <span className="absolute top-1.5 right-1.5 rounded-full bg-deep/85">
+              <span className="absolute top-1.5 right-1.5 glass-thick rounded-full">
                 <WatchedMark
                   isWatched={seen.has(part.id)}
                   name={part.title}

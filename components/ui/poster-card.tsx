@@ -6,7 +6,7 @@ import { Poster } from "./poster";
 /** As many columns as the window has room for, and two on a phone. */
 export function PosterGrid({ children }: { children: ReactNode }) {
   return (
-    <ul className="grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-[repeat(auto-fill,minmax(160px,1fr))] md:gap-x-[22px]">
+    <ul className="grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-[repeat(auto-fill,minmax(168px,1fr))] md:gap-x-6 md:gap-y-7">
       {children}
     </ul>
   );
@@ -28,12 +28,12 @@ interface PosterCardProps {
 /** One title on a shelf. Pressing it opens its page. */
 export function PosterCard({ tmdbId, mediaType, title, posterPath, detail, children, note }: PosterCardProps) {
   return (
-    <li className="group relative">
-      <Link href={`/title/${mediaType}/${tmdbId}`} className="block rounded-card">
-        <span className="relative block aspect-2/3 overflow-hidden rounded-card border border-line bg-surface transition-colors group-hover:border-main">
+    <li className="group relative transition-[translate] duration-[140ms] hover:-translate-y-[5px]">
+      <Link href={`/title/${mediaType}/${tmdbId}`} className="block rounded-item">
+        <span className="picture relative block aspect-2/3 rounded-item bg-surface *:rounded-[inherit]">
           <Poster path={posterPath} mediaType={mediaType} />
         </span>
-        <span dir="auto" className="mt-2.5 line-clamp-2 text-left font-bold leading-snug wrap-anywhere">
+        <span dir="auto" className="mt-3 line-clamp-2 text-left font-bold leading-snug transition-colors wrap-anywhere group-hover:text-main">
           {title}
         </span>
         <span className="mt-0.5 block text-info text-sm">{detail}</span>

@@ -28,10 +28,19 @@
   --color-warning: #d9bc8a;
   --color-danger: #d98c97;
 
-  --radius-control: 8px;
-  --radius-item: 10px;
-  --radius-card: 14px;
-  --radius-panel: 18px;
+  /* From small to large: inside a control, a button, a row or picture, a card, the menu. */
+  --radius-inner: 12px;
+  --radius-control: 14px;
+  --radius-item: 18px;
+  --radius-card: 20px;
+  --radius-panel: 22px;
+
+  --animate-appear: appear 240ms ease-out;
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+  }
 }
 
 /* Inline, so the font that next/font loads is found on the element that sets it. */

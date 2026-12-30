@@ -53,6 +53,15 @@ export const SERIES: Record<number, Series> = {
     hasEnded: true,
     overview: "A clock strikes twelve once too often.",
   },
+  105: {
+    name: "The Extraordinarily Long and Winding Story of the Lighthouse Keeper's Seventh Apprentice",
+    year: 2025,
+    seasons: [10, 10],
+    lastAirsIn: 30,
+    hasEnded: false,
+    overview:
+      "Seven apprentices came to the lighthouse, and six of them left without a word. The seventh finds their letters behind the lamp, one for every year, and each of them asks for the same thing.",
+  },
 };
 
 export const SET = { id: 900, name: "A Thousand Kites Collection" };
@@ -62,6 +71,7 @@ export const MOVIES: Record<number, Movie> = {
   202: { name: "A Thousand Kites: Headwind", year: 2021, minutes: 131, isInSet: true },
   204: { name: "Low Tide", year: 2023, minutes: 102 },
   206: { name: "Salt Road", year: 2024, minutes: 118 },
+  207: { name: "Unimaginativelyoverlongcompoundwordtitle", year: 2022, minutes: 97 },
   211: { name: "Kite Season", year: 2024, minutes: 88 },
 };
 

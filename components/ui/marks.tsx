@@ -8,10 +8,12 @@ interface WatchedMarkProps {
   name: string;
   onPress: () => void;
   isBusy?: boolean;
+  /** In a window it lies on a picture, as glass with a tick in it. */
+  isOnPicture?: boolean;
 }
 
 /** A circle with a tick when something is watched. The place to press is larger than it. */
-export function WatchedMark({ isWatched, name, onPress, isBusy = false }: WatchedMarkProps) {
+export function WatchedMark({ isWatched, name, onPress, isBusy = false, isOnPicture = false }: WatchedMarkProps) {
   return (
     <button
       type="button"
@@ -22,8 +24,10 @@ export function WatchedMark({ isWatched, name, onPress, isBusy = false }: Watche
       onClick={onPress}
       className="group/mark flex size-11 shrink-0 items-center justify-center rounded-full"
     >
-      <span className="flex size-[30px] items-center justify-center rounded-full border-2 border-muted text-main transition-colors group-hover/mark:border-main group-aria-pressed/mark:border-main group-aria-pressed/mark:bg-main group-aria-pressed/mark:text-deep md:size-[26px]">
-        {isBusy ? <Icon name="wait" size={16} /> : isWatched && <Icon name="tick" size={20} />}
+      <span className={`flex size-[30px] items-center justify-center rounded-full border-2 border-muted text-main transition-[color,border-color,scale] duration-[140ms] group-active/mark:scale-90 group-hover/mark:border-main group-aria-pressed/mark:border-main group-aria-pressed/mark:bg-main group-aria-pressed/mark:text-deep ${
+          isOnPicture ? "md:size-[38px] md:glass-thick md:text-text md:group-hover/mark:text-main" : ""
+        }`}>
+        {isBusy ? <Icon name="wait" size={16} /> : (isWatched ? <Icon name="tick" size={20} /> : isOnPicture && <span className="max-md:hidden"><Icon name="tick" size={18} /></span>)}
       </span>
     </button>
   );
@@ -45,8 +49,8 @@ export function Switch({ isOn, label, onPress }: SwitchProps) {
       onClick={onPress}
       className="group/switch flex h-11 shrink-0 items-center"
     >
-      <span className="flex h-7 w-[52px] items-center rounded-full bg-line px-[3px] transition-colors group-aria-checked/switch:bg-main">
-        <span className="size-[22px] rounded-full bg-deep transition-transform group-aria-checked/switch:translate-x-6" />
+      <span className="pressed flex h-[30px] w-[54px] items-center rounded-full px-1 transition-colors duration-[140ms] group-aria-checked/switch:bg-main">
+        <span className="size-[22px] rounded-full bg-muted transition-[translate,background-color] duration-[140ms] group-aria-checked/switch:bg-deep group-aria-checked/switch:translate-x-6" />
       </span>
     </button>
   );
@@ -60,9 +64,9 @@ interface ProgressBarProps {
 }
 
 const BARS = {
-  edge: "h-1.5 bg-deep/60",
+  edge: "h-1.5 rounded-full bg-deep/70",
   line: "h-1 rounded-full bg-line",
-  thick: "h-2 rounded-full bg-raised",
+  thick: "h-2 rounded-full bg-deep/60",
 } as const;
 
 /** How much is watched. Words beside it have to say the same. */

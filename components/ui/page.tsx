@@ -5,14 +5,16 @@ interface PageProps {
   title: string;
   /** What can be done with the whole page, beside its title. */
   actions?: ReactNode;
+  /** In a wide window its title stands beside the search. */
+  isBesideSearch?: boolean;
   children: ReactNode;
 }
 
-export function Page({ title, actions, children }: PageProps) {
+export function Page({ title, actions, isBesideSearch = false, children }: PageProps) {
   return (
-    <div className="flex flex-col gap-6">
+    <div className={`flex flex-col gap-6 ${isBesideSearch ? "beside-search" : ""}`}>
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-        <h1 className="font-bold text-[32px] leading-tight wrap-anywhere md:text-[40px]">{title}</h1>
+        <h1 className="font-bold text-[34px] leading-[1.1] tracking-[-0.8px] wrap-anywhere md:text-[42px]">{title}</h1>
         {actions && <div className="flex flex-wrap gap-3">{actions}</div>}
       </div>
       {children}
@@ -49,8 +51,8 @@ interface EmptyStateProps {
 /** Says what a place will hold when there is nothing in it yet. */
 export function EmptyState({ icon, title, text, children }: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-center rounded-card bg-surface px-6 py-14 text-center">
-      <span className="flex size-16 items-center justify-center rounded-panel bg-raised text-info">
+    <div className="flex flex-col items-center raised rounded-card px-6 py-14 text-center">
+      <span className="flex size-16 items-center justify-center pressed rounded-panel text-info">
         <Icon name={icon} size={30} />
       </span>
       <p className="mt-6 font-bold text-xl">{title}</p>

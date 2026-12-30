@@ -2,18 +2,20 @@ import type { ComponentProps } from "react";
 import Link from "next/link";
 import { Icon, type IconName } from "./icon";
 
-type Look = "main" | "second" | "quiet" | "danger";
+type Look = "main" | "second" | "glass" | "quiet" | "danger";
 
 const SHAPE =
-  "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-control text-center font-bold transition-colors disabled:opacity-60";
+  "inline-flex min-h-[46px] items-center justify-center gap-2.5 rounded-control text-center font-bold transition-[color,filter,scale] duration-[140ms] not-disabled:active:scale-96 disabled:opacity-60";
 
 const LOOKS: Record<Look, string> = {
-  main: "bg-main px-5 md:px-6 text-deep not-disabled:hover:bg-text",
-  second: "bg-raised px-5 md:px-6 text-text not-disabled:hover:bg-line",
+  main: "raised-main px-5 text-deep not-disabled:hover:brightness-110 md:px-6",
+  second: "raised px-5 text-text not-disabled:hover:brightness-125 md:px-6",
+  // The same on a big picture
+  glass: "glass px-5 text-text not-disabled:hover:brightness-125 md:px-6",
   // Only words, for what is pressed less often
   quiet: "-mx-1 px-1 text-info not-disabled:hover:text-text",
   // For what deletes something
-  danger: "border border-danger px-5 md:px-6 text-text not-disabled:hover:bg-danger/15",
+  danger: "border border-danger px-5 text-text not-disabled:hover:bg-danger/15 md:px-6",
 };
 
 interface LookProps {
