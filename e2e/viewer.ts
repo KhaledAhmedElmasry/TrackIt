@@ -92,6 +92,7 @@ export class Viewer {
   async picture(name: string, fullPage = false) {
     const width = await this.page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
     expect(width[0], `${name} is wider than the window`).toBeLessThanOrEqual(width[1]);
+    if (fullPage) expect(await this.page.evaluate(partOfTheWindow), `${name} leaves the window empty`).toBeGreaterThan(0.9);
     expect(await this.page.evaluate(whatSticksOut), `what does not fit on ${name}`).toEqual([]);
     await this.postersAreShown(name);
     if (fullPage) {
@@ -147,9 +148,30 @@ function whatSticksOut(): string[] {
     const style = getComputedStyle(element);
     const isMeant = style.textOverflow === "ellipsis" || style.webkitLineClamp !== "none";
     if (!isMeant && style.overflowX === "hidden" && element.scrollWidth > element.clientWidth + 1) found.push(`${name}: cut off`);
+    if (style.display !== "inline" && /^(H1|H2|P)$/.test(element.tagName)) found.push(...brokenWords(element));
     if (element.tagName === "BUTTON" && (width < 28 || height < 28)) found.push(`${name}: ${Math.round(width)} by ${Math.round(height)}`);
   }
   return found;
+
+  /** A name in too narrow a place breaks in the middle of a word. Only a very long word may. */
+  function brokenWords(element: Element): string[] {
+    const broken: string[] = [];
+    const texts = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    for (let text = texts.nextNode(); text; text = texts.nextNode()) {
+      for (const { 0: word, index } of (text.textContent ?? "").matchAll(/\p{L}{2,16}/gu)) {
+        const range = document.createRange();
+        range.setStart(text, index);
+        range.setEnd(text, index + word.length);
+        if (new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size > 1) broken.push(`${word}: broken in two`);
+      }
+    }
+    return broken;
+  }
+}
+
+/** In the browser: how far to the right a page reaches, where 1 is the whole window. */
+function partOfTheWindow(): number {
+  return (document.querySelector("footer")?.getBoundingClientRect().right ?? 0) / window.innerWidth;
 }
 
 /** What an episode button showed since the page opened, so a mark that blinks is caught. */

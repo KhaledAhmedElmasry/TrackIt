@@ -52,8 +52,8 @@ test("the pages of a full account", async ({ page, viewer }) => {
   await viewer.has("movie", 206);
   const now = Date.now();
   await viewer.hears(
-    { tmdbId: 102, title: "Foggy Harbor", message: "Season 1, episode 7 is out: The Map Room", createdAt: new Date(now - 7_200_000) },
-    { tmdbId: 101, title: "Northern Lights", message: "Season 2, episode 1 is out: Quiet Water", createdAt: new Date(now - 90_000_000) }
+    { tmdbId: 102, title: "Foggy Harbor", message: 'Season 1, Episode 7 "The Map Room" is now available.', createdAt: new Date(now - 7_200_000) },
+    { tmdbId: 101, title: "Northern Lights", message: 'Season 2, Episode 1 "Quiet Water" is now available.', createdAt: new Date(now - 90_000_000) }
   );
 
   await page.goto("/");

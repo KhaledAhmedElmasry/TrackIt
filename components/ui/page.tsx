@@ -24,17 +24,22 @@ export function Page({ title, actions, isBesideSearch = false, children }: PageP
 
 interface SectionProps {
   title: string;
+  /** What can be done with the whole part, beside its title. */
+  actions?: ReactNode;
   children: ReactNode;
 }
 
 /** A part of a page, under its own title. */
-export function Section({ title, children }: SectionProps) {
+export function Section({ title, actions, children }: SectionProps) {
   const id = useId();
   return (
     <section aria-labelledby={id} className="flex min-w-0 flex-col gap-4">
-      <h2 id={id} className="font-bold text-xl">
-        {title}
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <h2 id={id} className="min-w-0 font-bold text-xl wrap-anywhere">
+          {title}
+        </h2>
+        {actions}
+      </div>
       {children}
     </section>
   );

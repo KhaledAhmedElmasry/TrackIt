@@ -13,7 +13,7 @@ export function Behind() {
         <div
           key={picture}
           aria-hidden="true"
-          className="animate-appear pointer-events-none absolute inset-x-0 top-0 -z-10 h-[440px] overflow-hidden bg-background md:h-[clamp(560px,46vw,860px)]"
+          className="animate-appear pointer-events-none absolute inset-x-0 top-0 -z-10 h-[440px] overflow-hidden bg-background mask-b-from-60% md:h-[clamp(560px,46vw,860px)]"
         >
           <Poster path={picture} mediaType="tv" kind="large" isFirst />
           <span className="picture-shade absolute inset-0" />

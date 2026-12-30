@@ -20,7 +20,7 @@ export function TopBar() {
   const isTitle = pathname.startsWith("/title/");
   return (
     <div className={`pointer-events-none sticky top-0 z-20 pt-safe ${isTitle ? "max-md:hidden" : ""}`}>
-      <div className="flex max-w-[1600px] items-center justify-end gap-3 px-4 pt-4 pb-3 *:pointer-events-auto md:pt-[30px] md:pr-10 md:pb-[22px] md:pl-0">
+      <div className="flex max-w-page items-center justify-end gap-3 px-4 pt-4 pb-3 *:pointer-events-auto md:pt-[30px] md:pr-10 md:pb-[22px] md:pl-0">
         <Link href="/" aria-label={BRAND.name} className="rounded-item md:hidden">
           <LogoMark size={36} />
         </Link>

@@ -16,7 +16,7 @@ export function WatchingNow({ series, first, onWatched }: WatchingNowProps) {
   return (
     <div className={series.length === 1 ? "max-md:hidden" : ""}>
       <Section title="Watching now">
-        <ul className="grid gap-3 md:grid-cols-[repeat(auto-fill,minmax(240px,1fr))] md:gap-6">
+        <ul className="grid gap-3 md:grid-cols-[repeat(auto-fill,minmax(clamp(240px,17vw,380px),1fr))] md:gap-6">
           {series.map((one, place) => (
             <SeriesCard key={one.id} series={one} isInFirstCard={one === first} onWatched={() => onWatched(one, place)} />
           ))}

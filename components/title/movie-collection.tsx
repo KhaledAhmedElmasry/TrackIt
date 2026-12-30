@@ -55,19 +55,24 @@ export function MovieCollection({ id, name, movieId }: MovieCollectionProps) {
   const close = () => setIsAsking(false);
 
   return (
-    <Section title={name}>
-      {data && library && (
-        <div className="flex min-h-11 flex-wrap items-center justify-between gap-3">
-          <span className="text-[15px] text-info">
-            {parts.length - missing.length} of {parts.length} watched
-          </span>
-          {missing.length > 0 && (
-            <Button look="second" onClick={() => setIsAsking(true)}>
-              Mark all as watched
-            </Button>
-          )}
-        </div>
-      )}
+    <Section
+      title={name}
+      actions={
+        data &&
+        library && (
+          <div className="flex min-h-11 flex-wrap items-center gap-x-5 gap-y-3 max-md:w-full max-md:justify-between">
+            <span className="text-[15px] text-info">
+              {parts.length - missing.length} of {parts.length} watched
+            </span>
+            {missing.length > 0 && (
+              <Button look="second" onClick={() => setIsAsking(true)}>
+                Mark all as watched
+              </Button>
+            )}
+          </div>
+        )
+      }
+    >
       {data ? (
         <PosterGrid>
           {parts.map((part) => (

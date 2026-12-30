@@ -25,7 +25,7 @@ export default function MainLayout({ children }: { children: ReactNode }) {
         <Suspense fallback={<div className="h-[76px] md:h-[100px]" />}>
           <TopBar />
         </Suspense>
-        <div className="flex max-w-[1600px] flex-1 flex-col gap-6 px-4 pt-1 pb-[calc(env(safe-area-inset-bottom,0px)+112px)] md:pr-10 md:pb-8 md:pl-0">
+        <div className="flex max-w-page flex-1 flex-col gap-6 px-4 pt-1 pb-[calc(env(safe-area-inset-bottom,0px)+112px)] md:pr-10 md:pb-8 md:pl-0">
           <div className="peer flex flex-col gap-3 empty:hidden">
             <OfflineNotice />
             <UnverifiedNotice />

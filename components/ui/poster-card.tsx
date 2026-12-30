@@ -6,7 +6,7 @@ import { Poster } from "./poster";
 /** As many columns as the window has room for, and two on a phone. */
 export function PosterGrid({ children }: { children: ReactNode }) {
   return (
-    <ul className="grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-[repeat(auto-fill,minmax(168px,1fr))] md:gap-x-6 md:gap-y-7">
+    <ul className="grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-[repeat(auto-fill,minmax(clamp(168px,11.5vw,240px),1fr))] md:gap-x-6 md:gap-y-7">
       {children}
     </ul>
   );

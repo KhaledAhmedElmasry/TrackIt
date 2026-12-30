@@ -5,7 +5,7 @@ import { Section } from "@/components/ui/page";
 export function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
     <Section title={title}>
-      <div className="flex flex-col items-start gap-5 raised rounded-card px-5 py-5 md:px-6 md:py-6">{children}</div>
+      <div className="flex flex-1 flex-col items-start gap-5 raised rounded-card px-5 py-5 md:px-6 md:py-6">{children}</div>
     </Section>
   );
 }

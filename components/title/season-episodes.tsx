@@ -70,7 +70,7 @@ export function SeasonEpisodes({ details, tracked, change, season, onSeason, nex
       </div>
 
       {list ? (
-        <ol className="flex flex-col gap-3">
+        <ol className="grid grid-cols-[minmax(0,1fr)] gap-3 min-[1800px]:grid-cols-[repeat(2,minmax(0,1fr))] min-[1800px]:gap-x-6">
           {list.episodes.map((episode) => {
             const { seasonNumber, episodeNumber } = episode;
             const isSeen = isWatched(tracked, episode);

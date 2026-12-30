@@ -35,6 +35,9 @@
   --radius-card: 20px;
   --radius-panel: 22px;
 
+  /* A page fills a wide window. Beyond this its lines would get too long. */
+  --container-page: 2400px;
+
   --animate-appear: appear 240ms ease-out;
   @keyframes appear {
     from {
