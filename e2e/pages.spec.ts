@@ -42,14 +42,14 @@ test("a new account, from signing up to the first title", async ({ page, viewer 
 });
 
 test("the pages of a full account", async ({ page, viewer }) => {
+  await viewer.has("movie", 207);
+  await viewer.has("tv", 105, watching([1, 3]));
   await viewer.has("tv", 101, { ...watching([1, 8]), rating: 8.5 });
   await viewer.has("tv", 102, watching([1, 6]));
   await viewer.has("tv", 103, watching([1, 10]));
   await viewer.has("tv", 104, { status: "watched", watchedEpisodes: [{ season: 1, ranges: [[1, 12]] }] });
   await viewer.has("movie", 201, { status: "watched", rating: 9, watchedEpisodes: [] });
   await viewer.has("movie", 206);
-  await viewer.has("movie", 207);
-  await viewer.has("tv", 105, watching([1, 3]));
   const now = Date.now();
   await viewer.hears(
     { tmdbId: 102, title: "Foggy Harbor", message: "Season 1, episode 7 is out: The Map Room", createdAt: new Date(now - 7_200_000) },
