@@ -135,6 +135,8 @@ To allow thousands of titles and tens of thousands of episodes per user without 
 - What counts as a new episode is in `lib/utils/new-episode.ts`. The first check of a series only remembers its last episode, unless it aired since the series was added. Watched episodes, specials and series that are dropped or on hold are never announced.
 - Performs automated cleanup of read notifications (>30 days) and expired tokens. Unverified accounts (>7 days) are only deleted with `?accounts=delete`.
 
+**Backup** (`GET /api/cron/backup`, the same secret): one file with every account, list and notification (`lib/backup/backup-file.ts`), as lines of Extended JSON, packed with gzip and closed with AES-256-GCM. It goes to a private Vercel Blob storage once a week (`lib/backup/backup-store.ts`) and is deleted there after 90 days. `scripts/restore-backup.ts` writes a file beside the old collections and swaps them only when everything is there.
+
 ---
 
 ## 7. Sync with Forgaya
