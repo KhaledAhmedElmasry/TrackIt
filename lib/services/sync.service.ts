@@ -28,6 +28,9 @@ export interface SyncItem {
   positions: WatchPosition[];
   /** Whether new episodes are announced. Only series have it. */
   notify?: boolean;
+  /** For the switch of a series that has no files on the computer. Only series have them. */
+  title?: string;
+  posterPath?: string | null;
 }
 
 export interface SyncAccount {
@@ -48,7 +51,11 @@ function toSyncItem(item: TrackedItemDocument): SyncItem {
     watched: item.mediaType === "movie" && item.status === "watched",
     watchedEpisodes: item.watchedEpisodes || [],
     positions: item.positions || [],
-    ...(item.mediaType === "tv" && { notify: item.notify }),
+    ...(item.mediaType === "tv" && {
+      notify: item.notify,
+      title: item.minimalSnapshot.title,
+      posterPath: item.minimalSnapshot.posterPath ?? null,
+    }),
   };
 }
 
