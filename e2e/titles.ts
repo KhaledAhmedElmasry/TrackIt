@@ -62,6 +62,15 @@ export const SERIES: Record<number, Series> = {
     overview:
       "Seven apprentices came to the lighthouse, and six of them left without a word. The seventh finds their letters behind the lamp, one for every year, and each of them asks for the same thing.",
   },
+  106: {
+    name: "Paper Moon Precinct",
+    year: 2013,
+    seasons: [6, 6, 6, 6, 6, 6, 6, 6],
+    lastAirsIn: -900,
+    hasEnded: true,
+    hasSpecials: true,
+    overview: "Nine detectives share one desk, and none of them will say who bought the lamp.",
+  },
 };
 
 export const SET = { id: 900, name: "A Thousand Kites Collection" };

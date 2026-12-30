@@ -14,10 +14,13 @@
   backdrop-filter: blur(26px) saturate(1.35);
 }
 
-/* Over anything that scrolls or that the viewer chose, such as posters. Its words can always be read. */
+/*
+ * Over anything that scrolls or that the viewer chose, such as posters. Its words can always
+ * be read. A list of words sets a larger `--glass-depth`.
+ */
 @utility glass-thick {
   border: 1px solid color-mix(in srgb, var(--color-text) 17%, transparent);
-  background: var(--glass), color-mix(in srgb, var(--color-deep) 62%, transparent);
+  background: var(--glass), color-mix(in srgb, var(--color-deep) var(--glass-depth, 62%), transparent);
   box-shadow: var(--glass-shadow);
   -webkit-backdrop-filter: blur(26px) saturate(1.35);
   backdrop-filter: blur(26px) saturate(1.35);
@@ -121,4 +124,11 @@
       inset 0 1px 0 color-mix(in srgb, var(--color-text) 30%, transparent),
       inset 0 -1px 0 color-mix(in srgb, var(--color-deep) 40%, transparent);
   }
+}
+
+/* A browser fills in a saved email or password on a color of its own. The box and its words keep ours. */
+input:autofill {
+  box-shadow: inset 0 0 0 100px var(--color-surface);
+  -webkit-text-fill-color: var(--color-text);
+  caret-color: var(--color-text);
 }

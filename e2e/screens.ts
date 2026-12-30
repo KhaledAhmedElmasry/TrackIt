@@ -27,13 +27,19 @@ export function home(page: Page) {
 export function title(page: Page) {
   const episodes = page.getByRole("region", { name: "Episodes" });
   const add = page.getByRole("button", { name: "Add to Want to watch" });
+  const seasons = page.getByRole("combobox", { name: "Season", exact: true });
   return {
     open: (type: "tv" | "movie", id: number) => page.goto(`/title/${type}/${id}`),
     episode: (number: number) => page.getByRole("button", { name: new RegExp(`^Episode ${number},`) }),
     // The series comes first, then the season
     count: (watched: number, all: number) => page.getByText(`${watched} of ${all} watched`, { exact: true }).first(),
     seasonCount: (watched: number, aired: number) => episodes.getByText(`${watched} of ${aired} watched`, { exact: true }),
-    openSeason: (number: number) => page.getByLabel("Season", { exact: true }).selectOption(String(number)),
+    seasons,
+    season: (name: string) => page.getByRole("option", { name, exact: true }),
+    openSeason: async (number: number) => {
+      await seasons.click();
+      await page.getByRole("option", { name: `Season ${number}`, exact: true }).click();
+    },
     markSeason: page.getByRole("button", { name: "Mark season as watched" }),
     upToHere: page.getByRole("button", { name: "Watched up to here" }),
     nothingLeft: page.getByText("You have watched every episode."),

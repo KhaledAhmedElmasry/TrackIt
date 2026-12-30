@@ -45,6 +45,13 @@ test("no screen uses a color outside the palette", () => {
   expect(stray).toEqual([]);
 });
 
+test("no screen leaves a list or a picker to the browser, which draws it in the colors of the system", () => {
+  const DRAWN_OUTSIDE = /<(select|datalist)\b|type="(date|month|week|time|datetime-local|color)"/;
+  const files = globSync("{app,components}/**/*.tsx");
+  expect(files.length).toBeGreaterThan(50);
+  expect(files.filter((file) => DRAWN_OUTSIDE.test(readFileSync(file, "utf8")))).toEqual([]);
+});
+
 test("the colors for the manifest and the emails are the ones of the palette", () => {
   for (const [name, hex] of Object.entries(BRAND_COLORS)) expect([name, hex]).toEqual([name, tokens.get(name)]);
 });
