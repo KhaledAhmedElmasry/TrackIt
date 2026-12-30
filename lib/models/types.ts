@@ -126,6 +126,17 @@ export interface SessionDocument {
   createdAt: Date;
 }
 
+/** The viewer let Forgaya sign in, and it did not fetch its sign-in yet. */
+export interface AppSignInDocument {
+  _id?: ObjectId;
+  codeHash: string; // SHA-256 hash of the code that the browser takes to Forgaya
+  userId: ObjectId;
+  redirectUri: string;
+  codeChallenge: string;
+  expiresAt: Date; // Indexed with MongoDB TTL
+  createdAt: Date;
+}
+
 export interface RateLimitDocument {
   _id?: ObjectId;
   key: string; // e.g. "auth:login:ip:127.0.0.1"

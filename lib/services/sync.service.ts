@@ -26,10 +26,14 @@ export interface SyncItem {
   watched: boolean;
   watchedEpisodes: SeasonWatchRange[];
   positions: WatchPosition[];
+  /** Whether new episodes are announced. Only series have it. */
+  notify?: boolean;
 }
 
 export interface SyncAccount {
   user: { email: string; isVerified: boolean };
+  /** Tells Forgaya that this version of the site takes the switch for new episodes. */
+  canNotify: true;
   items: SyncItem[];
 }
 
@@ -44,6 +48,7 @@ function toSyncItem(item: TrackedItemDocument): SyncItem {
     watched: item.mediaType === "movie" && item.status === "watched",
     watchedEpisodes: item.watchedEpisodes || [],
     positions: item.positions || [],
+    ...(item.mediaType === "tv" && { notify: item.notify }),
   };
 }
 
@@ -66,7 +71,7 @@ function joinSameTitles(changes: TitleChange[]): TitleChange[] {
   for (const change of changes) {
     const key = `${change.mediaType}:${change.tmdbId}`;
     const same = titles.get(key);
-    titles.set(key, same ? { ...same, videos: [...same.videos, ...change.videos] } : change);
+    titles.set(key, same ? { ...same, notify: change.notify ?? same.notify, videos: [...same.videos, ...change.videos] } : change);
   }
   return [...titles.values()];
 }
@@ -82,6 +87,7 @@ export class SyncService {
 
     return {
       user: { email: user.email, isVerified: user.isVerified },
+      canNotify: true,
       items: items.map(toSyncItem),
     };
   }
@@ -102,24 +108,28 @@ export class SyncService {
     change: TitleChange,
     info: SeriesInfo
   ): Promise<TrackedItemDocument | null> {
-    const { tmdbId, mediaType, title, posterPath, yearRange, videos } = change;
+    const { tmdbId, mediaType, title, posterPath, yearRange, notify, videos } = change;
     const key = { userId, tmdbId, mediaType };
 
     return TrackingService.changeTitle(key, async (item) => {
       const before = progressOf(item);
       const progress = applyVideos(before, videos);
-      if (isSame(before, progress) || (!item && isEmpty(progress))) return null;
+      if (!item && isEmpty(progress)) return null;
+      if (item && isSame(before, progress)) {
+        return notify === undefined || notify === item.notify ? null : { notify };
+      }
 
       const status = await this.statusAfter(item, change, before, progress, info);
       const { watchedEpisodes, positions } = progress;
       if (!item) {
         const snapshot = { tmdbId, mediaType, title, posterPath, yearRange };
-        return { ...newTitle(key, snapshot, mediaType === "tv"), status, watchedEpisodes, positions };
+        return { ...newTitle(key, snapshot, notify ?? mediaType === "tv"), status, watchedEpisodes, positions };
       }
 
       // The same as ticking the first episode on the site
       const isStarted = status === "currently_watching" && item.status === "want_to_watch";
-      return { status, watchedEpisodes, positions, notify: item.notify || (mediaType === "tv" && isStarted) };
+      const isNotified = notify ?? (item.notify || (mediaType === "tv" && isStarted));
+      return { status, watchedEpisodes, positions, notify: isNotified };
     });
   }
 

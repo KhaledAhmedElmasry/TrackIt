@@ -147,6 +147,12 @@ export async function GET(req: NextRequest) {
               message: `Season ${lastAired.seasonNumber}, Episode ${lastAired.episodeNumber} "${lastAired.name || ""}" is now available.`,
               link: `/title/tv/${tmdbId}`,
               type: "new_episode",
+              episode: {
+                tmdbId,
+                seasonNumber: lastAired.seasonNumber,
+                episodeNumber: lastAired.episodeNumber,
+                episodeName: lastAired.name || "",
+              },
             });
           }
         }

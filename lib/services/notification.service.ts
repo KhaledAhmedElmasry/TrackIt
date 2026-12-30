@@ -1,13 +1,23 @@
 /**
  * Notifications on the Site
  *
- * What the bell in the menu counts and the Notifications page lists. Nothing is sent to
- * a phone.
+ * What the bell in the menu counts and the Notifications page lists. Forgaya shows the
+ * same ones. Nothing is sent to a phone.
  */
 
 import { ObjectId } from "mongodb";
 import { getDb } from "../db/mongodb";
-import { NotificationDocument } from "../models/types";
+import { MediaType, NotificationDocument } from "../models/types";
+
+/** The episode that a notification is about. */
+type AboutEpisode = Required<Pick<NotificationDocument, "tmdbId" | "seasonNumber" | "episodeNumber" | "episodeName">>;
+
+/** Older ones only have the title in their link. */
+function withTitle(notification: NotificationDocument): NotificationDocument {
+  const linked = /^\/title\/(movie|tv)\/(\d+)$/.exec(notification.link ?? "");
+  if (notification.tmdbId || !linked) return notification;
+  return { ...notification, tmdbId: Number(linked[2]), mediaType: linked[1] as MediaType };
+}
 
 export class NotificationService {
   /**
@@ -19,8 +29,9 @@ export class NotificationService {
     message: string;
     link?: string;
     type?: "new_episode" | "system";
+    episode?: AboutEpisode;
   }): Promise<NotificationDocument> {
-    const { userId, title, message, link, type = "new_episode" } = params;
+    const { userId, title, message, link, type = "new_episode", episode } = params;
     const userObjectId = typeof userId === "string" ? new ObjectId(userId) : userId;
     const db = await getDb();
 
@@ -30,6 +41,7 @@ export class NotificationService {
       message,
       link: link || null,
       type,
+      ...(episode && { mediaType: "tv" as const, ...episode }),
       read: false,
       createdAt: new Date(),
     };
@@ -60,7 +72,7 @@ export class NotificationService {
         .countDocuments({ userId: userObjectId, read: false }),
     ]);
 
-    return { notifications, unreadCount };
+    return { notifications: notifications.map(withTitle), unreadCount };
   }
 
   /**
