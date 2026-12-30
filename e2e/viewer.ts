@@ -26,6 +26,11 @@ export class Viewer {
     private readonly info: TestInfo
   ) {}
 
+  /** The email of the account. */
+  get address() {
+    return this.email;
+  }
+
   async signUp() {
     await this.db.collection("rate_limits").deleteMany({});
     this.email = `viewer-${Date.now()}@example.com`;
@@ -83,17 +88,21 @@ export class Viewer {
     );
   }
 
-  /** Keeps a picture of the screen, to look at after the run. No page may scroll sideways. */
+  /** Keeps a picture of the screen, to look at after the run. Everything has to fit into the window. */
   async picture(name: string, fullPage = false) {
+    // A page that is still sliding in stands beside its place
+    await expect.poll(() => this.page.evaluate(isMoving), { message: `${name} is still moving` }).toBe(false);
     const width = await this.page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
     expect(width[0], `${name} is wider than the window`).toBeLessThanOrEqual(width[1]);
+    if (fullPage) expect(await this.page.evaluate(partOfTheWindow), `${name} leaves the window empty`).toBeGreaterThan(0.9);
+    expect(await this.page.evaluate(whatSticksOut), `what does not fit on ${name}`).toEqual([]);
     await this.postersAreShown(name);
     if (fullPage) {
       // The browser waits with what is further down until somebody scrolls there
       await this.page.evaluate(() => document.querySelectorAll("img").forEach((img) => (img.loading = "eager")));
       await this.postersAreShown(name, true);
     }
-    await this.page.screenshot({ path: `pictures/${this.info.project.name}/${name}.png`, fullPage });
+    await this.page.screenshot({ path: `pictures/${this.info.project.name}/${name}.png`, fullPage, animations: "disabled" });
   }
 
   /** Every poster in the window has arrived, or on the whole page. */
@@ -128,6 +137,53 @@ export class Viewer {
   }
 }
 
+/** In the browser: something is on its way to its place. What turns until an answer comes does not count. */
+function isMoving(): boolean {
+  return document
+    .getAnimations()
+    .some((one) => one.playState === "running" && one.effect?.getComputedTiming().endTime !== Infinity);
+}
+
+/** In the browser: words and buttons that leave the window, are cut off without a sign, or are too small to press. */
+function whatSticksOut(): string[] {
+  const found: string[] = [];
+  const isShown = (element: Element) => element.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+  for (const element of document.querySelectorAll<HTMLElement>("h1, h2, p, a, button, input, select, li, label")) {
+    if (!isShown(element) || element.closest(".sr-only, [aria-hidden=true]")) continue;
+    const { left, right, width, height } = element.getBoundingClientRect();
+    const name = `${element.tagName} ${(element.getAttribute("aria-label") ?? element.textContent ?? "").trim().slice(0, 50)}`;
+    if (width < 2 || height < 2) continue;
+    if (left < -1 || right > window.innerWidth + 1) found.push(`${name}: from ${Math.round(left)} to ${Math.round(right)}`);
+    const style = getComputedStyle(element);
+    const isMeant = style.textOverflow === "ellipsis" || style.webkitLineClamp !== "none";
+    if (!isMeant && style.overflowX === "hidden" && element.scrollWidth > element.clientWidth + 1) found.push(`${name}: cut off`);
+    if (style.display !== "inline" && /^(H1|H2|P)$/.test(element.tagName)) found.push(...brokenWords(element));
+    if (element.tagName === "BUTTON" && (width < 28 || height < 28)) found.push(`${name}: ${Math.round(width)} by ${Math.round(height)}`);
+  }
+  return found;
+
+  /** A name in too narrow a place breaks in the middle of a word. Only a very long word may. */
+  function brokenWords(element: Element): string[] {
+    const broken: string[] = [];
+    const texts = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    for (let text = texts.nextNode(); text; text = texts.nextNode()) {
+      for (const { 0: word, index } of (text.textContent ?? "").matchAll(/\p{L}+/gu)) {
+        if (word.length > 16) continue;
+        const range = document.createRange();
+        range.setStart(text, index);
+        range.setEnd(text, index + word.length);
+        if (new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size > 1) broken.push(`${word}: broken in two`);
+      }
+    }
+    return broken;
+  }
+}
+
+/** In the browser: how far to the right a page reaches, where 1 is the whole window. */
+function partOfTheWindow(): number {
+  return (document.querySelector("footer")?.getBoundingClientRect().right ?? 0) / window.innerWidth;
+}
+
 /** What an episode button showed since the page opened, so a mark that blinks is caught. */
 export async function watchEpisode(page: Page, episode: number) {
   await page.addInitScript((label) => {
@@ -159,7 +215,7 @@ export const test = base.extend<{ viewer: Viewer }, { db: Db }>({
     page.on("pageerror", (error) => problems.push(error.message));
     // Nothing may leave this computer. Posters are drawn here
     await page.context().route(
-      (url) => url.hostname !== "localhost",
+      (url) => !["localhost", "127.0.0.1"].includes(url.hostname),
       (route) => {
         const address = route.request().url();
         if (address.startsWith("https://image.tmdb.org/")) {

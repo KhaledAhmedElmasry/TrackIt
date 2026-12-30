@@ -4,11 +4,13 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ButtonLink } from "@/components/ui/button";
 import { TextBox } from "@/components/ui/text-box";
+import { addressAfterSignIn } from "@/lib/client/app-request";
 import { ask } from "@/lib/client/ask";
 import { useJob } from "@/lib/client/use-job";
 import { useAuth } from "./auth-context";
 import { AuthForm, AuthPage } from "./auth-page";
 import { emailProblem } from "./password";
+import { useAppWaiting } from "./use-app-waiting";
 
 const NOTHING = { email: "", password: "" };
 
@@ -16,6 +18,7 @@ export function LoginForm() {
   const router = useRouter();
   const { refreshUser } = useAuth();
   const { isBusy, problem, run } = useJob();
+  const isAppWaiting = useAppWaiting();
   const [typed, setTyped] = useState(NOTHING);
   const [isTried, setIsTried] = useState(false);
 
@@ -33,7 +36,7 @@ export function LoginForm() {
       // The page stays in memory after it is left
       setTyped(NOTHING);
       setIsTried(false);
-      router.replace("/");
+      router.replace(addressAfterSignIn());
       router.refresh();
     });
   };
@@ -41,6 +44,7 @@ export function LoginForm() {
   return (
     <AuthPage
       title="Sign in"
+      text={isAppWaiting && "Sign in here to go on to Forgaya."}
       links={
         <>
           <ButtonLink look="quiet" href="/signup">

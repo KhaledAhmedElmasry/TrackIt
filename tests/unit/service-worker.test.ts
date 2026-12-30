@@ -42,6 +42,11 @@ describe("The service worker", () => {
     expect(await answer!.json()).toEqual({ success: true, data: "old" });
   });
 
+  it("keeps nothing of signing in to Forgaya", () => {
+    expect(answerTo("GET", "/connect?state=a-made-up-state")).toBeNull();
+    expect(answerTo("GET", "/api/auth/app/allow")).toBeNull();
+  });
+
   it.each(["PUT", "POST", "DELETE"])("leaves a %s alone", (method) => {
     expect(answerTo(method, "/api/tracking/episode")).toBeNull();
   });

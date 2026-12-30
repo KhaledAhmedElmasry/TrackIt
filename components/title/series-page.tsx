@@ -46,7 +46,7 @@ export function SeriesPage({ details, tracked, change }: TitleParts) {
               <span className="block w-full max-w-[420px]">
                 <ProgressBar done={watched} all={all} look="thick" />
               </span>
-              <span className="shrink-0 text-[15px] text-info">
+              <span className="shrink-0 text-[15px] text-text/85">
                 {watched} of {all} watched
               </span>
             </span>

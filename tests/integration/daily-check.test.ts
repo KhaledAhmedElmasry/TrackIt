@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { readFileSync } from "node:fs";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { ObjectId } from "mongodb";
@@ -31,21 +32,16 @@ describe.skipIf(!hasTestDatabase)("The daily check for new episodes", () => {
       .map(({ title }) => title)
       .toArray();
 
-  const run = async () => {
+  const run = async (query = "") => {
     const headers = { authorization: `Bearer ${process.env.CRON_SECRET}` };
-    const response = await GET(new NextRequest("http://localhost/api/cron/daily", { headers }));
+    const response = await GET(new NextRequest(`http://localhost/api/cron/daily${query}`, { headers }));
     expect(response.status).toBe(200);
   };
 
-  /** What TMDB says about a series, from the shared cache, so nothing asks the real one. */
-  const airs = async (tmdbId: number, airDate: Date, season = 2, episode = 8) => {
-    const lastEpisodeToAir = { airDate: day(airDate), seasonNumber: season, episodeNumber: episode, name: "Homeward" };
-    await (await getDb()).collection("metadata_cache").updateOne(
-      { cacheKey: `tmdb:detail:tv:${tmdbId}` },
-      { $set: { data: { title: `Series ${tmdbId}`, lastEpisodeToAir }, expiresAt: new Date(NOW.getTime() + DAY) } },
-      { upsert: true }
-    );
-  };
+  /** What the pretend TMDB says about the last episode of each series. */
+  const last = new Map<number, object>();
+  const airs = async (tmdbId: number, airDate: Date, season = 2, episode = 8) =>
+    void last.set(tmdbId, { air_date: day(airDate), season_number: season, episode_number: episode, name: "Homeward" });
   const follow = async (tmdbId: number, changes: Partial<TrackedItemDocument> = {}) =>
     (await items()).insertOne({
       userId,
@@ -66,7 +62,10 @@ describe.skipIf(!hasTestDatabase)("The daily check for new episodes", () => {
     useTestDatabase();
     process.env.CRON_SECRET = "a-secret-for-the-daily-check";
     process.env.MASTER_ENCRYPTION_KEY = "0123456789abcdef".repeat(4);
-    internet.mockRejectedValue(new Error("no internet"));
+    internet.mockImplementation(async (url) => {
+      const id = Number(/\/tv\/(\d+)\?/.exec(String(url))?.[1]);
+      return Response.json({ id, name: `Series ${id}`, last_episode_to_air: last.get(id) ?? null });
+    });
   });
   beforeEach(async () => {
     await (await getDb()).collection("users").insertOne({
@@ -82,11 +81,37 @@ describe.skipIf(!hasTestDatabase)("The daily check for new episodes", () => {
   });
   afterEach(async () => {
     internet.mockClear();
+    last.clear();
     for (const name of ["users", "tracked_items", "notifications", "metadata_cache"]) {
       await (await getDb()).collection(name).deleteMany({});
     }
   });
   afterAll(removeTestDatabase);
+
+  it("runs once a day by itself", () => {
+    expect(JSON.parse(readFileSync("vercel.json", "utf8")).crons).toEqual([
+      { path: "/api/cron/daily", schedule: expect.stringMatching(/^\d+ \d+ \* \* \*$/) },
+    ]);
+  });
+
+  it("deletes accounts that were never confirmed only when it is told to", async () => {
+    const users = (await getDb()).collection("users");
+    const never = { email: "never@example.com", isVerified: false, createdAt: daysAgo(8) };
+    await users.insertOne(never);
+    await run();
+    expect(await users.countDocuments({ email: never.email })).toBe(1);
+    await run("?accounts=delete");
+    expect(await users.countDocuments({ email: never.email })).toBe(0);
+    expect(await users.countDocuments({})).toBe(1);
+  });
+
+  it("says which episode is new", async () => {
+    await airs(1, daysAgo(1));
+    await follow(1, { lastSeenAiredEpisode: { seasonNumber: 2, episodeNumber: 7 } });
+    await run();
+    const told = await (await getDb()).collection("notifications").findOne({ userId });
+    expect(told).toMatchObject({ tmdbId: 1, mediaType: "tv", seasonNumber: 2, episodeNumber: 8, episodeName: "Homeward" });
+  });
 
   it("says nothing on the first day about series that were just added", async () => {
     await airs(1, daysAgo(900));
@@ -116,7 +141,8 @@ describe.skipIf(!hasTestDatabase)("The daily check for new episodes", () => {
 
     expect(await told()).toEqual(["New Episode: Series 1"]);
     // Only on the site. Nothing is sent to a phone
-    expect(internet).not.toHaveBeenCalled();
+    // Nothing goes to a phone
+    for (const [url] of internet.mock.calls) expect(String(url)).toMatch(/^https:\/\/api\.themoviedb\.org\//);
     expect((await saved(1)).status).toBe("currently_watching");
   });
 

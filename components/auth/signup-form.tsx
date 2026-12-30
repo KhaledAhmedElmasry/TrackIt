@@ -6,6 +6,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { PageLoading } from "@/components/ui/page";
 import { TextBox } from "@/components/ui/text-box";
 import { BRAND } from "@/lib/brand";
+import { addressAfterSignIn } from "@/lib/client/app-request";
 import { ask } from "@/lib/client/ask";
 import { useJob } from "@/lib/client/use-job";
 import { useAuth } from "./auth-context";
@@ -50,10 +51,10 @@ export function SignupForm() {
     });
   };
 
-  const goHome = async () => {
+  const goOn = async () => {
     setCodes("saved");
     await refreshUser();
-    router.replace("/");
+    router.replace(addressAfterSignIn());
     router.refresh();
   };
 
@@ -61,7 +62,7 @@ export function SignupForm() {
   if (codes) {
     return (
       <AuthPage title="Your account is ready" text="Save your recovery codes first.">
-        <RecoveryCodes codes={codes} onDone={goHome} />
+        <RecoveryCodes codes={codes} onDone={goOn} />
       </AuthPage>
     );
   }

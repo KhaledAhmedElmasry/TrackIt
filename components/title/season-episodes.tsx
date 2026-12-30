@@ -39,7 +39,7 @@ export function SeasonEpisodes({ details, tracked, change, season, onSeason, nex
             aria-label="Season"
             value={season}
             onChange={(event) => onSeason(Number(event.target.value))}
-            className="h-11 max-w-[70vw] cursor-pointer appearance-none truncate rounded-control border border-line bg-surface pr-12 pl-5 font-bold text-[17px] hover:bg-raised"
+            className="h-[46px] max-w-[70vw] cursor-pointer appearance-none truncate raised rounded-control pr-12 pl-5 font-bold text-[17px] transition-[filter] duration-[140ms] hover:brightness-125"
           >
             {seasons.map(({ seasonNumber }) => (
               <option key={seasonNumber} value={seasonNumber}>
@@ -70,7 +70,7 @@ export function SeasonEpisodes({ details, tracked, change, season, onSeason, nex
       </div>
 
       {list ? (
-        <ol className="flex flex-col gap-[9px]">
+        <ol className="grid grid-cols-[minmax(0,1fr)] gap-3 min-[1800px]:grid-cols-[repeat(2,minmax(0,1fr))] min-[1800px]:gap-x-6">
           {list.episodes.map((episode) => {
             const { seasonNumber, episodeNumber } = episode;
             const isSeen = isWatched(tracked, episode);

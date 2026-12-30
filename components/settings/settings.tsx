@@ -26,17 +26,19 @@ export function Settings() {
           </div>
         </EmptyState>
       )}
-      {user && (
-        // Another account starts over
-        <div key={user.id} className="mb-4 flex flex-col gap-10">
-          <Account user={user} />
-          <TmdbKey user={user} />
-          <LibraryFile />
-          <NewCodes />
-          <DeleteAccount />
-        </div>
-      )}
-      <About />
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-10 xl:grid-cols-[repeat(2,minmax(0,1fr))]">
+        {user && (
+          // Another account starts over
+          <div key={user.id} className="contents">
+            <Account user={user} />
+            <TmdbKey user={user} />
+            <LibraryFile />
+            <NewCodes />
+            <DeleteAccount />
+          </div>
+        )}
+        <About />
+      </div>
     </Page>
   );
 }

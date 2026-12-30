@@ -16,7 +16,7 @@ interface TitleSettingsProps {
 /** What the viewer sets for a title on their lists. One card on a phone, a card for each in a window. */
 export function TitleSettings({ tracked, change }: TitleSettingsProps) {
   return (
-    <div className="flex flex-col max-md:divide-y max-md:divide-line max-md:rounded-card max-md:bg-surface max-md:px-5 md:flex-row md:flex-wrap md:gap-[22px]">
+    <div className="flex flex-col max-md:raised max-md:divide-y max-md:divide-line max-md:rounded-card max-md:px-5 md:flex-row md:flex-wrap md:gap-6">
       <Rating rating={tracked.rating ?? null} change={change} />
       {tracked.mediaType === "tv" && (
         <Setting isLast>
@@ -42,7 +42,7 @@ export function TitleSettings({ tracked, change }: TitleSettingsProps) {
 function Setting({ isLast = false, children }: { isLast?: boolean; children: ReactNode }) {
   return (
     <div
-      className={`flex min-h-[72px] items-center justify-between gap-4 py-3 md:min-h-[92px] md:flex-1 md:basis-[260px] md:rounded-card md:bg-surface md:px-6 ${isLast ? "md:order-1" : ""}`}
+      className={`flex min-h-[72px] items-center justify-between gap-4 py-3 md:min-h-[92px] md:flex-1 md:basis-[260px] md:raised md:rounded-card md:px-6 ${isLast ? "md:order-1" : ""}`}
     >
       {children}
     </div>
@@ -89,14 +89,14 @@ function StatusChoice({ tracked, change }: TitleSettingsProps) {
     { value: "dropped", label: "Dropped" },
   ];
   return (
-    <div role="group" aria-label="Status" className="flex w-full rounded-control bg-background p-1">
+    <div role="group" aria-label="Status" className="flex w-full pressed gap-1 rounded-item p-[5px]">
       {options.map(({ value, label }) => (
         <button
           key={label}
           type="button"
           aria-pressed={(tracked.override ?? null) === value}
           onClick={() => change({ type: "override", override: value })}
-          className="min-h-11 flex-1 rounded-control px-2 text-[15px] text-info transition-colors hover:text-text aria-pressed:bg-raised aria-pressed:font-bold aria-pressed:text-text"
+          className="min-h-11 flex-1 rounded-inner px-2 text-[15px] text-text/80 transition-colors duration-[140ms] hover:text-text aria-pressed:raised aria-pressed:font-bold aria-pressed:text-main"
         >
           {label}
         </button>

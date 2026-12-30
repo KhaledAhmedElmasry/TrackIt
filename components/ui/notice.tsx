@@ -26,7 +26,7 @@ export function Notice({ icon, title, children, action, look = "plain", isProble
   return (
     <div
       role={isProblem ? "alert" : "status"}
-      className={`flex flex-wrap items-center gap-x-4 gap-y-3 rounded-card border ${line} bg-surface px-5 py-4`}
+      className={`flex flex-wrap items-center gap-x-4 gap-y-3 raised rounded-card border ${line} px-5 py-4`}
     >
       {icon && (
         <span className={iconColor}>

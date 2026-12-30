@@ -269,10 +269,12 @@ export class TmdbService {
   static async getTitleDetails(
     tmdbId: number,
     mediaType: MediaType,
-    apiKey: TmdbKey
+    apiKey: TmdbKey,
+    /** Asks TMDB also when an answer of the last days is kept. */
+    { isFresh = false } = {}
   ): Promise<TmdbTitleDetail> {
     const cacheKey = detailKey(mediaType, tmdbId);
-    const cached = await this.getCachedData<TmdbTitleDetail>(cacheKey);
+    const cached = isFresh ? null : await this.getCachedData<TmdbTitleDetail>(cacheKey);
     if (cached) {
       return cached;
     }

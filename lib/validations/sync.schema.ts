@@ -33,7 +33,17 @@ const titleSchema = z
     title: z.string().trim().min(1).max(500),
     posterPath: z.string().max(200).nullable().default(null),
     yearRange: z.string().max(50).default(""),
-    videos: z.array(videoSchema).min(1),
+    // Whether new episodes are announced. Left out, it stays
+    notify: z.boolean().optional(),
+    videos: z.array(videoSchema),
+  })
+  .refine(({ notify, videos }) => videos.length > 0 || notify !== undefined, {
+    message: "A title needs a video, or whether to notify",
+    path: ["videos"],
+  })
+  .refine(({ mediaType, notify }) => mediaType === "tv" || notify === undefined, {
+    message: "Only a series has new episodes",
+    path: ["notify"],
   })
   .refine(
     ({ mediaType, videos }) =>

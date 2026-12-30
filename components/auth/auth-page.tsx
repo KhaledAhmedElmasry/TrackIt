@@ -14,7 +14,7 @@ interface AuthPageProps {
 export function AuthPage({ title, text, children, links }: AuthPageProps) {
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-6 rounded-card bg-surface p-6 md:p-8">
+      <div className="flex flex-col gap-6 raised rounded-card p-6 md:p-8">
         <div className="flex flex-col gap-2">
           <h1 className="font-bold text-2xl">{title}</h1>
           {text && <p>{text}</p>}

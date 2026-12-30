@@ -12,7 +12,7 @@ export function BottomBar({ unread }: MenuProps) {
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-3 pb-safe md:hidden">
       <nav
         aria-label="Main menu"
-        className="pointer-events-auto mx-auto mb-3 grid max-w-[480px] grid-cols-4 rounded-panel border border-line bg-deep p-1.5"
+        className="pointer-events-auto mx-auto mb-3 grid max-w-[480px] grid-cols-4 glass-thick rounded-panel p-1.5"
       >
         {[...MENU, SETTINGS].map((link) => {
           const { current, label, badge } = describeLink(link, pathname, unread);
@@ -22,7 +22,7 @@ export function BottomBar({ unread }: MenuProps) {
               href={link.href}
               aria-current={current}
               aria-label={label}
-              className="flex h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-item text-xs aria-[current=page]:bg-main/14 aria-[current=page]:font-bold aria-[current=page]:text-main"
+              className="flex h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-control text-xs aria-[current=page]:pressed aria-[current=page]:font-bold aria-[current=page]:text-main"
             >
               <span className="relative">
                 <Icon name={link.icon} />

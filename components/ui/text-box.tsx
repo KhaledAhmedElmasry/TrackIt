@@ -24,7 +24,7 @@ export function TextBox({ label, hint, problem, ...props }: TextBoxProps) {
         aria-describedby={about || undefined}
         aria-invalid={problem ? true : undefined}
         // At least 16 pixels, or an iPhone zooms in when it is pressed
-        className="h-11 w-full rounded-control border border-line bg-raised px-4 text-base text-text placeholder:text-text/60 aria-invalid:border-danger"
+        className="pressed h-[46px] w-full rounded-control border border-line px-4 text-base text-text placeholder:text-text/70 aria-invalid:border-danger"
       />
       {hint && (
         <p id={`${id}hint`} className="text-info text-sm">

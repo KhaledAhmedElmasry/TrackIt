@@ -33,6 +33,8 @@ export interface SessionContext {
   user: AuthenticatedUser;
   sessionId: string;
   expiresAt: Date;
+  /** When the viewer's series were last checked for new episodes. */
+  episodesCheckedAt?: Date;
 }
 
 /**
@@ -117,6 +119,7 @@ async function findSession(token: string): Promise<SessionContext | null> {
                 isVerified: 1,
                 "keys.tmdb.encrypted": 1,
                 createdAt: 1,
+                episodesCheckedAt: 1,
               },
             },
           ],
@@ -142,6 +145,7 @@ async function findSession(token: string): Promise<SessionContext | null> {
     },
     sessionId: session._id ? session._id.toHexString() : "",
     expiresAt: session.expiresAt,
+    episodesCheckedAt: user.episodesCheckedAt,
   };
 }
 

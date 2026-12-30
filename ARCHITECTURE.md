@@ -117,7 +117,9 @@ To allow thousands of titles and tens of thousands of episodes per user without 
 - **One name.** Everything a visitor reads takes the name from `lib/brand.ts`. The names of the cookie, the database and the browser cache stay as they were.
 - **One mark.** `components/brand/mark.ts` is drawn in the menu, and `scripts/generate-icons.ts` makes the icons from it.
 - **Two frames.** `app/(main)` has the menu and the search at the top. `app/(auth)` has only the logo. A wide window has a floating sidebar, and a phone a bar at the bottom.
-- **The search** is part of the frame. Typing on any page opens `/search`, and the address follows what is typed.
+- **The search** is part of the frame, on the pages where a title can be looked for. Settings and Notifications have none. Typing opens `/search`, and the address follows what is typed.
+- **The glass look**, shared with Forgaya, is in `app/styles/look.css`. Each layer has a meaning: `glass` floats over something, `raised` can be pressed or holds something, and `pressed` is where something is on or where the viewer types. The light behind a page and its big picture come from `components/layout/behind.tsx`.
+- **Sizes.** The browser test opens every page in five windows: a computer, an Android phone, an iPhone, a tablet and a very wide screen. It fails when something leaves the window, is cut off, breaks in the middle of a word, is too small to press, or leaves a wide window empty.
 - **Building blocks** are in `components/ui`. A page is made of those.
 - **Service worker (`public/sw.js`)**: keeps the pages for a start without a connection. A note at the top then says that changes can not be saved.
 
@@ -129,14 +131,18 @@ To allow thousands of titles and tens of thousands of episodes per user without 
 - Authentication: Protected by `Authorization: Bearer <CRON_SECRET>`
 - Idempotent and resumable in batches to remain under Vercel serverless execution limits and Atlas ~100 ops/sec.
 - Deduplicates tracked series across users, fetching TMDB updates with one user's decrypted key and adding a notification on the site for each new episode. Nothing is sent to a phone.
+- It also runs for one viewer when they open the site or Forgaya syncs, at most every 6 hours, after the answer was sent (`lib/services/check-in-passing.ts`). So a daily run that did not happen loses nothing.
 - What counts as a new episode is in `lib/utils/new-episode.ts`. The first check of a series only remembers its last episode, unless it aired since the series was added. Watched episodes, specials and series that are dropped or on hold are never announced.
-- Performs automated cleanup of unverified accounts (>7 days), read notifications (>30 days), and expired tokens.
+- Performs automated cleanup of read notifications (>30 days) and expired tokens. Unverified accounts (>7 days) are only deleted with `?accounts=delete`.
 
 ---
 
 ## 7. Sync with Forgaya
 
-[Forgaya](https://github.com/KhaledAhmedElmasry/forgaya) is the Windows app that plays the user's own files. It signs in with the same account through `/api/auth/*` and then uses two calls. It never opens the database.
+[Forgaya](https://github.com/KhaledAhmedElmasry/forgaya) is the Windows app that plays the user's own files. It signs in with the same account through `/api/auth/*` and then uses the calls below. It never opens the database.
+
+- **Signing in** goes through the viewer's own browser, as RFC 8252 says for desktop apps. Forgaya opens `/connect` with a PKCE challenge and an address on `127.0.0.1` where it listens. After the viewer agrees, the browser takes a code there, and Forgaya changes it at `POST /api/auth/app/session` for a session of its own. A code is good once, for two minutes, for one address, and only together with Forgaya's secret. Only its hash is kept, in `app_sign_ins`. Somebody who is signed in already has to press *Continue*, because any program on the computer can open the page.
+- **Notifications** are the same ones on the site and in Forgaya: `/api/notifications` for the list, and `notify` of each series in `/api/sync` for the switch.
 
 - `GET /api/sync` gives the whole account: each title with its watched marks, its places, when it was added and when it last changed.
 - `POST /api/sync` takes what changed, at most 100 titles and 2,000 videos. It **sets** `watched` to a value and never toggles it, so sending the same thing twice changes nothing.

@@ -1,6 +1,7 @@
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import HomePage from "@/app/(main)/page";
+import { useShownPicture } from "@/lib/client/big-picture";
 import { cacheKey, clearCache, setCached } from "@/lib/client/cache";
 import { HOME_URL } from "@/lib/client/outbox";
 import type { HomeSummary } from "@/lib/services/tracking.service";
@@ -80,7 +81,8 @@ describe("Home", () => {
     const next = firstCard();
     expect(next.getByRole("heading", { name: "Northern Lights" })).toBeInTheDocument();
     expect(next.getByText("Next is season 2, episode 4: What the Radio Said")).toBeInTheDocument();
-    expect(pictures(next)[0]).toContain("/wide.jpg");
+    // It lies behind the whole page
+    expect(renderHook(useShownPicture).result.current).toBe("/wide.jpg");
     expect(next.getByRole("link", { name: "Episodes" })).toHaveAttribute("href", "/title/tv/202");
   });
 

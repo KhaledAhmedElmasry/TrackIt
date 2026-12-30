@@ -18,6 +18,17 @@ export default defineConfig({
   projects: [
     { name: "computer", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 1000 }, baseURL: SITE } },
     { name: "android", use: { ...devices["Pixel 7"], baseURL: SITE } },
+    // Only the pages, to see how they fit
+    {
+      name: "tablet",
+      testMatch: "pages.spec.ts",
+      use: { ...devices["Desktop Chrome"], viewport: { width: 820, height: 1180 }, hasTouch: true, baseURL: SITE },
+    },
+    {
+      name: "wide",
+      testMatch: "pages.spec.ts",
+      use: { ...devices["Desktop Chrome"], viewport: { width: 2560, height: 1300 }, baseURL: SITE },
+    },
     // Safari only keeps the sign-in with https. The certificate is made for the test.
     // With a service worker the test could not answer for TMDB's pictures there
     { name: "iphone", use: { ...devices["iPhone 15"], baseURL: SECURE_SITE, ignoreHTTPSErrors: true, serviceWorkers: "block" } },
