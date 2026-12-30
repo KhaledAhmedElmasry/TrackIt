@@ -1,5 +1,5 @@
-import { timingSafeEqual } from "crypto";
 import { NextRequest, NextResponse, connection } from "next/server";
+import { refuseWithoutCronSecret } from "@/lib/auth/cron-secret";
 import { getDb } from "@/lib/db/mongodb";
 import { ensureIndexes } from "@/lib/db/init-indexes";
 import { EpisodeCheck } from "@/lib/services/episode-check";
@@ -7,13 +7,6 @@ import { NotificationService } from "@/lib/services/notification.service";
 import { UserDocument } from "@/lib/models/types";
 
 export const maxDuration = 60; // Up to 60 seconds where supported
-
-function secretMatches(provided: string | null, expected: string): boolean {
-  if (!provided) return false;
-  const a = Buffer.from(provided);
-  const b = Buffer.from(expected);
-  return a.length === b.length && timingSafeEqual(a, b);
-}
 
 /**
  * GET /api/cron/daily
@@ -27,30 +20,10 @@ function secretMatches(provided: string | null, expected: string): boolean {
  */
 export async function GET(req: NextRequest) {
   await connection();
+  const refusal = refuseWithoutCronSecret(req);
+  if (refusal) return refusal;
+
   try {
-    // Verify Cron Secret
-    const authHeader = req.headers.get("authorization");
-    const cronSecretHeader = req.headers.get("x-cron-secret");
-    const expectedSecret = process.env.CRON_SECRET;
-
-    if (!expectedSecret) {
-      return NextResponse.json(
-        { success: false, error: "CRON_SECRET environment variable is not configured" },
-        { status: 500 }
-      );
-    }
-
-    const bearerToken = authHeader?.startsWith("Bearer ") ? authHeader.slice(7) : null;
-    const isAuthorized =
-      secretMatches(bearerToken, expectedSecret) || secretMatches(cronSecretHeader, expectedSecret);
-
-    if (!isAuthorized) {
-      return NextResponse.json(
-        { success: false, error: "Unauthorized: Invalid cron secret" },
-        { status: 401 }
-      );
-    }
-
     const startTime = Date.now();
     const checked = await EpisodeCheck.forEverybody();
     const db = await getDb();

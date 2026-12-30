@@ -10,8 +10,8 @@
  * Run by the daily cron job; every createIndex call is idempotent.
  */
 
-import { Db } from "mongodb";
-import { getDb } from "./mongodb";
+import type { Db } from "mongodb";
+import { getDb } from "./mongodb.ts";
 
 export async function ensureIndexes(dbOverride?: Db): Promise<void> {
   const db = dbOverride || (await getDb());
