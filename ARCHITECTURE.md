@@ -117,7 +117,9 @@ To allow thousands of titles and tens of thousands of episodes per user without 
 - **One name.** Everything a visitor reads takes the name from `lib/brand.ts`. The names of the cookie, the database and the browser cache stay as they were.
 - **One mark.** `components/brand/mark.ts` is drawn in the menu, and `scripts/generate-icons.ts` makes the icons from it.
 - **Two frames.** `app/(main)` has the menu and the search at the top. `app/(auth)` has only the logo. A wide window has a floating sidebar, and a phone a bar at the bottom.
-- **The search** is part of the frame. Typing on any page opens `/search`, and the address follows what is typed.
+- **The search** is part of the frame, on the pages where a title can be looked for. Settings and Notifications have none. Typing opens `/search`, and the address follows what is typed.
+- **The glass look**, shared with Forgaya, is in `app/styles/look.css`. Each layer has a meaning: `glass` floats over something, `raised` can be pressed or holds something, and `pressed` is where something is on or where the viewer types. The light behind a page and its big picture come from `components/layout/behind.tsx`.
+- **Sizes.** The browser test opens every page in five windows: a computer, an Android phone, an iPhone, a tablet and a very wide screen. It fails when something leaves the window, is cut off, breaks in the middle of a word, is too small to press, or leaves a wide window empty.
 - **Building blocks** are in `components/ui`. A page is made of those.
 - **Service worker (`public/sw.js`)**: keeps the pages for a start without a connection. A note at the top then says that changes can not be saved.
 

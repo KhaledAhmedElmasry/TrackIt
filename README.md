@@ -123,6 +123,7 @@ app/
                        notifications, profile, title/[type]/[id]
   (auth)/              login, signup, verify-email, forgot-password, reset-password
   styles/tokens.css    The palette, the only place with colors
+  styles/look.css      The glass look, made from the palette
   globals.css          What holds for every page
   manifest.ts          PWA manifest
 components/
