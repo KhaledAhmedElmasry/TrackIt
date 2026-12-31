@@ -88,7 +88,7 @@ export function RecoveryCodes({ codes, onDone }: RecoveryCodesProps) {
       </p>
       <ul
         ref={list}
-        className="mt-5 grid grid-cols-1 gap-x-6 gap-y-0.5 pressed rounded-item px-5 py-3 tabular-nums select-text min-[400px]:grid-cols-2 min-[400px]:gap-y-2 min-[400px]:py-4"
+        className="mt-5 grid grid-cols-1 gap-x-6 gap-y-0.5 pressed rounded-item px-5 py-3 whitespace-nowrap tabular-nums select-text min-[480px]:grid-cols-2 min-[480px]:gap-y-2 min-[480px]:py-4"
       >
         {codes.map((code) => (
           <li key={code}>{code}</li>
