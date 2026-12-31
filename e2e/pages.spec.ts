@@ -1,3 +1,4 @@
+import { title } from "./screens";
 import { expect, PASSWORD, test, watching } from "./viewer";
 
 /** Every page once, with a picture of it. */
@@ -83,6 +84,43 @@ test("the pages of a full account", async ({ page, viewer }) => {
   await page.goto("/title/movie/207");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await viewer.picture("movie-long-name");
+});
+
+test("the open list of seasons can be read, and works with a press and with the keyboard", async ({ page, viewer }) => {
+  const at = title(page);
+  await viewer.has("tv", 106, watching([1, 6]));
+  await at.open("tv", 106);
+  await expect(at.seasons).toHaveText("Season 2");
+  await viewer.canRead(at.seasons);
+
+  await at.seasons.click();
+  const options = page.getByRole("option");
+  await expect(options).toHaveText([...[1, 2, 3, 4, 5, 6, 7, 8].map((number) => `Season ${number}`), "Specials"]);
+  await viewer.picture("seasons-open");
+  // Whatever is further down is scrolled to first
+  for (const option of await options.all()) await viewer.canRead(option);
+  // A mouse that comes in and moves on
+  await at.season("Season 6").hover();
+  await at.season("Season 7").hover();
+  await viewer.canRead(at.season("Season 7"));
+  await viewer.picture("seasons-one-pressed");
+
+  await at.season("Season 7").click();
+  await expect(options).toHaveCount(0);
+  await expect(at.seasons).toHaveText("Season 7");
+  await expect(at.episode(1)).toBeVisible();
+
+  await at.seasons.press("Enter");
+  await at.seasons.press("End");
+  await expect(at.season("Specials")).toBeInViewport({ ratio: 1 });
+  await viewer.picture("seasons-with-the-keyboard");
+  await at.seasons.press("Enter");
+  await expect(at.seasons).toHaveText("Specials");
+
+  await at.seasons.click();
+  await page.getByRole("heading", { level: 1 }).click();
+  await expect(options).toHaveCount(0);
+  await expect(at.seasons).toHaveText("Specials");
 });
 
 test("the search at the top finds a title and adds it", async ({ page, viewer }) => {

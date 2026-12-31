@@ -8,9 +8,9 @@
  */
 
 import {
-  Db,
+  type Db,
   MongoClient,
-  MongoClientOptions,
+  type MongoClientOptions,
   MongoError,
   MongoNetworkError,
   MongoServerSelectionError,

@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icon";
+import { DropDown } from "@/components/ui/drop-down";
 import { Notice } from "@/components/ui/notice";
 import { PageLoading } from "@/components/ui/page";
 import { useSeason } from "@/lib/client/use-titles";
@@ -34,23 +34,15 @@ export function SeasonEpisodes({ details, tracked, change, season, onSeason, nex
   return (
     <section aria-label="Episodes" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-        <span className="relative">
-          <select
-            aria-label="Season"
-            value={season}
-            onChange={(event) => onSeason(Number(event.target.value))}
-            className="h-[46px] max-w-[70vw] cursor-pointer appearance-none truncate raised rounded-control pr-12 pl-5 font-bold text-[17px] transition-[filter] duration-[140ms] hover:brightness-125"
-          >
-            {seasons.map(({ seasonNumber }) => (
-              <option key={seasonNumber} value={seasonNumber}>
-                {seasonNumber === 0 ? "Specials" : `Season ${seasonNumber}`}
-              </option>
-            ))}
-          </select>
-          <span className="pointer-events-none absolute inset-y-0 right-4 flex items-center">
-            <Icon name="down" size={18} />
-          </span>
-        </span>
+        <DropDown
+          label="Season"
+          options={seasons.map(({ seasonNumber }) => ({
+            value: seasonNumber,
+            label: seasonNumber === 0 ? "Specials" : `Season ${seasonNumber}`,
+          }))}
+          value={season}
+          onChange={onSeason}
+        />
         {list && (
           <span className="text-[15px] text-info">
             {isSpecials

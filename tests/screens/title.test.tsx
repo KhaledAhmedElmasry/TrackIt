@@ -163,7 +163,11 @@ const open = async (type: string, id: string) => {
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
 const row = async (name: string) => within((await screen.findByText(name)).closest("li")!);
 const mark = async (number: number) => await screen.findByRole("button", { name: new RegExp(`^Episode ${number},`) });
-const chooseSeason = (season: string) => fireEvent.change(screen.getByLabelText("Season"), { target: { value: season } });
+const seasons = () => screen.getByRole("combobox", { name: "Season" });
+const chooseSeason = (season: string) => {
+  fireEvent.click(seasons());
+  fireEvent.click(screen.getByRole("option", { name: season === "0" ? "Specials" : `Season ${season}` }));
+};
 
 describe("The page of a series", () => {
   const openSeries = async () => {
@@ -182,7 +186,7 @@ describe("The page of a series", () => {
 
   it("opens on the season of the next episode, and leaves out marks that do not exist", async () => {
     await openSeries();
-    expect(screen.getByLabelText("Season")).toHaveValue("2");
+    expect(seasons()).toHaveTextContent("Season 2");
     expect(screen.getByText("14 of 18 watched")).toBeInTheDocument();
     expect(screen.getByText("2 of 5 aired watched, 1 still to come")).toBeInTheDocument();
     expect(button("Mark S2 E3 as watched")).toBeInTheDocument();
@@ -326,7 +330,7 @@ describe("The page of a series", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Mark S1 E12 as watched" }));
     expect(await screen.findByRole("button", { name: "Mark S2 E1 as watched" })).toBeInTheDocument();
     // The viewer chose no other season, so the list stays where it is
-    expect(screen.getByLabelText("Season")).toHaveValue("1");
+    expect(seasons()).toHaveTextContent("Season 1");
   });
 
   it("goes on when a season lists fewer episodes than TMDB counts", async () => {

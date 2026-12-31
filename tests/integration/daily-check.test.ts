@@ -89,9 +89,10 @@ describe.skipIf(!hasTestDatabase)("The daily check for new episodes", () => {
   afterAll(removeTestDatabase);
 
   it("runs once a day by itself", () => {
-    expect(JSON.parse(readFileSync("vercel.json", "utf8")).crons).toEqual([
-      { path: "/api/cron/daily", schedule: expect.stringMatching(/^\d+ \d+ \* \* \*$/) },
-    ]);
+    expect(JSON.parse(readFileSync("vercel.json", "utf8")).crons).toContainEqual({
+      path: "/api/cron/daily",
+      schedule: expect.stringMatching(/^\d+ \d+ \* \* \*$/),
+    });
   });
 
   it("deletes accounts that were never confirmed only when it is told to", async () => {

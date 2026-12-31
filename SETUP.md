@@ -11,10 +11,10 @@ This guide contains **exact, numbered, step-by-step instructions** and direct li
 | Service | Free Tier Allocation | Credit Card Required? | Notes / Safety Margins |
 | :--- | :--- | :--- | :--- |
 | **MongoDB Atlas** | 512 MB storage, 500 connections, ~100 ops/sec | ❌ No | Singleton connection pool (`maxPoolSize: 10`), compact range math |
-| **Vercel** | 100 GB bandwidth, Serverless functions, 1 Cron job | ❌ No | Cron executes once daily via protected GET route (`/api/cron/daily`) |
+| **Vercel** | 100 GB bandwidth, Serverless functions, 1 GB Blob storage | ❌ No | Two jobs a day, on protected GET routes: `/api/cron/daily` and `/api/cron/backup` |
 | **TMDB API** | Free non-commercial developer access (~40 req/10s) | ❌ No | Shared metadata cached in MongoDB TTL cache |
 | **Brevo** | 300 emails/day (9,000/month) | ❌ No | Transactional emails for 30-min verification & password resets |
-| **GitHub Actions** | 2,000 free runner minutes/month | ❌ No | Runs CI lint/tests and automated weekly encrypted MongoDB backups |
+| **GitHub Actions** | 2,000 free runner minutes/month | ❌ No | Runs CI lint, tests and browser tests |
 
 ---
 
@@ -120,14 +120,31 @@ Values:
 
 ---
 
-## Step 6: Automated Weekly Backups (GitHub Actions)
+## Step 6: Automated Weekly Backups (Vercel Blob)
 
-In your GitHub repository:
-1. Go to **Settings &rarr; Secrets and variables &rarr; Actions**.
-2. Add Repository Secrets:
-   - `MONGODB_URI`: Your MongoDB connection string.
-   - `MASTER_ENCRYPTION_KEY`: Your 64-character encryption key.
-3. The workflow (`.github/workflows/backup.yml`) runs automatically every Sunday at 03:00 UTC, dumps the database, encrypts it with AES-256-CBC, and stores it as a private GitHub Actions artifact retained for 90 days.
+### Connect the storage, once
+
+1. Open the project in Vercel, then **Storage**, **Create Storage**, **Blob**, **Continue**.
+2. Set the access to **Private**, create it, and connect it to this project.
+3. Open **Deployments** and choose **Redeploy** for the newest one, so that the site sees the storage.
+4. Open **Settings**, **Cron Jobs**, and press **Run** beside `/api/cron/backup`. A first file appears in the storage under `backups/`.
+
+Vercel gives the site its access to the storage by itself. No key has to be copied.
+
+**Keep a copy of `MASTER_ENCRYPTION_KEY` outside Vercel**, such as in a password manager. Nobody can open a backup without it.
+
+### Bring a backup back
+
+You need Node.js 22.18 or newer, and this repository on your computer with `npm install` done.
+
+1. In Vercel, open the storage and download the file you want from `backups/`.
+2. In `.env.local`, set `MONGODB_URI` and `MONGODB_DB_NAME` to the database that should get it, and `MASTER_ENCRYPTION_KEY` to the key the backup was made with.
+3. Run this with the name of the file:
+   ```bash
+   npm run restore -- trackema-YYYY-MM-DD-HHMM.backup
+   ```
+
+It refuses a database that has accounts already. Add `--replace` to put the backup in their place. **Everything newer than the backup is lost then.** The file is checked first, and nothing is changed when it is damaged or the key is wrong. To only try it, use another name for `MONGODB_DB_NAME`.
 
 ---
 

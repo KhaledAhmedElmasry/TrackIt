@@ -33,7 +33,8 @@ Trackema (TrackIt until December 2026) is a single Next.js App Router app (UI an
 | Hosting | Vercel | Hobby plan |
 | Film and TV data | [TMDB API](https://developer.themoviedb.org/) | Free key per user |
 | Email | [Brevo](https://www.brevo.com/) | 300 emails/day |
-| CI and backups | GitHub Actions | 2,000 minutes/month |
+| Backups | Vercel Blob, private | 1 GB |
+| CI | GitHub Actions | Free for public repositories |
 
 Each user brings their own free TMDB key, entered in the app's Settings.
 
@@ -75,7 +76,7 @@ node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"   # CRO
 | `MONGODB_DB_NAME` | No | Database name. Defaults to `watchtrack`, the name kept from before the rename so existing data stays put |
 | `MASTER_ENCRYPTION_KEY` | Yes | 64 hex characters; encrypts users' TMDB keys. Changing it makes stored keys unreadable |
 | `SESSION_SECRET` | Yes | At least 32 characters |
-| `CRON_SECRET` | Yes | Protects `/api/cron/daily` (sent as `Authorization: Bearer <secret>`) |
+| `CRON_SECRET` | Yes | Protects `/api/cron/daily` and `/api/cron/backup` (sent as `Authorization: Bearer <secret>`) |
 | `APP_URL` | In production | Public URL used in the links of emails, e.g. `https://track-itt.vercel.app` |
 | `BREVO_API_KEY` | For email | Without it, emails are only logged to the console (handy locally) |
 | `BREVO_SENDER_EMAIL` | With Brevo | Must be a sender verified in Brevo. A domain you own delivers far better than a Gmail address |
@@ -118,7 +119,7 @@ CI runs lint, type-check, tests and a production build on every push and pull re
 ```
 app/
   api/                 Route handlers: auth, tracking, tmdb, notifications,
-                       user (export/import/username), keys, sync (Forgaya), cron/daily, health
+                       user (export/import/username), keys, sync (Forgaya), cron, health
   (main)/              Pages with the menu and the search: Home, search, lists,
                        notifications, profile, title/[type]/[id]
   (auth)/              login, signup, verify-email, forgot-password, reset-password
@@ -175,17 +176,11 @@ curl -H "Authorization: Bearer $CRON_SECRET" https://track-itt.vercel.app/api/cr
 
 ## Backups
 
-`.github/workflows/backup.yml` runs every Sunday at 03:00 UTC (or on demand from the Actions tab). It dumps the database with `mongodump`, encrypts it with your `MASTER_ENCRYPTION_KEY`, and keeps it as a workflow artifact for 90 days.
+`GET /api/cron/backup` is called every day between 03:00 and 04:00 UTC. When the last backup is a week old, it saves a new one in a **private** Vercel Blob storage. So a day that failed is made up for on the next. Each file is deleted by itself after 90 days.
 
-It needs two repository secrets (**Settings → Secrets and variables → Actions**): `MONGODB_URI` and `MASTER_ENCRYPTION_KEY`. Atlas **Network Access** must allow GitHub's runners (`0.0.0.0/0`).
+A backup holds the accounts, the lists and the notifications. It is encrypted with `MASTER_ENCRYPTION_KEY` before it leaves the site. Sign-ins and copies of TMDB's answers are not in it.
 
-To restore, download the artifact, then:
-
-```bash
-openssl enc -d -aes-256-cbc -pbkdf2 -iter 100000 \
-  -in trackit_backup_YYYYMMDD.enc -out backup.archive -pass env:MASTER_ENCRYPTION_KEY
-mongorestore --uri="$MONGODB_URI" --archive=backup.archive --gzip --drop
-```
+[SETUP.md](SETUP.md#step-6-automated-weekly-backups-vercel-blob) says how to connect the storage and how to bring a backup back.
 
 ---
 

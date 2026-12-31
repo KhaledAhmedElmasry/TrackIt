@@ -1,4 +1,4 @@
-import { expect, test as base, type Page, type TestInfo } from "@playwright/test";
+import { expect, test as base, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { MongoClient, type Db } from "mongodb";
 import type { NotificationDocument, TrackedItemDocument } from "../lib/models/types";
 import { DATABASE, SITE } from "./addresses";
@@ -105,6 +105,13 @@ export class Viewer {
     await this.page.screenshot({ path: `pictures/${this.info.project.name}/${name}.png`, fullPage, animations: "disabled" });
   }
 
+  /** Reads the words as the eye does: from a picture of them, whatever their styles say. */
+  async canRead(words: Locator) {
+    const picture = await words.screenshot({ animations: "disabled" });
+    const contrast = await this.page.evaluate(contrastOf, picture.toString("base64"));
+    expect(contrast, `how well “${await words.textContent()}” can be read`).toBeGreaterThan(4.5);
+  }
+
   /** Every poster in the window has arrived, or on the whole page. */
   private async postersAreShown(name: string, wholePage = false) {
     const missing = () =>
@@ -137,6 +144,26 @@ export class Viewer {
   }
 }
 
+/** In the browser: the contrast between the lightest and the darkest place of a picture, from 1 to 21. */
+async function contrastOf(picture: string): Promise<number> {
+  const bytes = Uint8Array.from(atob(picture), (letter) => letter.charCodeAt(0));
+  const image = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+  const canvas = new OffscreenCanvas(image.width, image.height).getContext("2d")!;
+  canvas.drawImage(image, 0, 0);
+  const { data } = canvas.getImageData(0, 0, image.width, image.height);
+  const part = (at: number) => {
+    const share = data[at] / 255;
+    return share <= 0.04045 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
+  };
+  let [darkest, lightest] = [1, 0];
+  for (let at = 0; at < data.length; at += 4) {
+    const light = 0.2126 * part(at) + 0.7152 * part(at + 1) + 0.0722 * part(at + 2);
+    darkest = Math.min(darkest, light);
+    lightest = Math.max(lightest, light);
+  }
+  return (lightest + 0.05) / (darkest + 0.05);
+}
+
 /** In the browser: something is on its way to its place. What turns until an answer comes does not count. */
 function isMoving(): boolean {
   return document
@@ -148,7 +175,7 @@ function isMoving(): boolean {
 function whatSticksOut(): string[] {
   const found: string[] = [];
   const isShown = (element: Element) => element.checkVisibility({ visibilityProperty: true, opacityProperty: true });
-  for (const element of document.querySelectorAll<HTMLElement>("h1, h2, p, a, button, input, select, li, label")) {
+  for (const element of document.querySelectorAll<HTMLElement>("h1, h2, p, a, button, input, li, label")) {
     if (!isShown(element) || element.closest(".sr-only, [aria-hidden=true]")) continue;
     const { left, right, width, height } = element.getBoundingClientRect();
     const name = `${element.tagName} ${(element.getAttribute("aria-label") ?? element.textContent ?? "").trim().slice(0, 50)}`;
