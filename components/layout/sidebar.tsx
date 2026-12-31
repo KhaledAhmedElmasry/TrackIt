@@ -3,18 +3,20 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo } from "@/components/brand/logo";
+import { SearchBar } from "@/components/search/search-bar";
 import { Icon } from "@/components/ui/icon";
-import { describeLink, MENU, type MenuLink, type MenuProps, SETTINGS } from "./menu-links";
+import { describeLink, type MenuLink, type MenuProps, NOTIFICATIONS, PAGES, SETTINGS } from "./menu-links";
 
-/** The menu of a wide window, in a panel that floats beside the page. */
+/** The menu of a wide window: a panel of glass beside the page, with the search in it. */
 export function Sidebar({ unread }: MenuProps) {
   return (
-    <div className="fixed top-[30px] bottom-[30px] left-4 z-30 hidden w-[202px] flex-col overflow-y-auto glass rounded-panel px-[11px] pt-[23px] pb-[15px] md:flex">
-      <Link href="/" className="mb-[28px] self-start rounded-item pr-1 pl-[14px]">
+    <div className="fixed top-5 bottom-5 left-5 z-30 hidden w-[226px] flex-col overflow-y-auto glass rounded-panel px-3 pt-6 pb-3 no-bar md:flex">
+      <Link href="/" className="mb-[22px] self-start rounded-item px-3">
         <Logo />
       </Link>
-      <nav aria-label="Main menu" className="flex flex-1 flex-col gap-2">
-        {MENU.map((link) => (
+      <SearchBar />
+      <nav aria-label="Main menu" className="mt-3 flex flex-1 flex-col gap-1">
+        {[...PAGES, NOTIFICATIONS].map((link) => (
           <SidebarLink key={link.href} link={link} unread={unread} />
         ))}
         <div className="flex-1" />
@@ -31,17 +33,11 @@ function SidebarLink({ link, unread }: { link: MenuLink } & MenuProps) {
       href={link.href}
       aria-current={current}
       aria-label={label}
-      className="group relative flex h-11 shrink-0 items-center gap-[11px] rounded-control pr-1.5 pl-[14px] font-medium transition-colors duration-[140ms] hover:not-aria-[current=page]:bg-text/8 aria-[current=page]:pressed aria-[current=page]:font-bold aria-[current=page]:text-main"
+      className="flex h-[46px] shrink-0 items-center gap-3 rounded-control px-3.5 font-medium transition-colors duration-[140ms] hover:not-aria-[current=page]:bg-text/8 aria-[current=page]:chosen"
     >
-      <span className="opacity-85 group-aria-[current=page]:opacity-100">
-        <Icon name={link.icon} />
-      </span>
+      <Icon name={link.icon} size={20} />
       {link.name}
-      {badge && (
-        <span className="ml-auto flex h-[21px] min-w-[21px] items-center justify-center rounded-full bg-main px-1.5 font-bold text-deep text-xs">
-          {badge}
-        </span>
-      )}
+      {badge && <span className="ml-auto font-bold text-mark tabular-nums">{badge}</span>}
     </Link>
   );
 }

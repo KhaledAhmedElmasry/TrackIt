@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { airsWhen, dateTile, shortDate, timeAgo } from "@/lib/utils/dates";
+import { airsWhen, shortDate, timeAgo } from "@/lib/utils/dates";
 
 const NOW = new Date(2026, 11, 29, 21, 30);
 
@@ -9,14 +9,14 @@ describe("Dates in words", () => {
     ["2026-12-29", "Today"],
     ["2026-12-30", "Tomorrow"],
     ["2027-01-02", "Saturday"],
-    ["2027-01-05", "In 7 days"],
-    ["2027-01-11", "In 13 days"],
+    ["2027-01-04", "Monday"],
+    ["2027-01-05", "Jan 5"],
+    ["2027-08-01", "Aug 1, 2027"],
   ])("%s airs: %s", (date, words) => {
     expect(airsWhen(date, NOW)).toBe(words);
   });
 
-  it("a date as a tile and in a line", () => {
-    expect(dateTile("2027-01-02")).toEqual({ month: "JAN", day: "02" });
+  it("a date in a line", () => {
     expect(shortDate("2027-01-02", NOW)).toBe("Jan 2");
     expect(shortDate("2015-01-02", NOW)).toBe("Jan 2, 2015");
     expect(shortDate("2028-03-01", NOW)).toBe("Mar 1, 2028");

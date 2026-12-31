@@ -94,7 +94,7 @@ export function RecoveryCodes({ codes, onDone }: RecoveryCodesProps) {
           <li key={code}>{code}</li>
         ))}
       </ul>
-      <p role="status" className="mt-3 min-h-6 text-[15px]">
+      <p role="status" className="mt-3 min-h-6">
         {note && NOTES[note]}
       </p>
       <div className="mt-3 flex flex-wrap justify-end gap-3">

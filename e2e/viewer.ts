@@ -96,6 +96,7 @@ export class Viewer {
     expect(width[0], `${name} is wider than the window`).toBeLessThanOrEqual(width[1]);
     if (fullPage) expect(await this.page.evaluate(partOfTheWindow), `${name} leaves the window empty`).toBeGreaterThan(0.9);
     expect(await this.page.evaluate(whatSticksOut), `what does not fit on ${name}`).toEqual([]);
+    expect.soft(await this.page.evaluate(offTheEdge), `what does not start on the left edge of ${name}`).toEqual([]);
     expect.soft(await this.hardToRead(), `words that are hard to read on ${name}`).toEqual([]);
     await this.postersAreShown(name);
     if (fullPage) {
@@ -264,9 +265,11 @@ function whatSticksOut(): string[] {
   for (const element of document.querySelectorAll<HTMLElement>("h1, h2, p, a, button, input, li, label")) {
     if (!isShown(element) || element.closest(".sr-only, [aria-hidden=true]")) continue;
     const { left, right, width, height } = element.getBoundingClientRect();
+    // What slides sideways under the finger may go on beside the window
+    const isInRow = element.closest(".overflow-x-auto") !== null;
     const name = `${element.tagName} ${(element.getAttribute("aria-label") ?? element.textContent ?? "").trim().slice(0, 50)}`;
     if (width < 2 || height < 2) continue;
-    if (left < -1 || right > window.innerWidth + 1) found.push(`${name}: from ${Math.round(left)} to ${Math.round(right)}`);
+    if (!isInRow && (left < -1 || right > window.innerWidth + 1)) found.push(`${name}: from ${Math.round(left)} to ${Math.round(right)}`);
     const style = getComputedStyle(element);
     const isMeant = style.textOverflow === "ellipsis" || style.webkitLineClamp !== "none";
     if (!isMeant && style.overflowX === "hidden" && element.scrollWidth > element.clientWidth + 1) found.push(`${name}: cut off`);
@@ -300,6 +303,25 @@ function whatSticksOut(): string[] {
     }
     return broken;
   }
+}
+
+/** In the browser: titles, boxes and rows of a phone that do not start on the one left edge of the page. */
+function offTheEdge(): string[] {
+  const page = document.querySelector("main");
+  if (!page || window.innerWidth >= 768) return [];
+  const edge = page.getBoundingClientRect().left;
+  const found: string[] = [];
+  for (const element of page.querySelectorAll<HTMLElement>("h1, h2, .raised, .pressed, .picture")) {
+    if (!element.checkVisibility() || element.closest(".sr-only")) continue;
+    // Only what stands on the page itself, and the first of several beside each other
+    if (element.parentElement?.closest(".raised, .pressed, .picture, li:not(:first-child)")) continue;
+    const { left, right, width } = element.getBoundingClientRect();
+    const isWide = width > window.innerWidth / 2;
+    if (isWide ? Math.abs(left - edge) > 1.5 : left < edge - 1.5) {
+      found.push(`${element.tagName} ${(element.textContent ?? "").trim().slice(0, 30)}: from ${Math.round(left)} to ${Math.round(right)}, not ${edge}`);
+    }
+  }
+  return found;
 }
 
 /** In the browser: how far to the right a page reaches, where 1 is the whole window. */

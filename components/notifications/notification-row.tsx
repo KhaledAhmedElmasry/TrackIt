@@ -22,20 +22,18 @@ export function NotificationRow({ notification, isTicked, onTick, onOpen, onDele
 
   return (
     <li
-      className={`group relative flex items-center gap-4 raised rounded-item border py-3 pr-2 pl-4 ${
-        isTicked ? "border-main" : "border-transparent"
-      }`}
+      className={`group relative flex items-center gap-4 rounded-item py-3 pr-2 pl-4 ${isTicked ? "lighter" : ""}`}
     >
       {isSelecting ? (
         <span
           className={`flex size-[30px] shrink-0 items-center justify-center rounded-full border-2 ${
-            isTicked ? "border-main bg-main text-deep" : "border-muted"
+            isTicked ? "border-text bg-text text-deep" : "border-muted"
           }`}
         >
           {isTicked && <Icon name="tick" size={20} />}
         </span>
       ) : (
-        <span className={read ? "text-muted" : "text-main"}>
+        <span className={read ? "text-muted" : "text-text"}>
           <Icon name={type === "new_episode" ? "series" : "bell"} />
         </span>
       )}
@@ -43,12 +41,12 @@ export function NotificationRow({ notification, isTicked, onTick, onOpen, onDele
       <div className="min-w-0 flex-1">
         <p dir="auto" className="text-left font-bold wrap-anywhere">
           {isSelecting ? (
-            <label className={`${WHOLE_ROW} has-focus-visible:after:outline-2 has-focus-visible:after:outline-main`}>
+            <label className={`${WHOLE_ROW} has-focus-visible:after:outline-2 has-focus-visible:after:outline-text`}>
               <input type="checkbox" checked={isTicked} onChange={onTick} className="sr-only" />
               {title}
             </label>
           ) : link ? (
-            <Link href={link} onClick={onOpen} className={`${WHOLE_ROW} transition-colors group-hover:text-main`}>
+            <Link href={link} onClick={onOpen} className={`${WHOLE_ROW} underline-offset-4 group-hover:underline`}>
               {title}
             </Link>
           ) : read ? (
@@ -59,12 +57,12 @@ export function NotificationRow({ notification, isTicked, onTick, onOpen, onDele
             </button>
           )}
         </p>
-        <p dir="auto" className="mt-0.5 text-left text-[15px] wrap-anywhere">
+        <p dir="auto" className="mt-0.5 text-left text-base wrap-anywhere">
           {message}
         </p>
         <p className="mt-0.5 flex gap-3 quiet text-sm">
           <time dateTime={createdAt}>{timeAgo(createdAt)}</time>
-          {!read && <span className="font-bold text-main">New</span>}
+          {!read && <span className="font-bold text-text">New</span>}
         </p>
       </div>
 

@@ -14,52 +14,45 @@ interface EpisodeRowProps {
   onUpToHere?: () => void;
 }
 
-/** Quiet words. On the lighter row they would be too dark to read. */
-const QUIET = "quiet group-aria-current:text-text";
-
-/** One episode, in the shape of Forgaya's. A phone shows it without the description. */
+/** One episode in the box of its season. The next one to watch is larger and lighter. */
 export function EpisodeRow({ episode, isWatched, isNext, onMark, onUpToHere }: EpisodeRowProps) {
   const { episodeNumber, name, overview, stillPath, runtime, airDate, isAired } = episode;
   return (
     <li
       aria-current={isNext || undefined}
-      className="group relative flex min-h-[84px] items-center raised rounded-item border border-transparent py-2.5 pr-1.5 pl-3 aria-current:border-main/45 md:pr-3.5 md:pl-0"
+      className="group relative flex min-h-[76px] items-center gap-3.5 rounded-item py-2 pr-1 pl-2 aria-current:lighter md:min-h-[88px] md:gap-[18px] md:py-2.5 md:pr-3 md:pl-2.5"
     >
-      {isNext && <span className="absolute -left-px h-[52px] w-1 rounded-full bg-main" />}
-      <span aria-hidden="true" className={`w-16 shrink-0 text-center font-bold text-xl max-md:hidden ${QUIET}`}>
-        {episodeNumber}
-      </span>
-      <span className="relative block h-16 w-[114px] shrink-0 overflow-hidden rounded-inner bg-deep/50">
+      <span className="relative block aspect-video h-[58px] shrink-0 overflow-hidden rounded-inner bg-deep/50 group-aria-current:h-[74px] md:h-[68px] md:group-aria-current:h-[92px]">
         <Poster path={stillPath} mediaType="tv" kind="still" />
       </span>
-      <div className="mx-3.5 flex min-w-0 flex-1 justify-between gap-x-6 max-lg:flex-col md:mx-5 lg:self-start lg:pt-1">
-        <div className="min-w-0 max-w-[640px]">
-          <p className="flex gap-1 font-bold text-[15px] leading-[22px] md:text-[17px]">
-            <span className="shrink-0 md:hidden">{episodeNumber}.</span>
+      <div className="flex min-w-0 flex-1 gap-x-6 max-lg:flex-col lg:items-center">
+        <div className="min-w-0 flex-1">
+          <p className="flex gap-1 font-bold leading-snug group-aria-current:text-lg">
+            <span className="shrink-0 tabular-nums">{episodeNumber}.</span>
             <span dir="auto" className="line-clamp-2 text-left wrap-anywhere">
               {name}
             </span>
           </p>
           {overview && (
-            <p dir="auto" className="line-clamp-2 text-left text-sm text-text/75 leading-[19px] wrap-anywhere max-md:hidden">
+            <p dir="auto" className="mt-0.5 line-clamp-2 max-w-[760px] text-left quiet text-sm wrap-anywhere max-md:hidden">
               {overview}
             </p>
           )}
         </div>
-        <div className="flex shrink-0 flex-col whitespace-nowrap text-sm leading-[22px] max-lg:flex-row max-lg:flex-wrap max-lg:items-center max-lg:gap-x-4 lg:items-end">
-          {!isAired ? (
-            <p className="font-bold">{airDate ? `Airs ${shortDate(airDate)}` : "No date yet"}</p>
-          ) : (
-            runtime && <p className={QUIET}>{minutesText(runtime)}</p>
-          )}
+        <div className="flex shrink-0 items-center gap-x-5 text-sm max-lg:flex-wrap">
           {onUpToHere && (
             <button
               type="button"
               onClick={onUpToHere}
-              className="min-h-11 rounded-control font-bold text-main transition-colors hover:text-text max-lg:-my-2.5 lg:min-h-7"
+              className="min-h-11 rounded-control font-bold underline-offset-4 transition-opacity duration-[140ms] hover:underline focus-visible:opacity-100 pointer-fine:opacity-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100 max-lg:order-1 max-lg:-my-2.5"
             >
               Watched up to here
             </button>
+          )}
+          {!isAired ? (
+            <p className="font-bold">{airDate ? `Airs ${shortDate(airDate)}` : "No date yet"}</p>
+          ) : (
+            runtime && <p className="quiet tabular-nums">{minutesText(runtime)}</p>
           )}
         </div>
       </div>
@@ -67,7 +60,7 @@ export function EpisodeRow({ episode, isWatched, isNext, onMark, onUpToHere }: E
         <WatchedMark isWatched={isWatched} name={`Episode ${episodeNumber}, ${name}`} onPress={onMark} />
       ) : (
         <span className="flex size-11 shrink-0 items-center justify-center">
-          <span className="size-[30px] rounded-full border-2 border-line border-dashed md:size-[26px]" />
+          <span className="size-[30px] rounded-full border-2 border-line border-dashed" />
         </span>
       )}
     </li>

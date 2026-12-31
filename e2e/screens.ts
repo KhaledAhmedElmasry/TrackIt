@@ -8,8 +8,9 @@ export function home(page: Page) {
     series: (name: string) => {
       const large = page
         .getByRole("region", { name: "Next to watch" })
+        .getByRole("listitem")
         .filter({ has: page.getByRole("heading", { name, exact: true }) });
-      const row = page.getByRole("listitem").filter({ has: page.getByRole("link", { name, exact: true }) });
+      const row = page.getByRole("listitem").filter({ has: page.getByRole("link", { name: new RegExp(`^${name}`) }) });
       const box = large.or(row).first();
       return {
         box,
@@ -19,6 +20,12 @@ export function home(page: Page) {
         },
         markWatched: box.getByRole("button", { name: /^Mark (.+ )?as watched$/ }),
       };
+    },
+    /** Slides the large card of a series into the middle, where it can be pressed. */
+    show: async (name: string) => {
+      const button = page.getByRole("button", { name: `Show ${name}` });
+      if (await button.isVisible()) await button.click();
+      await button.waitFor({ state: "detached" });
     },
     nothingInProgress: page.getByText("No series is in progress"),
   };
@@ -31,8 +38,9 @@ export function title(page: Page) {
   return {
     open: (type: "tv" | "movie", id: number) => page.goto(`/title/${type}/${id}`),
     episode: (number: number) => page.getByRole("button", { name: new RegExp(`^Episode ${number},`) }),
-    // The series comes first, then the season
-    count: (watched: number, all: number) => page.getByText(`${watched} of ${all} watched`, { exact: true }).first(),
+    // The series comes first, then the season. A computer and a phone say it in different places
+    count: (watched: number, all: number) =>
+      page.getByText(new RegExp(`(^|\\D)${watched} of ${all} watched$`)).filter({ visible: true }).first(),
     seasonCount: (watched: number, aired: number) => episodes.getByText(`${watched} of ${aired} watched`, { exact: true }),
     seasons,
     season: (name: string) => page.getByRole("option", { name, exact: true }),
@@ -46,9 +54,9 @@ export function title(page: Page) {
     add,
     notOnLists: add,
     status: (name: string) => page.getByRole("group", { name: "Status" }).getByRole("button", { name, exact: true }),
-    rating: (value: string) => page.getByText(value, { exact: true }),
+    rating: (value: string) => page.getByRole("button", { name: `My rating ${value} of 10` }),
     rate: async (value: string) => {
-      await page.getByRole("button", { name: /^(Rate it|Change)$/ }).click();
+      await page.getByRole("button", { name: /^My rating/ }).click();
       await page.getByLabel("From 0 to 10").fill(value);
       await page.getByRole("button", { name: "Save", exact: true }).click();
     },
@@ -60,6 +68,13 @@ export function title(page: Page) {
       await page.getByRole("dialog").getByRole("button", { name: "Remove", exact: true }).click();
     },
   };
+}
+
+/** The box to type a search in. A phone has it on a page of its own. */
+export async function searchBox(page: Page) {
+  const box = page.getByRole("searchbox");
+  if (!(await box.isVisible())) await page.getByRole("link", { name: "Search" }).click();
+  return box;
 }
 
 /** The message that says a press was not saved. */

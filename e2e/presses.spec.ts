@@ -159,7 +159,9 @@ test("two titles pressed one after the other are both saved", async ({ page, vie
   const at = home(page);
   await at.open();
   await viewer.site({ method: "PUT", wait: 1000 });
+  await at.show("Twelve Bells");
   await at.series("Twelve Bells").markWatched.click();
+  await at.show("Tin Harvest");
   await at.series("Tin Harvest").markWatched.click();
   await expect(at.series("Twelve Bells").next("S01 E05")).toBeVisible({ timeout: 900 });
   await expect(at.series("Tin Harvest").next("S01 E07")).toBeVisible({ timeout: 900 });

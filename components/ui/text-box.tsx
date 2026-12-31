@@ -15,7 +15,7 @@ export function TextBox({ label, hint, problem, ...props }: TextBoxProps) {
 
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="font-bold text-[15px]">
+      <label htmlFor={id} className="font-bold">
         {label}
       </label>
       <input

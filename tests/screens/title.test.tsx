@@ -382,16 +382,16 @@ describe("The rating", () => {
 
   it("takes up to two decimals, and shows at once", async () => {
     await open("tv", "202");
-    fireEvent.click(await screen.findByRole("button", { name: "Rate it" }));
+    fireEvent.click(await screen.findByRole("button", { name: "My rating Not rated yet" }));
     rate("8,25");
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.getByText("8.25")).toBeInTheDocument();
+    expect(button("My rating 8.25 of 10")).toBeInTheDocument();
     expect(saves[0].body).toMatchObject({ rating: 8.25 });
   });
 
   it.each(["", "ten", "11", "-1", "7.125", "1e1"])("says what is wrong with %j", async (value) => {
     await open("tv", "202");
-    fireEvent.click(await screen.findByRole("button", { name: "Rate it" }));
+    fireEvent.click(await screen.findByRole("button", { name: "My rating Not rated yet" }));
     rate(value);
     expect(within(screen.getByRole("dialog")).getByRole("alert")).toHaveTextContent(/number from 0 to 10/);
     expect(saves).toHaveLength(0);
@@ -399,10 +399,10 @@ describe("The rating", () => {
 
   it("can be taken away", async () => {
     await open("movie", "101");
-    fireEvent.click(await screen.findByRole("button", { name: "Change" }));
+    fireEvent.click(await screen.findByRole("button", { name: "My rating 8.5 of 10" }));
     expect(screen.getByLabelText("From 0 to 10")).toHaveValue("8.5");
     fireEvent.click(button("Clear my rating"));
-    expect(button("Rate it")).toBeInTheDocument();
+    expect(button("My rating Not rated yet")).toBeInTheDocument();
     expect(saves[0].body).toMatchObject({ rating: null });
   });
 });

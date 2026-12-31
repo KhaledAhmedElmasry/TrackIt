@@ -44,7 +44,7 @@ export function SeasonEpisodes({ details, tracked, change, season, onSeason, nex
           onChange={onSeason}
         />
         {list && list.episodes.length > 0 && (
-          <span className="text-[15px] quiet">
+          <span className="quiet text-sm">
             {isSpecials
               ? "Specials do not count toward the series."
               : toCome > 0
@@ -62,9 +62,9 @@ export function SeasonEpisodes({ details, tracked, change, season, onSeason, nex
       </div>
 
       {list?.episodes.length === 0 ? (
-        <p className="raised rounded-item px-5 py-4 text-[15px]">TMDB has no episodes of this season yet.</p>
+        <p className="rounded-card px-6 py-5 raised">TMDB has no episodes of this season yet.</p>
       ) : list ? (
-        <ol className="grid grid-cols-[minmax(0,1fr)] gap-3 min-[1800px]:grid-cols-[repeat(2,minmax(0,1fr))] min-[1800px]:gap-x-6">
+        <ol className="grid grid-cols-[minmax(0,1fr)] rounded-card p-2 raised min-[1800px]:grid-cols-[repeat(2,minmax(0,1fr))] min-[1800px]:gap-x-6">
           {list.episodes.map((episode) => {
             const { seasonNumber, episodeNumber } = episode;
             const isSeen = isWatched(tracked, episode);

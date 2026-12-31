@@ -3,22 +3,20 @@
 import { Poster } from "@/components/ui/poster";
 import { useShownPicture } from "@/lib/client/big-picture";
 
-/** What lies behind every page: soft glows, and the big picture of a page that has one. */
+/** What lies behind every page and does not scroll: the picture of the page, very soft. */
 export function Behind() {
   const picture = useShownPicture();
   return (
-    <>
-      <div aria-hidden="true" className="glow pointer-events-none fixed inset-0 -z-10 max-md:opacity-50" />
+    <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden ground">
       {picture && (
-        <div
-          key={picture}
-          aria-hidden="true"
-          className="animate-appear pointer-events-none absolute inset-x-0 top-0 -z-10 h-[440px] overflow-hidden bg-background mask-b-from-60% md:h-[clamp(560px,46vw,860px)]"
-        >
-          <Poster path={picture} mediaType="tv" kind="large" isFirst />
-          <span className="picture-shade absolute inset-0" />
+        <div key={picture} className="absolute inset-0 animate-appear bg-background">
+          {/* Drawn small and scaled up, so the blur costs little */}
+          <div className="absolute -top-[5%] -left-[5%] h-[11%] w-[11%] origin-top-left scale-[10] blur-[6px] saturate-[1.15] will-change-transform">
+            <Poster path={picture} mediaType="tv" kind="still" />
+          </div>
+          <div className="absolute inset-0 ground-shade" />
         </div>
       )}
-    </>
+    </div>
   );
 }

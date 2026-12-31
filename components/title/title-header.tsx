@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { BackButton } from "@/components/layout/back-button";
 import { Poster } from "@/components/ui/poster";
 import { useBigPicture } from "@/lib/client/big-picture";
 import type { TitleChange, TrackedTitle } from "@/lib/client/title-changes";
@@ -14,36 +15,48 @@ export interface TitleParts {
 
 interface TitleHeaderProps {
   details: TmdbTitleDetail;
-  /** How far the viewer is. */
-  progress?: ReactNode;
+  /** How far the viewer is, in words. A phone says it under the picture. */
+  progress?: string;
   /** The buttons. */
   children: ReactNode;
 }
 
-/** The poster with what the title is. On a phone the longer parts go under it. */
+/** What the title is, on its picture: a large card, and on a phone the top of the page. */
 export function TitleHeader({ details, progress, children }: TitleHeaderProps) {
-  const { posterPath, backdropPath, mediaType, title, overview } = details;
+  const { backdropPath, mediaType, title, overview } = details;
   useBigPicture(backdropPath);
   return (
-    <header className="grid pt-10 md:pt-16 lg:pt-28 grid-cols-[132px_minmax(0,1fr)] grid-rows-[auto_1fr] gap-x-[18px] md:grid-cols-[200px_minmax(0,1fr)] md:grid-rows-[auto_auto_auto_1fr] md:gap-x-[30px]">
-      <span className="picture relative row-span-2 block aspect-2/3 self-start rounded-item bg-surface *:rounded-[inherit] md:row-span-4">
-        <Poster path={posterPath} mediaType={mediaType} isFirst />
+    <header className="relative basis-full md:flex md:min-h-[352px] md:flex-col md:justify-end md:rounded-stage md:bg-surface md:picture">
+      <span
+        aria-hidden="true"
+        className={`absolute inset-0 overflow-hidden max-md:-inset-x-4 max-md:bottom-auto max-md:h-[calc(env(safe-area-inset-top,0px)+290px)] max-md:mask-b-from-55% md:rounded-[inherit] ${backdropPath ? "" : "max-md:hidden"}`}
+      >
+        <Poster path={backdropPath} mediaType={mediaType} kind="large" isFirst />
+        <span className="absolute inset-0 title-shade" />
       </span>
-      <div className="min-w-0">
-        <h1 dir="auto" className="text-left font-bold text-[28px] leading-[1.1] tracking-[-0.8px] wrap-anywhere md:text-[36px] lg:text-[42px] xl:text-[52px]">
+      <div className="absolute top-[calc(env(safe-area-inset-top,0px)+16px)] left-0 z-10 md:hidden">
+        <BackButton />
+      </div>
+      <div className={`relative z-10 md:px-11 md:py-9 ${backdropPath ? "max-md:pt-[calc(env(safe-area-inset-top,0px)+252px)]" : "max-md:pt-[calc(env(safe-area-inset-top,0px)+84px)]"}`}>
+        <h1 dir="auto" className="max-w-[820px] text-left title-own wrap-anywhere">
           {title}
         </h1>
-        <p className="mt-2 text-[15px] text-text/85 md:text-base">{detailsLine(details)}</p>
-      </div>
-      <div className="mt-3 min-w-0 md:order-1 md:col-start-2">{progress}</div>
-      {overview && (
-        <p dir="auto" className="col-span-2 mt-4 max-w-[640px] text-left text-[17px] leading-[25px] wrap-anywhere md:col-span-1 md:col-start-2 md:mt-3">
-          {overview}
+        <p className="mt-2 max-w-[640px] quiet md:mt-3">
+          {detailsLine(details)}
+          {progress && <span className="max-md:hidden">, {progress}</span>}
         </p>
-      )}
-      <div className="col-span-2 mt-5 flex flex-col gap-2 md:order-2 md:col-span-1 md:col-start-2 md:items-start">
-        {children}
+        {overview && (
+          <p dir="auto" className="mt-2 max-w-[560px] text-left text-pretty wrap-anywhere">
+            {overview}
+          </p>
+        )}
+        <div className="mt-5 flex gap-3 max-md:flex-col md:flex-wrap md:items-center">{children}</div>
       </div>
     </header>
   );
+}
+
+/** The parts of the page. A phone has them under each other, in an order of its own. */
+export function TitleLayout({ children }: { children: ReactNode }) {
+  return <div className="flex flex-col gap-5 md:flex-row md:flex-wrap md:items-center md:gap-x-5 md:gap-y-[26px]">{children}</div>;
 }

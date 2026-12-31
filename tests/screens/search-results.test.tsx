@@ -30,7 +30,7 @@ const asked = (start: string) => calls.filter(({ url }) => url.startsWith(start)
 const problem = (message: string) => ({ status: 400, success: false, error: { code: "VALIDATION_ERROR", message } });
 
 const show = (query: string) => (
-  <SearchContext value={{ query, setQuery: () => {} }}>
+  <SearchContext value={{ query, setQuery: () => {}, startOpening: () => true, endOpening: () => false }}>
     <SearchResults />
   </SearchContext>
 );

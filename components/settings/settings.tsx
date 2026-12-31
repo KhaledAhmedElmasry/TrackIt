@@ -17,8 +17,8 @@ export function Settings() {
     <Page title="Settings">
       {isLoading && <PageLoading />}
       {!isLoading && !user && (
-        <EmptyState icon="settings" title="You are not signed in" text="Your lists and your settings belong to your account.">
-          <div className="flex flex-wrap justify-center gap-3">
+        <EmptyState title="You are not signed in" text="Your lists and your settings belong to your account.">
+          <div className="flex flex-wrap gap-3">
             <ButtonLink href="/login">Sign in</ButtonLink>
             <ButtonLink look="second" href="/signup">
               Create an account

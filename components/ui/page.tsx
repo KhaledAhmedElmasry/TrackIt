@@ -1,20 +1,20 @@
 import { type ReactNode, useId } from "react";
-import { Icon, type IconName } from "./icon";
+import { Icon } from "./icon";
 
 interface PageProps {
   title: string;
   /** What can be done with the whole page, beside its title. */
   actions?: ReactNode;
-  /** In a wide window its title stands beside the search. */
-  isBesideSearch?: boolean;
+  /** On a phone the buttons at the top stand beside its title. */
+  isBesideCorner?: boolean;
   children: ReactNode;
 }
 
-export function Page({ title, actions, isBesideSearch = false, children }: PageProps) {
+export function Page({ title, actions, isBesideCorner = false, children }: PageProps) {
   return (
-    <div className={`flex flex-col gap-6 ${isBesideSearch ? "beside-search" : ""}`}>
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-        <h1 className="font-bold text-[34px] leading-[1.1] tracking-[-0.8px] wrap-anywhere md:text-[42px]">{title}</h1>
+    <div className="flex flex-col gap-5 md:gap-[26px]">
+      <div className={`flex min-h-11 flex-wrap items-center justify-between gap-x-6 gap-y-3 ${isBesideCorner ? "max-md:pr-[108px]" : "md:pt-1"}`}>
+        <h1 className="title-page wrap-anywhere">{title}</h1>
         {actions && <div className="flex flex-wrap gap-3">{actions}</div>}
       </div>
       {children}
@@ -33,9 +33,9 @@ interface SectionProps {
 export function Section({ title, actions, children }: SectionProps) {
   const id = useId();
   return (
-    <section aria-labelledby={id} className="flex min-w-0 flex-col gap-4">
+    <section aria-labelledby={id} className="flex min-w-0 flex-col gap-3.5 md:gap-[18px]">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-        <h2 id={id} className="min-w-0 font-bold text-xl wrap-anywhere">
+        <h2 id={id} className="min-w-0 title-part wrap-anywhere">
           {title}
         </h2>
         {actions}
@@ -46,7 +46,6 @@ export function Section({ title, actions, children }: SectionProps) {
 }
 
 interface EmptyStateProps {
-  icon: IconName;
   title: string;
   text: string;
   /** What to press to fill the page. */
@@ -54,14 +53,11 @@ interface EmptyStateProps {
 }
 
 /** Says what a place will hold when there is nothing in it yet. */
-export function EmptyState({ icon, title, text, children }: EmptyStateProps) {
+export function EmptyState({ title, text, children }: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-center raised rounded-card px-6 py-14 text-center">
-      <span className="flex size-16 items-center justify-center pressed rounded-panel text-info">
-        <Icon name={icon} size={30} />
-      </span>
-      <p className="mt-6 font-bold text-xl">{title}</p>
-      <p className="mt-2 max-w-md text-balance quiet">{text}</p>
+    <div className="flex flex-col items-start rounded-card px-6 py-8 raised md:px-11 md:py-11">
+      <p className="title-box wrap-anywhere">{title}</p>
+      <p className="mt-3 max-w-[560px] text-pretty">{text}</p>
       {children && <div className="mt-6">{children}</div>}
     </div>
   );
@@ -70,7 +66,7 @@ export function EmptyState({ icon, title, text, children }: EmptyStateProps) {
 /** While a page has nothing to show yet. */
 export function PageLoading() {
   return (
-    <div role="status" className="flex justify-center py-20 text-info">
+    <div role="status" className="flex justify-center py-20 quiet">
       <Icon name="wait" size={28} />
       <span className="sr-only">Loading</span>
     </div>

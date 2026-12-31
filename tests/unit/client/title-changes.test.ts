@@ -205,7 +205,7 @@ describe("What a press does to Home", () => {
         ...item,
       },
     ],
-    upcoming: [{ tmdbId: 202, title: "Northern Lights", season: 2, episode: 1, airDate: "2030-01-01" }],
+    upcoming: [{ tmdbId: 202, title: "Northern Lights", season: 2, episode: 1, airDate: "2030-01-01", backdropPath: null }],
     counts: { want_to_watch: 1, currently_watching: 1, watched: 1 },
   });
   const press = (summary: HomeSummary, change: TitleChange, mediaType: "tv" | "movie" = "tv") =>

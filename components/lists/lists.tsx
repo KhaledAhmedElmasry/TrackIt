@@ -5,7 +5,8 @@ import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/components/auth/auth-context";
 import { SignInFirst } from "@/components/auth/first-steps";
 import { ButtonLink } from "@/components/ui/button";
-import { Choice, QuietChoice } from "@/components/ui/choice";
+import { Choice } from "@/components/ui/choice";
+import { DropDown } from "@/components/ui/drop-down";
 import { LoadProblem } from "@/components/ui/load-problem";
 import { EmptyState, Page, PageLoading } from "@/components/ui/page";
 import { PosterGrid } from "@/components/ui/poster-card";
@@ -38,11 +39,11 @@ export function Lists() {
   const { library, problem, refresh } = useLibrary();
 
   return (
-    <Page title="My lists" isBesideSearch>
+    <Page title="My lists" isBesideCorner>
       {library ? (
         <Shelves library={library} />
       ) : !user && !isSigningIn ? (
-        <SignInFirst icon="lists" text="Your lists are in your account." />
+        <SignInFirst text="Your lists are in your account." />
       ) : problem ? (
         <LoadProblem onRetry={() => void refresh()}>{problem}</LoadProblem>
       ) : (
@@ -70,7 +71,10 @@ function Shelves({ library }: { library: Library }) {
           // In the address, so the way back from a title leads to the same list
           onChange={(chosen) => window.history.replaceState(null, "", `/lists?tab=${chosen}`)}
         />
-        <QuietChoice label="What to show" options={KINDS} value={kind} onChange={setKind} />
+        <div className="flex items-center justify-between gap-5">
+          <span className="quiet text-sm">{titles.length === 1 ? "1 title" : `${titles.length} titles`}</span>
+          <DropDown label="What to show" options={KINDS} value={kind} onChange={setKind} />
+        </div>
       </div>
 
       {titles.length > 0 ? (
@@ -81,12 +85,11 @@ function Shelves({ library }: { library: Library }) {
         </PosterGrid>
       ) : all.length > 0 ? (
         <EmptyState
-          icon={kind === "movie" ? "movies" : "series"}
           title={`No ${kind === "movie" ? "movies" : "series"} in ${LIST_NAMES[list]}`}
           text="Choose Everything to see the whole list."
         />
       ) : (
-        <EmptyState icon="lists" title={`Nothing in ${LIST_NAMES[list]} yet`} text={EMPTY[list]}>
+        <EmptyState title={`Nothing in ${LIST_NAMES[list]} yet`} text={EMPTY[list]}>
           <ButtonLink href="/search" icon="search">
             Find a title
           </ButtonLink>

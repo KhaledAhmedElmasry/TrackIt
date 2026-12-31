@@ -13,14 +13,14 @@ export function SaveProblem() {
   return (
     <div
       role="alert"
-      className="pointer-events-none fixed inset-x-4 bottom-28 z-30 flex justify-center md:bottom-8 md:left-[250px]"
+      className="pointer-events-none fixed inset-x-4 bottom-28 z-30 flex justify-center md:bottom-8 md:left-[270px]"
     >
       {problem && (
-        <div className="pointer-events-auto flex w-full max-w-lg items-start gap-3 glass-thick rounded-card border-danger! p-4">
+        <div className="pointer-events-auto flex w-full max-w-lg items-start gap-3 rounded-card border border-danger p-4 glass-thick">
           <span className="text-danger">
             <Icon name="warning" />
           </span>
-          <p className="flex-1 text-[15px]">{problem}</p>
+          <p className="flex-1">{problem}</p>
           <button
             type="button"
             aria-label="Close this message"

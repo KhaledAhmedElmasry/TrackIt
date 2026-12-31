@@ -20,8 +20,8 @@ export function Account({ user }: { user: UserProfile }) {
         <div className="min-w-0">
           <p className="font-bold wrap-anywhere">{user.email}</p>
           {/* The notice at the top of the page can send the email again */}
-          <p className="mt-1 flex items-center gap-2 text-[15px]">
-            <span className={user.isVerified ? "text-main" : "text-warning"}>
+          <p className="mt-1 flex items-center gap-2">
+            <span className={user.isVerified ? "text-text" : "text-warning"}>
               <Icon name={user.isVerified ? "tick" : "warning"} size={18} />
             </span>
             {user.isVerified ? "Confirmed" : "Not confirmed yet"}
@@ -75,7 +75,7 @@ function NameForm({ current }: { current: string }) {
         <Button type="submit" look="second" isBusy={isBusy} disabled={isSame}>
           Save name
         </Button>
-        <p role="status" className="text-[15px]">
+        <p role="status" className="">
           {isSaved && "Your name is saved."}
         </p>
       </div>

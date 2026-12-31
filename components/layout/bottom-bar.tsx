@@ -3,39 +3,38 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon } from "@/components/ui/icon";
-import { describeLink, MENU, type MenuProps, SETTINGS } from "./menu-links";
+import { describeLink, PAGES } from "./menu-links";
 
-/** The menu of a phone, in reach of the thumb. */
-export function BottomBar({ unread }: MenuProps) {
+/** The menu of a phone, in reach of the thumb: the pages, and the search beside them. */
+export function BottomBar() {
   const pathname = usePathname();
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-3 pb-safe md:hidden">
-      <nav
-        aria-label="Main menu"
-        className="pointer-events-auto mx-auto mb-3 grid max-w-[480px] grid-cols-4 glass-thick rounded-panel p-1.5"
-      >
-        {[...MENU, SETTINGS].map((link) => {
-          const { current, label, badge } = describeLink(link, pathname, unread);
-          return (
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-4 pb-safe md:hidden">
+      {/* The page fades out under the menu, and under the clock of an installed site */}
+      <div className="-top-10 -z-10 absolute inset-x-0 bottom-0 bg-linear-to-t from-40% from-background to-transparent" />
+      <div className="fixed inset-x-0 top-0 h-[env(safe-area-inset-top,0px)] bg-background/85" />
+      <nav aria-label="Main menu" className="mx-auto mb-3 flex max-w-[440px] gap-3 *:pointer-events-auto">
+        <div className="grid min-w-0 flex-1 grid-cols-[1fr_1fr_1.25fr] glass-thick rounded-full p-1">
+          {PAGES.map((link) => (
             <Link
               key={link.href}
               href={link.href}
-              aria-current={current}
-              aria-label={label}
-              className="flex h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-control text-xs aria-[current=page]:pressed aria-[current=page]:font-bold aria-[current=page]:text-main"
+              aria-current={describeLink(link, pathname).current}
+              className="flex h-[54px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-full text-center font-medium text-mark leading-[1.15] aria-[current=page]:chosen"
             >
-              <span className="relative">
-                <Icon name={link.icon} />
-                {badge && (
-                  <span className="absolute -top-2 left-3 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-main px-1 font-bold text-[11px] text-deep">
-                    {badge}
-                  </span>
-                )}
-              </span>
+              <Icon name={link.icon} size={20} />
               {link.name}
             </Link>
-          );
-        })}
+          ))}
+        </div>
+        <Link
+          href="/search"
+          aria-label="Search"
+          aria-current={pathname === "/search" ? "page" : undefined}
+          className="flex size-[62px] shrink-0 items-center justify-center glass-thick rounded-full aria-[current=page]:chosen"
+        >
+          <Icon name="search" />
+        </Link>
       </nav>
     </div>
   );

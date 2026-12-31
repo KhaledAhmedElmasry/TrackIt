@@ -9,10 +9,9 @@ import { useHome } from "@/lib/client/use-titles";
 import type { HomeSummary } from "@/lib/services/tracking.service";
 import { LIST_NAMES } from "@/lib/utils/title-text";
 import { ComingSoon } from "./coming-soon";
-import { ListLinks } from "./list-links";
-import { NextUp } from "./next-up";
 import type { Series } from "./series";
-import { WatchingNow } from "./watching-now";
+import { Stage } from "./stage";
+import { Watching } from "./watching";
 import { Welcome } from "./welcome";
 
 export function Home() {
@@ -38,12 +37,12 @@ function Summary({ home, markNext }: { home: HomeSummary; markNext: (series: Ser
   const { nowShowing, upcoming, counts } = home;
   const once = useSinglePress();
   // What can be watched now goes before what has not aired
-  const first = nowShowing.find(({ episodes: [next] }) => next?.isAired) ?? nowShowing[0];
+  const ready = nowShowing.filter(({ episodes: [next] }) => next?.isAired);
+  const first = ready[0] ?? nowShowing[0];
 
   if (!first && Object.values(counts).every((count) => count === 0)) {
     return (
       <EmptyState
-        icon="lists"
         title="Your lists are empty"
         text="Add the movies and series you watch, or want to watch. What comes next in each of them shows up here."
       >
@@ -54,24 +53,21 @@ function Summary({ home, markNext }: { home: HomeSummary; markNext: (series: Ser
     );
   }
 
-  // The second half of a double press must not mark whatever has moved under it
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-7 md:gap-[34px]">
       {first ? (
-        <>
-          <NextUp series={first} onWatched={() => once("first", () => markNext(first))} />
-          <WatchingNow
-            series={nowShowing}
-            first={first}
-            onWatched={(series, place) => once(place, () => markNext(series))}
-          />
-        </>
+        <Stage series={ready.length > 0 ? ready : [first]} onWatched={markNext} />
       ) : (
         <NothingStarted hasWaiting={counts.want_to_watch > 0} />
       )}
-      <div className="grid gap-8 md:gap-x-[22px] lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-        <ComingSoon episodes={upcoming} />
-        <ListLinks counts={counts} />
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-[30px] gap-y-7 xl:grid-cols-[minmax(0,1fr)_376px]">
+        {first && (
+          // The second half of a double press must not mark whatever has moved under it
+          <Watching series={nowShowing} onWatched={(series, place) => once(place, () => markNext(series))} />
+        )}
+        <div className={first ? "" : "xl:col-span-2"}>
+          <ComingSoon episodes={upcoming} />
+        </div>
       </div>
     </div>
   );
@@ -80,7 +76,6 @@ function Summary({ home, markNext }: { home: HomeSummary; markNext: (series: Ser
 function NothingStarted({ hasWaiting }: { hasWaiting: boolean }) {
   return (
     <EmptyState
-      icon="series"
       title="No series is in progress"
       text="Mark the first episode of a series as watched, and the next one shows up here."
     >
