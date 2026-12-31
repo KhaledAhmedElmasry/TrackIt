@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { ask } from "@/lib/client/ask";
 import { clearCache } from "@/lib/client/cache";
-import { Row } from "./card";
+import { Row } from "./part";
 import { PasswordDialog } from "./password-dialog";
 
 export function DeleteAccount() {
@@ -31,10 +31,10 @@ export function DeleteAccount() {
   return (
     <Row
       title="Delete account"
-      text="This deletes your account, your lists, your ratings and everything you marked. It can't be undone."
-      actions={
-        <Button look="danger" onClick={() => setIsAsking(true)}>
-          Delete account
+      text="Your lists, ratings and marks go with it. It can't be undone."
+      action={
+        <Button look="plain" aria-label="Delete account" onClick={() => setIsAsking(true)}>
+          Delete
         </Button>
       }
     >

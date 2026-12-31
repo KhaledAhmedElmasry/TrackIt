@@ -242,10 +242,45 @@ test("the search at the top finds a title and adds it", async ({ page, viewer })
   await expect.poll(async () => (await viewer.saved(211))?.status).toBe("want_to_watch");
 });
 
-test("new recovery codes from the settings", async ({ page, viewer }) => {
+test("the settings: one block, a new name and new recovery codes", async ({ page, viewer }) => {
   await page.goto("/profile");
+  await page.getByRole("button", { name: "Change name" }).click();
+  await page.getByLabel("Your name").fill("Alex");
+  await page.getByRole("button", { name: "Save name" }).click();
+  await expect(page.getByText("Your name is saved.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("Alex", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Recovery codes" })).toBeVisible();
+  await expect(page.getByText(/ends with/)).toBeVisible();
   await viewer.picture("settings", true);
+  // Whatever can be pressed ends on one line at the right, and the main ones are equally wide
+  const places = await page.locator("[data-action]").evaluateAll((all) =>
+    all.map((action) => {
+      const button = action.querySelector("button.raised")?.getBoundingClientRect();
+      const words = action.parentElement!.firstElementChild!.getBoundingClientRect();
+      const { left, right } = action.getBoundingClientRect();
+      return { right: Math.round(right), room: Math.round(left - words.right), width: button && Math.round(button.width) };
+    })
+  );
+  expect(new Set(places.map(({ right }) => right)).size).toBe(1);
+  expect(new Set(places.flatMap(({ width }) => width ?? [])).size).toBe(1);
+  expect(Math.min(...places.map(({ room }) => room))).toBeGreaterThanOrEqual(12);
+  // Rows of one part stand equally far from each other
+  const gaps = await page.getByRole("region", { name: "Your account" }).evaluate((part) => {
+    const rows = [...part.querySelectorAll("section")].map((row) => row.firstElementChild!.getBoundingClientRect());
+    return rows.slice(1).map((row, at) => Math.round(row.top - rows[at].bottom));
+  });
+  expect(new Set(gaps).size).toBe(1);
+  // Words on a button stay on one line
+  for (const button of await page.locator("[data-action] button:visible").all()) {
+    expect((await button.boundingBox())!.height).toBeLessThanOrEqual(46);
+  }
+  await page.getByRole("button", { name: "Change key" }).click();
+  await expect(page.getByLabel("TMDB key", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Change name" }).click();
+  await viewer.picture("settings-changing", true);
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await page.getByRole("button", { name: "Keep the old key" }).click();
   await page.getByRole("button", { name: "Make new codes" }).click();
   const question = page.getByRole("dialog", { name: "Make new recovery codes?" });
   await question.getByLabel("Your password").fill(PASSWORD);

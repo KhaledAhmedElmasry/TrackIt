@@ -2,20 +2,24 @@ import type { ComponentProps } from "react";
 import Link from "next/link";
 import { Icon, type IconName } from "./icon";
 
-type Look = "main" | "second" | "glass" | "quiet" | "danger";
+type Look = "main" | "second" | "glass" | "quiet" | "plain" | "danger";
 
+/** A place that wants its buttons in one size sets `--button-height`, `--button-width` and `--button-side` around them. */
 const SHAPE =
-  "presses inline-flex min-h-[46px] items-center justify-center gap-2.5 rounded-full text-center font-bold disabled:opacity-60";
+  "presses inline-flex min-h-(--button-height,46px) items-center justify-center gap-2.5 rounded-full text-center disabled:opacity-60";
 
 const LOOKS: Record<Look, string> = {
-  main: "raised-main text-deep not-disabled:hover:brightness-110",
-  second: "raised px-5 text-text not-disabled:hover:brightness-125",
+  main: "raised-main font-bold text-deep not-disabled:hover:brightness-110",
+  second:
+    "raised min-w-(--button-width,0) px-(--button-side,20px) font-bold text-text not-disabled:hover:brightness-125",
   // The same on a big picture
-  glass: "glass text-text not-disabled:hover:brightness-125",
+  glass: "glass font-bold text-text not-disabled:hover:brightness-125",
   // Only words, for what is pressed less often
-  quiet: "-mx-1 px-1 quiet not-disabled:hover:text-text",
+  quiet: "-mx-1 px-1 quiet font-bold not-disabled:hover:text-text",
+  // The same in thin letters, beside the button of the same row
+  plain: "-mx-1 px-1 quiet underline-offset-4 not-disabled:hover:text-text not-disabled:hover:underline",
   // For what deletes something
-  danger: "border border-danger px-5 text-text not-disabled:hover:bg-danger/15",
+  danger: "border border-danger px-5 font-bold text-text not-disabled:hover:bg-danger/15",
 };
 
 /** Higher there. Two of them fit beside each other on a phone. */
