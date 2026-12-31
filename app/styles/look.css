@@ -162,14 +162,15 @@
   }
 }
 
-/* The same on the page of a title, where more words stand. */
+/* The same on the page of a title, where more words stand. In pixels, as the widest lines there are. */
 @utility title-shade {
   @variant md {
     background: linear-gradient(
       to right,
       color-mix(in srgb, var(--color-deep) 86%, transparent),
-      color-mix(in srgb, var(--color-deep) 62%, transparent) 48%,
-      transparent 78%
+      color-mix(in srgb, var(--color-deep) 66%, transparent) 640px,
+      color-mix(in srgb, var(--color-deep) 52%, transparent) 860px,
+      transparent 1240px
     );
   }
 }

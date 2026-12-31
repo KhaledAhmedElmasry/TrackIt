@@ -10,6 +10,13 @@ import { useCachedFetch } from "@/lib/client/cache";
 import { useJob } from "@/lib/client/use-job";
 import { Row } from "./card";
 
+/** Left out where both buttons have to stand beside each other. A screen reader still says it. */
+const ShortOnPhone = ({ word, rest }: { word: string; rest: string }) => (
+  <span>
+    {word} <span className="max-md:sr-only">{rest}</span>
+  </span>
+);
+
 /** The viewer's own key for TMDB. It is never shown, only its last four characters. */
 export function TmdbKey({ user }: { user: UserProfile }) {
   const { refreshUser } = useAuth();
@@ -51,10 +58,10 @@ export function TmdbKey({ user }: { user: UserProfile }) {
         step === null && (
           <>
             <Button look="second" onClick={() => goTo("replace")}>
-              Replace the key
+              <ShortOnPhone word="Replace" rest="the key" />
             </Button>
             <Button look="second" onClick={() => goTo("remove")}>
-              Remove the key
+              <ShortOnPhone word="Remove" rest="the key" />
             </Button>
           </>
         )

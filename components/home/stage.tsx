@@ -56,8 +56,8 @@ export function Stage({ series, onWatched }: StageProps) {
               series={one}
               isFirst={at === 0}
               isCurrent={at === current}
-              // The second half of a double press must not mark whatever has moved under it
-              onWatched={() => once("stage", () => onWatched(one))}
+              // The second half of a double press must not mark whatever has moved into its place
+              onWatched={() => once(at, () => onWatched(one))}
             />
             {at !== current && (
               <button

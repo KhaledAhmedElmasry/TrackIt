@@ -95,11 +95,11 @@ export class Viewer {
     const width = await this.page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
     expect(width[0], `${name} is wider than the window`).toBeLessThanOrEqual(width[1]);
     if (fullPage) expect(await this.page.evaluate(partOfTheWindow), `${name} leaves the window empty`).toBeGreaterThan(0.9);
-    expect(await this.page.evaluate(whatSticksOut), `what does not fit on ${name}`).toEqual([]);
-    expect.soft(await this.page.evaluate(offTheEdge), `what does not start on the left edge of ${name}`).toEqual([]);
+    expect(await lasting(() => this.page.evaluate(whatSticksOut)), `what does not fit on ${name}`).toEqual([]);
+    expect.soft(await lasting(() => this.page.evaluate(offTheEdge)), `what does not start on the left edge of ${name}`).toEqual([]);
     expect.soft(await this.covered(), `what something lies over on ${name}`).toEqual([]);
     await this.isStill(name);
-    expect.soft(await this.hardToRead(), `words that are hard to read on ${name}`).toEqual([]);
+    expect.soft(await lasting(() => this.hardToRead()), `words that are hard to read on ${name}`).toEqual([]);
     await this.postersAreShown(name);
     if (fullPage) {
       // The browser waits with what is further down until somebody scrolls there
@@ -192,6 +192,16 @@ export class Viewer {
   }
 }
 
+/** What is still wrong after a moment. Safari does not tell of each thing that is on its way to its place. */
+async function lasting(look: () => Promise<string[]>): Promise<string[]> {
+  let found = await look();
+  for (let again = 0; again < 4 && found.length > 0; again++) {
+    await new Promise((done) => setTimeout(done, 200));
+    found = await look();
+  }
+  return found;
+}
+
 /** In the browser: the contrast between the lightest and the darkest place of a picture, from 1 to 21. */
 async function contrastOf(picture: string): Promise<number> {
   const bytes = Uint8Array.from(atob(picture), (letter) => letter.charCodeAt(0));
@@ -238,7 +248,10 @@ function shownWords(): Words[] {
     const top = document.elementFromPoint(x + width / 2, y + height / 2);
     // A link that reaches over its whole card lies over the words of the card
     const isCovered = !top || !(element.contains(top) || top.contains(element) || top.closest("li")?.contains(element));
-    if (isCovered || underMessage(x, y)) continue;
+    // A list that scrolls cuts the option at its edge, and half a word lies on nothing of its own
+    const list = element.closest("[role=listbox]")?.getBoundingClientRect();
+    const isCut = list !== undefined && (y < list.top || y + height > list.bottom);
+    if (isCovered || isCut || underMessage(x, y)) continue;
     const { color, fontSize, fontWeight } = getComputedStyle(element);
     const isLarge = parseFloat(fontSize) >= (Number(fontWeight) >= 700 ? 18.66 : 24);
     let opacity = 1;

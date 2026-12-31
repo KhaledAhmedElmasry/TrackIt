@@ -92,18 +92,19 @@ function Rows({ title, episodes }: { title: string; episodes: Upcoming[] }) {
           <li key={episode.tmdbId}>
             <Link
               href={hrefOf(episode)}
-              className="flex min-h-20 items-center gap-3.5 rounded-item p-2.5 transition-[background-color,scale] duration-[140ms] hover:bg-text/8 active:scale-[0.985] md:min-h-[88px] md:gap-[18px] md:pr-5"
+              className="grid min-h-20 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3.5 rounded-item p-2.5 transition-[background-color,scale] duration-[140ms] hover:bg-text/8 active:scale-[0.985] md:min-h-[88px] md:grid-cols-[auto_minmax(0,1fr)_auto] md:gap-x-[18px] md:pr-5"
             >
-              <span className="relative block aspect-video h-15 shrink-0 overflow-hidden rounded-inner bg-deep/50 md:h-17">
+              <span className="relative block aspect-video h-15 max-md:row-span-2 overflow-hidden rounded-inner bg-deep/50 md:h-17">
                 <Poster path={episode.backdropPath} mediaType="tv" kind="still" />
               </span>
-              <span className="min-w-0 flex-1">
+              <span className="max-md:self-end">
                 <span dir="auto" className="line-clamp-2 text-left font-bold leading-snug wrap-anywhere">
                   {episode.title}
                 </span>
                 <span className="block quiet text-sm">{episodeInWords(episode)}</span>
               </span>
-              <span className="shrink-0 font-medium text-sm md:text-base">{airsWhen(episode.airDate)}</span>
+              {/* Under the episode on a phone, so the name has the whole width */}
+              <span className="font-medium text-sm max-md:self-start md:text-base">{airsWhen(episode.airDate)}</span>
             </Link>
           </li>
         ))}
