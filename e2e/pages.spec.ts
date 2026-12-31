@@ -162,7 +162,10 @@ test("the large cards on Home slide, and the one in the middle can be marked", a
   const other = (await show.getAttribute("aria-label"))!.replace("Show ", "");
   if (page.viewportSize()!.width < 768) await home(page).show(other);
   else {
-    await show.click();
+    // On the edge that looks in, as a viewer does. click() slides the row itself to reach the
+    // middle of the button, and then finds the button of the other card in its place
+    const edge = (await show.boundingBox())!;
+    await page.mouse.click(edge.x + 30, edge.y + edge.height / 2);
     // A picture that arrives now changes the row, and must not send it back
     await page.getByRole("region", { name: "Next to watch" }).evaluate(async (region) => {
       for (let frame = 0; frame < 12; frame++) {

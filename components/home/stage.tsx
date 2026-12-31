@@ -14,9 +14,6 @@ interface StageProps {
   onWatched: (series: Series) => void;
 }
 
-/** Without a move for this long, the row has arrived. */
-const STILL_MS = 200;
-
 /** The series to go on with: one large picture, and the next one looks in beside it. */
 export function Stage({ series, onWatched }: StageProps) {
   const once = useSinglePress();
@@ -31,21 +28,7 @@ export function Stage({ series, onWatched }: StageProps) {
   useBigPicture(cards[current].backdropPath);
 
   const cardAt = (at: number) => row.current?.children[at] as HTMLElement | undefined;
-  /**
-   * A browser takes the row back to the card it was on when something on the page changes
-   * during a slide, such as a picture that arrives. So nothing snaps until the row is still.
-   */
-  const slide = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const holdUntilStill = () => {
-    row.current!.style.scrollSnapType = "none";
-    clearTimeout(slide.current);
-    slide.current = setTimeout(() => {
-      slide.current = undefined;
-      row.current?.style.removeProperty("scroll-snap-type");
-    }, STILL_MS);
-  };
   const slideTo = (at: number) => {
-    holdUntilStill();
     const isCalm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     row.current?.scrollTo({
       left: cardAt(at)!.offsetLeft - cardAt(0)!.offsetLeft,
@@ -53,7 +36,6 @@ export function Stage({ series, onWatched }: StageProps) {
     });
   };
   const follow = () => {
-    if (slide.current) holdUntilStill();
     const step = (cardAt(1)?.offsetLeft ?? 0) - (cardAt(0)?.offsetLeft ?? 0);
     if (step > 0) setPlace(Math.round(row.current!.scrollLeft / step));
   };
