@@ -161,7 +161,16 @@ test("the large cards on Home slide, and the one in the middle can be marked", a
   await expect(show).toHaveCount(1);
   const other = (await show.getAttribute("aria-label"))!.replace("Show ", "");
   if (page.viewportSize()!.width < 768) await home(page).show(other);
-  else await show.click();
+  else {
+    await show.click();
+    // A picture that arrives now changes the row, and must not send it back
+    await page.getByRole("region", { name: "Next to watch" }).evaluate(async (region) => {
+      for (let frame = 0; frame < 12; frame++) {
+        region.querySelectorAll("li").forEach((card) => (card.style.paddingBottom = `${frame % 2}px`));
+        await new Promise(requestAnimationFrame);
+      }
+    });
+  }
   await expect(page.getByRole("button", { name: `Show ${other}` })).toHaveCount(0);
   const card = page.getByRole("region", { name: "Next to watch" }).getByRole("listitem").filter({ hasText: other });
   await expect(card).toBeInViewport({ ratio: 0.9 });

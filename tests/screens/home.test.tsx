@@ -204,6 +204,30 @@ describe("Home", () => {
       expect(saves[0].body).toMatchObject({ tmdbId: 303 });
     });
 
+    it("are not pulled back while a press slides them", async () => {
+      vi.stubGlobal("matchMedia", () => ({ matches: false }));
+      await open();
+      const row = largeCards()[0].parentElement!;
+      const scrollTo = vi.fn();
+      row.scrollTo = scrollTo;
+      vi.useFakeTimers();
+      try {
+        largeCards().forEach((one, at) => Object.defineProperty(one, "offsetLeft", { value: at * 100, configurable: true }));
+        fireEvent.click(screen.getByRole("button", { name: "Show Paper Moons" }));
+        expect(scrollTo).toHaveBeenCalledWith({ left: 100, behavior: "smooth" });
+        // The browser snaps to the card it was on whenever something on the page changes
+        expect(row.style.scrollSnapType).toBe("none");
+        slideTo(0.6);
+        act(() => void vi.advanceTimersByTime(100));
+        expect(row.style.scrollSnapType).toBe("none");
+        slideTo(1);
+        act(() => void vi.advanceTimersByTime(1000));
+        expect(row.style.scrollSnapType).toBe("");
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
     it("stay in their order when a press moves a series to the front of the lists", async () => {
       await open();
       home.nowShowing = [{ ...MOONS, watchedCount: 7 }, LIGHTS];
