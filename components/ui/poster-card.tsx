@@ -40,9 +40,9 @@ interface PosterCardProps {
 /** One title on a shelf. Pressing it opens its page. */
 export function PosterCard({ tmdbId, mediaType, title, posterPath, detail, progress, children, note }: PosterCardProps) {
   return (
-    <li className="group relative min-w-0 transition-[translate] duration-[140ms] hover:-translate-y-[5px] has-[a:focus-visible]:-translate-y-[5px]">
+    <li className="group relative min-w-0">
       <Link href={`/title/${mediaType}/${tmdbId}`} className="block rounded-item">
-        <span className="picture relative block aspect-2/3 rounded-item bg-surface *:rounded-[inherit] group-hover:picture-lit group-has-[a:focus-visible]:picture-lit">
+        <span className="lifts picture relative block aspect-2/3 rounded-item bg-surface *:rounded-[inherit] group-hover:picture-lit group-has-[a:focus-visible]:picture-lit">
           <Poster path={posterPath} mediaType={mediaType} />
           {progress && (
             <span className="absolute inset-x-3 bottom-[11px] block md:inset-x-3.5 md:bottom-[13px]">
@@ -56,7 +56,10 @@ export function PosterCard({ tmdbId, mediaType, title, posterPath, detail, progr
         <span className="mt-0.5 block quiet text-sm">{detail}</span>
         {note && <span className="mt-0.5 block font-bold text-sm">{note}</span>}
       </Link>
-      {children}
+      {/* As large as the picture, so whatever lies on it comes up with it */}
+      {children && (
+        <div className="lifts pointer-events-none absolute inset-x-0 top-0 aspect-2/3 [&_button]:pointer-events-auto">{children}</div>
+      )}
     </li>
   );
 }

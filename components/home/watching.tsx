@@ -27,7 +27,7 @@ export function Watching({ series, onWatched }: WatchingProps) {
             >
               {next?.isAired && (
                 // With a mouse or the keyboard. A finger has the large cards for it
-                <span className="absolute top-1.5 right-1.5 rounded-full opacity-0 transition-opacity duration-[140ms] on-picture group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:hidden">
+                <span className="absolute top-1.5 right-1.5 rounded-full opacity-0 transition-opacity on-picture group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:hidden">
                   <WatchedMark
                     isWatched={false}
                     name={`Mark ${one.title} ${shortName(next)} as watched`}

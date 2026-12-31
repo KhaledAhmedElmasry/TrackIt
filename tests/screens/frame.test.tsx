@@ -34,19 +34,29 @@ describe("The frame of every page", () => {
         place.pathname = pathname;
         rerender(<PageMotion>{pathname}</PageMotion>);
       }
-      return animate.mock.calls.map(([[from]]) => from.transform);
+      return animate.mock.calls.map(([[from]]) => from.translate);
     };
     afterEach(() => vi.unstubAllGlobals());
 
     it("comes from the right for a later page, and from the left on the way back", () => {
       calm(false);
       expect(go("/", "/lists", "/coming-soon", "/title/tv/101", "/coming-soon", "/")).toEqual([
-        "translateX(40px)",
-        "translateX(40px)",
-        "translateX(40px)",
-        "translateX(-40px)",
-        "translateX(-40px)",
+        "40px",
+        "40px",
+        "40px",
+        "-40px",
+        "-40px",
       ]);
+    });
+
+    it("stays still when the search opens or closes while the viewer types", () => {
+      calm(false);
+      expect(go("/", "/search", "/lists", "/search")).toEqual([]);
+    });
+
+    it("comes from the right for a title out of the search, and back from the left", () => {
+      calm(false);
+      expect(go("/search", "/title/tv/101", "/search")).toEqual(["40px", "-40px"]);
     });
 
     it("stays still for somebody who asked for less motion", () => {

@@ -21,7 +21,7 @@ export function NotificationRow({ notification, isTicked, onTick, onOpen, onDele
   const isSelecting = isTicked !== null;
 
   return (
-    <li className={`group relative flex items-center gap-4 rounded-item py-3 pr-2 pl-4 ${isTicked ? "lighter" : ""}`}>
+    <li className={`group relative flex animate-rise items-center gap-4 rounded-item py-3 pr-2 pl-4 ${isTicked ? "lighter" : ""}`}>
       {isSelecting ? (
         <span
           className={`flex size-[30px] shrink-0 items-center justify-center rounded-full border-2 ${
@@ -70,7 +70,7 @@ export function NotificationRow({ notification, isTicked, onTick, onOpen, onDele
           aria-label={`Delete ${title}`}
           title="Delete"
           onClick={onDelete}
-          className="relative z-10 flex size-11 shrink-0 items-center justify-center rounded-control quiet transition-colors hover:bg-text/8 hover:text-text"
+          className="presses relative z-10 flex size-11 shrink-0 items-center justify-center rounded-control quiet hover:bg-text/8 hover:text-text"
         >
           <Icon name="close" size={20} />
         </button>

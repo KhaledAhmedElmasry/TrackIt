@@ -83,7 +83,7 @@ export function SearchBar() {
             type("");
             box.current?.focus();
           }}
-          className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-full"
+          className="presses absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-full"
         >
           <Icon name="close" size={18} />
         </button>

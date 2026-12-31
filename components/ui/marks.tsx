@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Icon } from "./icon";
 
 interface WatchedMarkProps {
@@ -12,6 +13,8 @@ interface WatchedMarkProps {
 
 /** A circle with a tick when something is watched. The place to press is larger than it. */
 export function WatchedMark({ isWatched, name, onPress, isBusy = false }: WatchedMarkProps) {
+  // A page that opens has many of these, and they must not all move then
+  const [isPressed, setIsPressed] = useState(false);
   return (
     <button
       type="button"
@@ -19,11 +22,22 @@ export function WatchedMark({ isWatched, name, onPress, isBusy = false }: Watche
       aria-label={name}
       title={isWatched ? "Mark as not watched" : "Mark as watched"}
       disabled={isBusy}
-      onClick={onPress}
-      className="group/mark flex size-11 shrink-0 items-center justify-center rounded-full"
+      onClick={() => {
+        setIsPressed(true);
+        onPress();
+      }}
+      className="presses group/mark flex size-11 shrink-0 items-center justify-center rounded-full"
     >
-      <span className="flex size-[30px] items-center justify-center rounded-full border-2 border-muted transition-[color,background-color,border-color,scale] duration-[140ms] group-active/mark:scale-90 group-hover/mark:border-text group-aria-pressed/mark:border-text group-aria-pressed/mark:bg-text group-aria-pressed/mark:text-deep">
-        {isBusy ? <Icon name="wait" size={16} /> : isWatched && <Icon name="tick" size={18} />}
+      <span className="flex size-[30px] items-center justify-center rounded-full border-2 border-muted transition-colors group-hover/mark:border-text group-aria-pressed/mark:border-text group-aria-pressed/mark:bg-text group-aria-pressed/mark:text-deep">
+        {isBusy ? (
+          <Icon name="wait" size={16} />
+        ) : (
+          isWatched && (
+            <span className={isPressed ? "animate-tick" : ""}>
+              <Icon name="tick" size={18} />
+            </span>
+          )
+        )}
       </span>
     </button>
   );
@@ -43,10 +57,10 @@ export function Switch({ isOn, label, onPress }: SwitchProps) {
       aria-checked={isOn}
       aria-label={label}
       onClick={onPress}
-      className="group/switch flex h-11 shrink-0 items-center"
+      className="presses-little group/switch flex h-11 shrink-0 items-center"
     >
-      <span className="pressed flex h-[30px] w-[54px] items-center rounded-full px-1 transition-colors duration-[140ms] group-aria-checked/switch:bg-main">
-        <span className="size-[22px] rounded-full bg-muted transition-[translate,background-color] duration-[140ms] group-aria-checked/switch:bg-deep group-aria-checked/switch:translate-x-6" />
+      <span className="pressed flex h-[30px] w-[54px] items-center rounded-full px-1 transition-colors group-aria-checked/switch:bg-main">
+        <span className="size-[22px] rounded-full springs bg-muted group-aria-checked/switch:bg-deep group-aria-checked/switch:translate-x-6" />
       </span>
     </button>
   );

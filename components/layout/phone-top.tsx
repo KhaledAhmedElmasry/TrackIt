@@ -63,11 +63,11 @@ function CornerLink({ link, unread }: { link: MenuLink } & MenuProps) {
     <Link
       href={link.href}
       aria-label={label ?? link.name}
-      className="relative flex size-11 items-center justify-center glass rounded-full"
+      className="presses relative flex size-11 items-center justify-center glass rounded-full"
     >
       <Icon name={link.icon} size={20} />
       {badge && (
-        <span className="-top-1 -right-0.5 absolute flex h-5 min-w-5 items-center justify-center chosen rounded-full px-1 text-mark leading-none">
+        <span className="-top-1 -right-0.5 absolute flex h-5 min-w-5 items-center justify-center animate-pop chosen rounded-full px-1 text-mark leading-none">
           {badge}
         </span>
       )}

@@ -1,0 +1,122 @@
+/*
+ * How the site answers a finger or the mouse, and how it moves: the same speeds and curves as in
+ * Forgaya. Everything is short, so nothing waits for it, and it moves only what the graphics card
+ * can move alone. globals.css switches all of it off for somebody who asked for less motion.
+ */
+:root {
+  --ease-arrive: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@layer base {
+  :where(a[href], button, [role="option"], label) {
+    transition:
+      color 140ms,
+      background-color 140ms,
+      border-color 140ms,
+      opacity 140ms,
+      filter 140ms,
+      scale 140ms;
+  }
+
+  dialog[open]::backdrop {
+    animation: fade-in 180ms;
+  }
+}
+
+/* It gives way under a press. */
+@utility presses {
+  &:active:not(:disabled) {
+    scale: 0.96;
+  }
+}
+
+/* The same for what is wide, which would move too far at its ends. */
+@utility presses-little {
+  &:active:not(:disabled) {
+    scale: 0.985;
+  }
+}
+
+/* A picture comes up under the mouse or the keyboard. The card around it is the `group`. */
+@utility lifts {
+  transition: translate 200ms var(--ease-arrive);
+
+  @media (hover: hover) {
+    .group:hover & {
+      translate: 0 -5px;
+    }
+  }
+
+  .group:has(a:focus-visible) &,
+  .group:focus-visible & {
+    translate: 0 -5px;
+  }
+
+  .group:active & {
+    translate: 0 -1px;
+  }
+}
+
+/* The knob of a switch goes a little too far, and comes back. */
+@utility springs {
+  transition:
+    translate 180ms cubic-bezier(0.3, 1.3, 0.5, 1),
+    background-color 140ms;
+}
+
+/* What opens over the page. */
+@utility animate-pop {
+  animation: pop-in 180ms var(--ease-arrive);
+}
+
+/* A large picture that arrives. */
+@utility animate-fade {
+  animation: fade-in 420ms;
+}
+
+/* A message or a row that comes in from below. */
+@utility animate-rise {
+  animation: rise-in 260ms var(--ease-arrive);
+}
+
+/* The light mark in a menu, from the page before. */
+@utility animate-glide {
+  animation: glide-in 260ms var(--ease-arrive);
+}
+
+/* The tick that was just set. */
+@utility animate-tick {
+  animation: tick-in 240ms var(--ease-arrive);
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    translate: 0 24px;
+  }
+}
+
+@keyframes glide-in {
+  from {
+    translate: var(--from-x, 0) var(--from-y, 0);
+  }
+}
+
+@keyframes tick-in {
+  from {
+    scale: 0.3;
+  }
+}
