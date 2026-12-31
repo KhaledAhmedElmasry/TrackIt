@@ -15,7 +15,7 @@ interface EpisodeRowProps {
 }
 
 /** Quiet words. On the lighter row they would be too dark to read. */
-const QUIET = "text-info group-aria-current:text-text";
+const QUIET = "quiet group-aria-current:text-text";
 
 /** One episode, in the shape of Forgaya's. A phone shows it without the description. */
 export function EpisodeRow({ episode, isWatched, isNext, onMark, onUpToHere }: EpisodeRowProps) {

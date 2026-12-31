@@ -13,7 +13,7 @@ const LOOKS: Record<Look, string> = {
   // The same on a big picture
   glass: "glass px-5 text-text not-disabled:hover:brightness-125 md:px-6",
   // Only words, for what is pressed less often
-  quiet: "-mx-1 px-1 text-info not-disabled:hover:text-text",
+  quiet: "-mx-1 px-1 quiet not-disabled:hover:text-text",
   // For what deletes something
   danger: "border border-danger px-5 text-text not-disabled:hover:bg-danger/15 md:px-6",
 };

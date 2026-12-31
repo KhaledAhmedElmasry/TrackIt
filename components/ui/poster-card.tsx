@@ -36,7 +36,7 @@ export function PosterCard({ tmdbId, mediaType, title, posterPath, detail, child
         <span dir="auto" className="mt-3 line-clamp-2 text-left font-bold leading-snug transition-colors wrap-anywhere group-hover:text-main">
           {title}
         </span>
-        <span className="mt-0.5 block text-info text-sm">{detail}</span>
+        <span className="mt-0.5 block quiet text-sm">{detail}</span>
         {note && <span className="mt-0.5 block font-bold text-main text-sm">{note}</span>}
       </Link>
       {children}

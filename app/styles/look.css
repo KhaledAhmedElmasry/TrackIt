@@ -45,6 +45,11 @@
     inset -2px -2px 6px color-mix(in srgb, var(--color-line) 55%, transparent);
 }
 
+/* Words that matter less. `info` alone is too dark for small words on a card or a glow. */
+@utility quiet {
+  color: color-mix(in srgb, var(--color-info) 60%, var(--color-text));
+}
+
 /* The one thing to do on a page. */
 @utility raised-main {
   background: linear-gradient(180deg, color-mix(in srgb, var(--color-main) 82%, var(--color-text)), var(--color-main) 55%);

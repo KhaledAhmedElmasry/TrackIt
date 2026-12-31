@@ -55,11 +55,11 @@ function SeriesCard({ series, isInFirstCard, onWatched }: SeriesCardProps) {
         <Link
           href={hrefOf(series)}
           dir="auto"
-          className="block truncate text-left font-bold transition-colors after:absolute after:inset-0 after:rounded-item group-hover:text-main"
+          className="line-clamp-2 text-left font-bold leading-snug wrap-anywhere transition-colors after:absolute after:inset-0 after:rounded-item group-hover:text-main"
         >
           {title}
         </Link>
-        <p className="mt-0.5 truncate text-info text-sm">{progressInWords(series)}</p>
+        <p className="mt-0.5 truncate quiet text-sm">{progressInWords(series)}</p>
         {totalEpisodes !== null && (
           <span className="mt-2 block md:hidden">
             <ProgressBar done={watchedCount} all={totalEpisodes} />

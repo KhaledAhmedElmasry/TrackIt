@@ -44,7 +44,7 @@ export function SeasonEpisodes({ details, tracked, change, season, onSeason, nex
           onChange={onSeason}
         />
         {list && list.episodes.length > 0 && (
-          <span className="text-[15px] text-info">
+          <span className="text-[15px] quiet">
             {isSpecials
               ? "Specials do not count toward the series."
               : toCome > 0

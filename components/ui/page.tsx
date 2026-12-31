@@ -61,7 +61,7 @@ export function EmptyState({ icon, title, text, children }: EmptyStateProps) {
         <Icon name={icon} size={30} />
       </span>
       <p className="mt-6 font-bold text-xl">{title}</p>
-      <p className="mt-2 max-w-md text-balance text-info">{text}</p>
+      <p className="mt-2 max-w-md text-balance quiet">{text}</p>
       {children && <div className="mt-6">{children}</div>}
     </div>
   );

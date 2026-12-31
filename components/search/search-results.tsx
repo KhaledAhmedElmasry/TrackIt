@@ -6,6 +6,7 @@ import { KeyFirst, SignInFirst } from "@/components/auth/first-steps";
 import { Button } from "@/components/ui/button";
 import { Choice } from "@/components/ui/choice";
 import { Icon } from "@/components/ui/icon";
+import { LoadProblem } from "@/components/ui/load-problem";
 import { Notice } from "@/components/ui/notice";
 import { EmptyState } from "@/components/ui/page";
 import { PosterCard, PosterGrid } from "@/components/ui/poster-card";
@@ -61,7 +62,7 @@ export function SearchResults() {
 
 function Results({ query }: { query: string }) {
   const [kind, setKind] = useState<Kind>("all");
-  const { results, problem, isSearching } = useSearchResults(query, kind);
+  const { results, problem, isSearching, searchAgain } = useSearchResults(query, kind);
   const { listOf, add, saveProblem } = useMyLists();
   /** The titles that are ticked, or null when nothing is being selected. */
   const [ticked, setTicked] = useState<ReadonlySet<string> | null>(null);
@@ -88,7 +89,7 @@ function Results({ query }: { query: string }) {
     <div className="flex flex-col gap-4 md:gap-6">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
         <Choice label="What to show" options={KINDS} value={kind} onChange={setKind} isQuietOnPhone />
-        <span role="status" className="text-[15px] text-info max-md:hidden">
+        <span role="status" className="text-[15px] quiet max-md:hidden">
           {isSearching ? "Searching" : `${results.length} ${results.length === 1 ? "result" : "results"}`}
         </span>
         {results.length > 0 && (
@@ -100,7 +101,7 @@ function Results({ query }: { query: string }) {
         )}
       </div>
 
-      {problem && <Notice isProblem>{problem}</Notice>}
+      {problem && <LoadProblem onRetry={searchAgain}>{problem}</LoadProblem>}
       {saveProblem && <Notice isProblem>{saveProblem}</Notice>}
       {!problem && !isSearching && results.length === 0 && (
         <EmptyState

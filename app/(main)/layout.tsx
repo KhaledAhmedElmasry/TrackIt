@@ -37,7 +37,7 @@ export default function MainLayout({ children }: { children: ReactNode }) {
               </PageMotion>
             </Suspense>
           </div>
-          <footer className="pt-6 text-info text-sm">
+          <footer className="pt-6 quiet text-sm">
             Movie and series data from TMDB. Not endorsed or certified by TMDB. <SourceLink />
           </footer>
         </div>

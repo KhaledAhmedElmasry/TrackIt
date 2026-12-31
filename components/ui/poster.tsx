@@ -21,7 +21,7 @@ export function Poster({ path, mediaType, kind = "poster", isFirst = false }: Po
   const [broken, setBroken] = useState<string | null>(null);
   if (!path || path === broken) {
     return (
-      <span className="absolute inset-0 flex items-center justify-center text-line">
+      <span className="absolute inset-0 flex items-center justify-center text-muted">
         <Icon name={mediaType === "movie" ? "movies" : "series"} size={44} />
       </span>
     );

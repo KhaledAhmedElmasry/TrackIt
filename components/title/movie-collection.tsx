@@ -61,7 +61,7 @@ export function MovieCollection({ id, name, movieId }: MovieCollectionProps) {
         data &&
         library && (
           <div className="flex min-h-11 flex-wrap items-center gap-x-5 gap-y-3 max-md:w-full max-md:justify-between">
-            <span className="text-[15px] text-info">
+            <span className="text-[15px] quiet">
               {parts.length - missing.length} of {parts.length} watched
             </span>
             {missing.length > 0 && (

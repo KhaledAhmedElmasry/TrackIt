@@ -62,7 +62,7 @@ export function NotificationRow({ notification, isTicked, onTick, onOpen, onDele
         <p dir="auto" className="mt-0.5 text-left text-[15px] wrap-anywhere">
           {message}
         </p>
-        <p className="mt-0.5 flex gap-3 text-info text-sm">
+        <p className="mt-0.5 flex gap-3 quiet text-sm">
           <time dateTime={createdAt}>{timeAgo(createdAt)}</time>
           {!read && <span className="font-bold text-main">New</span>}
         </p>
@@ -74,7 +74,7 @@ export function NotificationRow({ notification, isTicked, onTick, onOpen, onDele
           aria-label={`Delete ${title}`}
           title="Delete"
           onClick={onDelete}
-          className="relative z-10 flex size-11 shrink-0 items-center justify-center rounded-control text-info transition-colors hover:bg-text/8 hover:text-text"
+          className="relative z-10 flex size-11 shrink-0 items-center justify-center rounded-control quiet transition-colors hover:bg-text/8 hover:text-text"
         >
           <Icon name="close" size={20} />
         </button>

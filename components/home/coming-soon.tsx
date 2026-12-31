@@ -39,10 +39,10 @@ function ComingEpisode({ episode }: { episode: Upcoming }) {
         <span className="text-[22px]">{day}</span>
       </span>
       <span className="min-w-0 flex-1">
-        <span dir="auto" className="block truncate text-left font-bold">
+        <span dir="auto" className="line-clamp-2 text-left font-bold leading-snug wrap-anywhere">
           {episode.title}
         </span>
-        <span className="mt-0.5 block text-info text-sm">{shortName(episode)}</span>
+        <span className="mt-0.5 block quiet text-sm">{shortName(episode)}</span>
       </span>
       <span className="shrink-0 text-sm">{airsWhen(episode.airDate)}</span>
     </Link>

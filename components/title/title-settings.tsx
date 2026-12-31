@@ -23,7 +23,7 @@ export function TitleSettings({ tracked, change }: TitleSettingsProps) {
           <span className="font-bold md:hidden">Notify me of new episodes</span>
           <span className="max-md:hidden">
             <span className="block font-bold">New episodes</span>
-            <span className="block text-info text-sm">Notify me on this site</span>
+            <span className="block quiet text-sm">Notify me on this site</span>
           </span>
           <Switch
             label="Notify me of new episodes"
@@ -54,13 +54,13 @@ function Rating({ rating, change }: { rating: number | null; change: (change: Ti
   return (
     <Setting>
       <span>
-        <span className="block text-info text-sm">My rating</span>
+        <span className="block quiet text-sm">My rating</span>
         {rating === null ? (
           <span className="block font-bold">Not rated yet</span>
         ) : (
           <span className="flex items-baseline gap-2">
             <span className="font-bold text-[26px] leading-8">{rating}</span>
-            <span className="text-info text-sm">of 10</span>
+            <span className="quiet text-sm">of 10</span>
           </span>
         )}
       </span>
