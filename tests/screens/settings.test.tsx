@@ -89,11 +89,11 @@ describe("The account in Settings", () => {
   });
 
   it("says why a name was not saved", async () => {
-    server.answers["POST /api/user/username"] = refuse(400, "Username must be at least 2 characters long");
+    server.answers["POST /api/user/username"] = refuse(400, "A name needs 2 characters or more.");
     render(<SettingsPage />);
     type("Name", "K");
     press("Save name");
-    expect(await screen.findByRole("alert")).toHaveTextContent("at least 2 characters");
+    expect(await screen.findByRole("alert")).toHaveTextContent("needs 2 characters");
     expect(screen.getByLabelText("Name")).toHaveValue("K");
   });
 
@@ -234,13 +234,13 @@ describe("New recovery codes", () => {
   });
 
   it("are not made with a wrong password", async () => {
-    server.answers["POST /api/auth/recovery-codes"] = refuse(403, "Incorrect password", "WRONG_PASSWORD");
+    server.answers["POST /api/auth/recovery-codes"] = refuse(403, "This password is not right.", "WRONG_PASSWORD");
     const question = open();
     fireEvent.click(question.getByRole("button", { name: "Make new codes" }));
     expect(question.getByRole("alert")).toHaveTextContent("Type your password.");
     fireEvent.change(question.getByLabelText("Your password"), { target: { value: "wrong-1" } });
     fireEvent.click(question.getByRole("button", { name: "Make new codes" }));
-    expect(await question.findByText("Incorrect password")).toBeInTheDocument();
+    expect(await question.findByText("This password is not right.")).toBeInTheDocument();
   });
 
   it("say so when it is not known whether the old ones still work", async () => {
@@ -287,11 +287,11 @@ describe("Deleting the account", () => {
   });
 
   it("does nothing with a wrong password, or when the viewer keeps it", async () => {
-    server.answers["DELETE /api/auth/delete-account"] = refuse(401, "Incorrect password. Account deletion aborted.");
+    server.answers["DELETE /api/auth/delete-account"] = refuse(401, "This password is not right, so nothing was deleted.");
     const question = open();
     fireEvent.change(question.getByLabelText("Your password"), { target: { value: "wrong-1" } });
     fireEvent.click(question.getByRole("button", { name: "Delete for good" }));
-    expect(await question.findByText(/Incorrect password/)).toBeInTheDocument();
+    expect(await question.findByText(/nothing was deleted/)).toBeInTheDocument();
     fireEvent.click(question.getByRole("button", { name: "Keep my account" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(router.replace).not.toHaveBeenCalled();

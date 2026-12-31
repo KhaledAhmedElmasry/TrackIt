@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, renderHook, screen, within } from "@te
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import HomePage from "@/app/(main)/page";
 import { useShownPicture } from "@/lib/client/big-picture";
-import { cacheKey, clearCache, setCached } from "@/lib/client/cache";
+import { cacheKey, clearCache, loadCached, setCached } from "@/lib/client/cache";
 import { HOME_URL } from "@/lib/client/outbox";
 import type { HomeSummary } from "@/lib/services/tracking.service";
 import { type Call, pretendServer } from "./viewer";
@@ -65,11 +65,13 @@ const open = async () => {
     render(<HomePage />);
   });
 };
-const firstCard = () => within(screen.getByRole("region", { name: "Next to watch" }));
+/** The large cards in a row. The first one stands in the middle. */
+const largeCards = () => within(screen.getByRole("region", { name: "Next to watch" })).getAllByRole("listitem");
+const firstCard = () => within(largeCards()[0]);
 const card = (title: string) =>
   within(
-    within(screen.getByRole("region", { name: "Watching now" }))
-      .getByRole("link", { name: title })
+    within(screen.getByRole("region", { name: "Watching" }))
+      .getByRole("link", { name: new RegExp(`^${title}`) })
       .closest("li")!
   );
 const pictures = (place: Pick<typeof screen, "queryAllByRole">) =>
@@ -81,7 +83,8 @@ describe("Home", () => {
     const next = firstCard();
     expect(next.getByRole("heading", { name: "Northern Lights" })).toBeInTheDocument();
     expect(next.getByText("Next is season 2, episode 4: What the Radio Said")).toBeInTheDocument();
-    // It lies behind the whole page
+    expect(pictures(next)[0]).toContain("/wide.jpg");
+    // It also lies behind the whole page, very soft
     expect(renderHook(useShownPicture).result.current).toBe("/wide.jpg");
     expect(next.getByRole("link", { name: "Episodes" })).toHaveAttribute("href", "/title/tv/202");
   });
@@ -99,7 +102,7 @@ describe("Home", () => {
     fireEvent.click(mark);
 
     expect(firstCard().getByText(/episode 5: Part 5$/)).toBeInTheDocument();
-    expect(card("Northern Lights").getByText("S2 E5, 12 of 13 watched")).toBeInTheDocument();
+    expect(card("Northern Lights").getByText("12 of 13 watched")).toBeInTheDocument();
     expect(saves).toHaveLength(1);
     expect(saves[0].body).toEqual({ tmdbId: 202, watched: true, episodes: [{ seasonNumber: 2, episodeNumber: 4 }] });
   });
@@ -118,12 +121,11 @@ describe("Home", () => {
     expect(saves).toHaveLength(1);
   });
 
-  it("shows every series with the picture of its next episode, or of the series", async () => {
+  it("shows every series with its poster and how much of it is watched", async () => {
     await open();
-    expect(card("Northern Lights").getByText("S2 E4, 11 of 13 watched")).toBeInTheDocument();
-    expect(pictures(card("Northern Lights"))[0]).toContain("/still4.jpg");
-    expect(card("Paper Moons").getByText("S2 E7, 6 of 10 watched")).toBeInTheDocument();
-    expect(pictures(card("Paper Moons"))[0]).toContain("/wide.jpg");
+    expect(card("Northern Lights").getByText("11 of 13 watched")).toBeInTheDocument();
+    expect(pictures(card("Northern Lights"))[0]).toContain("/poster.jpg");
+    expect(card("Paper Moons").getByText("6 of 10 watched")).toBeInTheDocument();
 
     fireEvent.click(card("Paper Moons").getByRole("button", { name: "Mark Paper Moons S2 E7 as watched" }));
     expect(saves[0].body).toMatchObject({ tmdbId: 303, episodes: [{ seasonNumber: 2, episodeNumber: 7 }] });
@@ -154,19 +156,61 @@ describe("Home", () => {
     expect(card("Northern Lights").queryByRole("button")).toBeNull();
   });
 
-  it("shows what comes soon and the lists with their sizes", async () => {
-    home.upcoming = [{ tmdbId: 202, title: "Northern Lights", season: 2, episode: 6, airDate: "2027-01-02" }];
+  it("shows the next four that come soon, and leads to all of them", async () => {
+    home.upcoming = [2, 3, 4, 5, 6].map((day) => ({
+      tmdbId: 200 + day,
+      title: "Northern Lights",
+      season: 2,
+      episode: 6,
+      airDate: `2027-01-0${day}`,
+      backdropPath: null,
+    }));
     await open();
-    const soon = within(screen.getByRole("region", { name: "Coming soon" })).getByRole("link");
-    expect(soon).toHaveAttribute("href", "/title/tv/202");
-    expect(soon).toHaveTextContent("JAN02Northern LightsS2 E6Saturday");
-
-    const lists = within(screen.getByRole("region", { name: "My lists" })).getAllByRole("link");
-    expect(lists.map((link) => [link.getAttribute("href"), link.textContent])).toEqual([
-      ["/lists?tab=currently_watching", "Watching2"],
-      ["/lists?tab=want_to_watch", "Want to watch12"],
-      ["/lists?tab=watched", "Watched38"],
+    const soon = within(screen.getByRole("region", { name: "Coming soon" })).getAllByRole("link");
+    expect(soon.map((link) => link.getAttribute("href"))).toEqual([
+      "/coming-soon",
+      "/title/tv/202",
+      "/title/tv/203",
+      "/title/tv/204",
+      "/title/tv/205",
     ]);
+    expect(soon[1]).toHaveTextContent("SaturdayNorthern LightsSeason 2, episode 6");
+  });
+
+  describe("the large cards", () => {
+    /** jsdom has no widths, so each card is 100 wide here. */
+    const slideTo = (place: number) => {
+      const row = largeCards()[0].parentElement!;
+      largeCards().forEach((one, at) => Object.defineProperty(one, "offsetLeft", { value: at * 100, configurable: true }));
+      row.scrollLeft = place * 100;
+      fireEvent.scroll(row);
+    };
+
+    it("have every series that can be watched now, and only the one in the middle can be used", async () => {
+      home.nowShowing = [LIGHTS, { ...MOONS, episodes: [episode(8, { isAired: false })] }, { ...MOONS, id: "c", tmdbId: 304, title: "Low Tide" }];
+      await open();
+      expect(largeCards().map((one) => one.querySelector("h2")!.textContent)).toEqual(["Northern Lights", "Low Tide"]);
+      expect(largeCards().map((one) => one.querySelector("[inert]") !== null)).toEqual([false, true]);
+      expect(screen.getByRole("button", { name: "Show Low Tide" })).toBeInTheDocument();
+    });
+
+    it("follow the row when it slides, with the picture behind the page", async () => {
+      home.nowShowing = [LIGHTS, { ...MOONS, backdropPath: "/moons.jpg" }];
+      await open();
+      slideTo(1);
+      expect(screen.getByRole("button", { name: "Show Northern Lights" })).toBeInTheDocument();
+      expect(renderHook(useShownPicture).result.current).toBe("/moons.jpg");
+      fireEvent.click(within(largeCards()[1]).getByRole("button", { name: "Mark as watched" }));
+      expect(saves[0].body).toMatchObject({ tmdbId: 303 });
+    });
+
+    it("stay in their order when a press moves a series to the front of the lists", async () => {
+      await open();
+      home.nowShowing = [{ ...MOONS, watchedCount: 7 }, LIGHTS];
+      await act(async () => void (await loadCached("viewer-1", HOME_URL)));
+      expect(card("Paper Moons").getByText("7 of 10 watched")).toBeInTheDocument();
+      expect(largeCards().map((one) => one.querySelector("h2")!.textContent)).toEqual(["Northern Lights", "Paper Moons"]);
+    });
   });
 
   it("offers the list to start from when nothing is being watched", async () => {

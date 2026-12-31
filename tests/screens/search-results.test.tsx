@@ -30,7 +30,7 @@ const asked = (start: string) => calls.filter(({ url }) => url.startsWith(start)
 const problem = (message: string) => ({ status: 400, success: false, error: { code: "VALIDATION_ERROR", message } });
 
 const show = (query: string) => (
-  <SearchContext value={{ query, setQuery: () => {} }}>
+  <SearchContext value={{ query, setQuery: () => {}, startOpening: () => true, endOpening: () => false }}>
     <SearchResults />
   </SearchContext>
 );
@@ -165,6 +165,11 @@ describe("The search results", () => {
     rerender(show("somewhere"));
     expect(await screen.findByRole("alert")).toHaveTextContent("TMDB is busy");
     expect(screen.queryByText(/Nothing found/)).toBeNull();
+
+    answers["/api/tmdb/search"] = () => ({ success: true, data: { results: HARBOR } });
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Foggy Harbor")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("asks for what is missing before searching", () => {

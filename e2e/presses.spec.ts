@@ -1,4 +1,4 @@
-import { home, notSaved, signOut, title } from "./screens";
+import { home, notSaved, openSettings, signOut, title } from "./screens";
 import { expect, test, watching, watchEpisode } from "./viewer";
 
 const TWELVE_BELLS = 104;
@@ -159,7 +159,9 @@ test("two titles pressed one after the other are both saved", async ({ page, vie
   const at = home(page);
   await at.open();
   await viewer.site({ method: "PUT", wait: 1000 });
+  await at.show("Twelve Bells");
   await at.series("Twelve Bells").markWatched.click();
+  await at.show("Tin Harvest");
   await at.series("Tin Harvest").markWatched.click();
   await expect(at.series("Twelve Bells").next("S01 E05")).toBeVisible({ timeout: 900 });
   await expect(at.series("Tin Harvest").next("S01 E07")).toBeVisible({ timeout: 900 });
@@ -176,7 +178,7 @@ test("signing out saves the presses that wait, and leaves nothing for the next v
   await viewer.site({ method: "PUT", wait: 1000 });
   await at.episode(4).click();
   await at.episode(7).click();
-  await page.locator('a[href="/profile"]:visible').first().click();
+  await openSettings(page);
   await signOut(page);
   await viewer.expectWatched(TWELVE_BELLS, [1, 4], [7, 7]);
   expect(await page.evaluate(() => localStorage.length)).toBe(0);
@@ -206,7 +208,7 @@ test("every button of a series once, on a slow site", async ({ page, viewer }) =
   expect((await viewer.saved(NORTHERN_LIGHTS))?.watchedEpisodes).toEqual([{ season: 1, ranges: [[1, 8]] }]);
 
   await at.openSeason(2);
-  await at.upToHere.nth(1).click();
+  await at.watchedUpTo(3);
   await expect(at.count(11, 24)).toBeVisible(atOnce);
 
   await at.rate("8.5");

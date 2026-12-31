@@ -46,13 +46,13 @@ export class AppError extends Error {
 }
 
 export class ValidationError extends AppError {
-  constructor(message = "Invalid request data", details?: unknown) {
+  constructor(message = "Something in this is not right. Please check it and try again.", details?: unknown) {
     super(message, 400, "VALIDATION_ERROR", details);
   }
 }
 
 export class AuthenticationError extends AppError {
-  constructor(message = "Authentication required") {
+  constructor(message = "Please sign in first.") {
     super(message, 401, "UNAUTHORIZED");
   }
 }
@@ -70,7 +70,7 @@ export class ForbiddenError extends AppError {
  * still good and an app must not end it.
  */
 export class WrongPasswordError extends AppError {
-  constructor(message = "Incorrect password") {
+  constructor(message = "This password is not right.") {
     super(message, 403, "WRONG_PASSWORD");
   }
 }
@@ -100,7 +100,7 @@ export class ExternalServiceError extends AppError {
 }
 
 export class ServiceUnavailableError extends AppError {
-  constructor(message = `${BRAND.name} can not be reached right now. Please try again in a moment.`) {
+  constructor(message = `${BRAND.name} can't be reached right now. Please try again in a moment.`) {
     super(message, 503, "SERVICE_UNAVAILABLE");
   }
 }
@@ -160,7 +160,7 @@ export function handleApiError(cause: unknown): NextResponse {
         message:
           process.env.NODE_ENV === "development" && error instanceof Error
             ? error.message
-            : "An unexpected error occurred. Please try again later.",
+            : "Something went wrong here. Please try again in a moment.",
       },
     },
     { status: 500 }

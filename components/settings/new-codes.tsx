@@ -4,7 +4,7 @@ import { useState } from "react";
 import { RecoveryCodes } from "@/components/auth/recovery-codes";
 import { Button } from "@/components/ui/button";
 import { ask } from "@/lib/client/ask";
-import { Card } from "./card";
+import { Row } from "./card";
 import { PasswordDialog } from "./password-dialog";
 
 /** Makes new recovery codes, for a viewer who lost the old ones. */
@@ -25,13 +25,15 @@ export function NewCodes() {
   };
 
   return (
-    <Card title="Recovery codes">
-      <p className="max-w-2xl">
-        With a recovery code you can choose a new password without your email. If yours are lost or used, make ten new ones.
-      </p>
-      <Button look="second" onClick={() => setIsAsking(true)}>
-        Make new codes
-      </Button>
+    <Row
+      title="Recovery codes"
+      text="With a recovery code you can choose a new password without your email. If yours are lost or used, make ten new ones."
+      actions={
+        <Button look="second" onClick={() => setIsAsking(true)}>
+          Make new codes
+        </Button>
+      }
+    >
       {isAsking && (
         <PasswordDialog
           title="Make new recovery codes?"
@@ -44,6 +46,6 @@ export function NewCodes() {
         </PasswordDialog>
       )}
       {codes && <RecoveryCodes codes={codes} onDone={() => setCodes(null)} />}
-    </Card>
+    </Row>
   );
 }

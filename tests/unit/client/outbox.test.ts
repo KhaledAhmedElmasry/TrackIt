@@ -325,7 +325,7 @@ describe("What the pages have saved", () => {
   it("holds the mark before it stops waiting, then Home is asked for again", async () => {
     const tab = await openTab();
     const titleKey = tab.cacheKey(ME, "/api/tmdb/title?id=202&type=tv");
-    const homeKey = tab.cacheKey(ME, "/api/tracking/home?v=3");
+    const homeKey = tab.cacheKey(ME, "/api/tracking/home?v=4");
     const libraryKey = tab.cacheKey(ME, "/api/tracking");
     tab.setCached(titleKey, { details: { title: "Northern Lights" }, tracked: itemWith([1, 4]) });
     tab.setCached(homeKey, home);
@@ -346,12 +346,12 @@ describe("What the pages have saved", () => {
     expect(seen.every(Boolean)).toBe(true);
     expect(tab.getCached<HomeSummary>(homeKey)!.nowShowing[0].episodes[0].episode).toBe(6);
     expect(tab.getCached(libraryKey)).toMatchObject({ items: [{ watchedEpisodes: [{ ranges: [[1, 5]] }] }] });
-    expect(calls[1]).toMatchObject({ method: "GET", url: "/api/tracking/home?v=3" });
+    expect(calls[1]).toMatchObject({ method: "GET", url: "/api/tracking/home?v=4" });
   });
 
   it("Home is not asked for while more presses wait", async () => {
     const tab = await openTab();
-    tab.setCached(tab.cacheKey(ME, "/api/tracking/home?v=3"), home);
+    tab.setCached(tab.cacheKey(ME, "/api/tracking/home?v=4"), home);
     tab.press(ME, series, mark(5));
     await settle();
     tab.press(ME, series, mark(6));

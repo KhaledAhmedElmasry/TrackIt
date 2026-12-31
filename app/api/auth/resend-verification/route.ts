@@ -8,7 +8,7 @@ export async function POST(req: NextRequest) {
   try {
     const session = await getSessionContext();
     if (!session) {
-      throw new AuthenticationError("You must be signed in to resend verification emails");
+      throw new AuthenticationError();
     }
 
     const ip = getClientIp(req);

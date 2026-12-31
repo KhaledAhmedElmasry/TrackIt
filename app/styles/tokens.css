@@ -28,12 +28,25 @@
   --color-warning: #d9bc8a;
   --color-danger: #d98c97;
 
-  /* From small to large: inside a control, a button, a row or picture, a card, the menu. */
+  /* From small to large: inside a control, a box to type in, a row or picture, a card, the menu, a large picture. */
   --radius-inner: 12px;
-  --radius-control: 14px;
+  --radius-control: 15px;
   --radius-item: 18px;
-  --radius-card: 20px;
-  --radius-panel: 22px;
+  --radius-card: 26px;
+  --radius-panel: 28px;
+  --radius-stage: 30px;
+
+  /* The only sizes of letters. Titles have theirs in look.css, with their own font. */
+  --text-*: initial;
+  --text-mark: 13px;
+  --text-sm: 14px;
+  --text-base: 16px;
+  --text-lg: 18px;
+  --leading-normal: 1.45;
+
+  /* Names and buttons, and the words of the menu. */
+  --font-weight-bold: 650;
+  --font-weight-medium: 550;
 
   /* A page fills a wide window. Beyond this its lines would get too long. */
   --container-page: 2400px;
@@ -49,4 +62,5 @@
 /* Inline, so the font that next/font loads is found on the element that sets it. */
 @theme inline {
   --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-title: var(--font-mona), var(--font-inter), system-ui, sans-serif;
 }

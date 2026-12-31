@@ -625,21 +625,21 @@ export class TrackingService {
       }));
 
     const today = new Date().toISOString().slice(0, 10);
-    const withDates = await mapFewAtOnce(alertSeries, async (item) => ({
-      item,
-      next: (await info.details(item.tmdbId))?.nextEpisodeToAir,
-    }));
+    const withDates = await mapFewAtOnce(alertSeries, async (item) => {
+      const details = await info.details(item.tmdbId);
+      return { item, next: details?.nextEpisodeToAir, backdropPath: details?.backdropPath ?? null };
+    });
     const upcoming = withDates
       .filter(({ next }) => next?.airDate && next.airDate >= today)
-      .map(({ item, next }) => ({
+      .map(({ item, next, backdropPath }) => ({
         tmdbId: item.tmdbId,
         title: item.minimalSnapshot.title,
         season: next!.seasonNumber,
         episode: next!.episodeNumber,
         airDate: next!.airDate,
+        backdropPath,
       }))
-      .sort((a, b) => a.airDate.localeCompare(b.airDate))
-      .slice(0, 6);
+      .sort((a, b) => a.airDate.localeCompare(b.airDate));
 
     const counts = { want_to_watch: 0, currently_watching: 0, watched: 0 };
     for (const { _id, count } of statusCounts) {
@@ -683,6 +683,14 @@ export interface HomeSummary {
     watchedCount: number;
     totalEpisodes: number | null;
   }>;
-  upcoming: Array<{ tmdbId: number; title: string; season: number; episode: number; airDate: string }>;
+  /** The next episode of each series that has a date, the first one first. */
+  upcoming: Array<{
+    tmdbId: number;
+    title: string;
+    season: number;
+    episode: number;
+    airDate: string;
+    backdropPath: string | null;
+  }>;
   counts: Record<WatchStatus, number>;
 }

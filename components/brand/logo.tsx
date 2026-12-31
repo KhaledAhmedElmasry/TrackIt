@@ -39,7 +39,7 @@ export function Logo() {
   return (
     <span className="inline-flex items-center gap-2.5">
       <LogoMark />
-      <span className="font-bold text-[23px] leading-7">{BRAND.name}</span>
+      <span className="title-part">{BRAND.name}</span>
     </span>
   );
 }

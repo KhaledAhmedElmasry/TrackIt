@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
   try {
     const session = await getSessionContext();
     if (!session) {
-      throw new UnauthorizedError("Authentication required");
+      throw new UnauthorizedError();
     }
 
     const { searchParams } = new URL(req.url);

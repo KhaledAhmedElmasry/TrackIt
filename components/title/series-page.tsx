@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { ProgressBar } from "@/components/ui/marks";
 import { useSinglePress } from "@/lib/client/double-press";
 import { useKnownSeasons, useSeason } from "@/lib/client/use-titles";
 import type { SeasonSize } from "@/lib/utils/real-episodes";
@@ -10,7 +9,7 @@ import { shortDate } from "@/lib/utils/dates";
 import { SeasonEpisodes } from "./season-episodes";
 import { countWatched, firstUnwatched } from "./series-progress";
 import { AddButton, RemoveButton } from "./title-actions";
-import { TitleHeader, type TitleParts } from "./title-header";
+import { TitleHeader, TitleLayout, type TitleParts } from "./title-header";
 import { TitleSettings } from "./title-settings";
 
 export function SeriesPage({ details, tracked, change }: TitleParts) {
@@ -36,28 +35,17 @@ export function SeriesPage({ details, tracked, change }: TitleParts) {
   const watched = seasons.reduce((sum, season) => sum + watchedIn(season), 0);
   const all = details.totalEpisodes || seasons.reduce((sum, { episodeCount }) => sum + episodeCount, 0);
 
+  const progress = tracked && all > 0 ? { done: watched, all, words: `${watched} of ${all} watched` } : undefined;
+
   return (
-    <div className="flex flex-col gap-8">
-      <TitleHeader
-        details={details}
-        progress={
-          tracked && (
-            <span className="flex flex-col gap-x-4 gap-y-1.5 md:flex-row md:items-center">
-              <span className="block w-full max-w-[420px]">
-                <ProgressBar done={watched} all={all} look="thick" />
-              </span>
-              <span className="shrink-0 text-[15px] text-text/85">
-                {watched} of {all} watched
-              </span>
-            </span>
-          )
-        }
-      >
+    <TitleLayout>
+      <TitleHeader details={details} progress={progress?.words}>
         {!tracked ? (
           <AddButton details={details} change={change} />
         ) : next ? (
           <Button
             icon="tick"
+            isOnPicture
             onClick={() =>
               once("next", () =>
                 change({ type: "episodes", season: next.seasonNumber, episodes: [next.episodeNumber], watched: true })
@@ -71,27 +59,31 @@ export function SeriesPage({ details, tracked, change }: TitleParts) {
             <p className="font-bold">
               {details.nextEpisodeToAir
                 ? `You are up to date. The next episode airs ${shortDate(details.nextEpisodeToAir.airDate)}.`
-                : watched < all
-                  ? "You are up to date."
-                  : "You have watched every episode."}
+                : all === 0
+                  ? "TMDB has no episodes of this series yet."
+                  : watched < all
+                    ? "You are up to date."
+                    : "You have watched every episode."}
             </p>
           )
         )}
-        {tracked && <RemoveButton details={details} change={change} />}
       </TitleHeader>
 
-      {tracked && <TitleSettings tracked={tracked} change={change} />}
+      {tracked && <TitleSettings tracked={tracked} change={change} progress={progress} />}
 
       {chosen !== null && (
-        <SeasonEpisodes
-          details={details}
-          tracked={tracked}
-          change={change}
-          season={chosen}
-          onSeason={setChosen}
-          nextEpisode={next}
-        />
+        <div className="min-w-0 max-md:order-1 md:order-2 md:basis-full">
+          <SeasonEpisodes
+            details={details}
+            tracked={tracked}
+            change={change}
+            season={chosen}
+            onSeason={setChosen}
+            nextEpisode={next}
+          />
+        </div>
       )}
-    </div>
+      {tracked && <RemoveButton details={details} change={change} />}
+    </TitleLayout>
   );
 }

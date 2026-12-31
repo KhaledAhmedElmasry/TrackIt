@@ -12,6 +12,7 @@ export function AddButton({ details, change }: Omit<TitleParts, "tracked">) {
   return (
     <Button
       icon="plus"
+      isOnPicture
       onClick={() => change({ type: "add", info: { title, posterPath, yearRange }, notify: mediaType === "tv" })}
     >
       Add to {LIST_NAMES.want_to_watch}
@@ -25,9 +26,11 @@ export function RemoveButton({ details, change }: Omit<TitleParts, "tracked">) {
   const close = () => setIsAsking(false);
   return (
     <>
-      <Button look="quiet" onClick={() => setIsAsking(true)}>
-        Remove from my lists
-      </Button>
+      <div className="order-4 flex justify-center md:basis-full md:justify-start">
+        <Button look="quiet" onClick={() => setIsAsking(true)}>
+          Remove from my lists
+        </Button>
+      </div>
       {isAsking && (
         <Dialog title={`Remove “${details.title}”?`} onClose={close}>
           <p className="mt-3">Your marks and your rating for it are deleted too.</p>

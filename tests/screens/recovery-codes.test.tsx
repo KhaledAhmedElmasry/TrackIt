@@ -147,7 +147,7 @@ describe("Leaving the recovery codes", () => {
     expect(closeTab()).toBe("asks");
     press("Copy");
     await screen.findByText("The codes are copied.");
-    expect(closeTab()).toBe("closes");
+    await waitFor(() => expect(closeTab()).toBe("closes"));
     unmount();
 
     const second = render(<RecoveryCodes codes={CODES} onDone={done} />);

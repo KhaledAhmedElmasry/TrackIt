@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
 
     if (!tmdbId || !mediaType || !["movie", "tv"].includes(mediaType)) {
       return NextResponse.json(
-        { success: false, error: "Invalid tmdbId or mediaType" },
+        { success: false, error: "This is no title." },
         { status: 400 }
       );
     }

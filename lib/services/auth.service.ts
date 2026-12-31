@@ -152,14 +152,14 @@ export class AuthService {
     if (!user || !user._id) {
       await RateLimitService.increment(rateKeyIp, 900);
       await RateLimitService.increment(rateKeyEmail, 900);
-      throw new AuthenticationError("Invalid email or password");
+      throw new AuthenticationError("The email or the password is not right.");
     }
 
     const isValid = await verifyPassword(password, user.passwordHash);
     if (!isValid) {
       await RateLimitService.increment(rateKeyIp, 900);
       await RateLimitService.increment(rateKeyEmail, 900);
-      throw new AuthenticationError("Invalid email or password");
+      throw new AuthenticationError("The email or the password is not right.");
     }
 
     // Reset rate limit counters upon successful login
@@ -191,7 +191,7 @@ export class AuthService {
 
     if (!user || !user._id) {
       throw new ValidationError(
-        "Invalid or expired verification link. Please sign in and request a new verification email."
+        "This link is too old, or was used already. Sign in and ask for a new email."
       );
     }
 
@@ -221,11 +221,11 @@ export class AuthService {
 
     const user = await users.findOne<UserDocument>({ _id: userObjectId });
     if (!user) {
-      throw new NotFoundError("User account not found");
+      throw new NotFoundError("This account is not there anymore. Please sign in again.");
     }
 
     if (user.isVerified) {
-      throw new ValidationError("This account is already verified.");
+      throw new ValidationError("This email is confirmed already.");
     }
 
     const verificationToken = generateRandomToken(32);
@@ -248,7 +248,7 @@ export class AuthService {
 
     const sent = await EmailService.sendVerificationEmail(user.email, verificationToken);
     if (!sent) {
-      throw new ExternalServiceError("Email", "The verification email could not be sent. Please try again later.");
+      throw new ExternalServiceError("Email", "The email was not sent. Please try again in a few minutes.");
     }
   }
 
@@ -315,7 +315,7 @@ export class AuthService {
 
     if (!user || !user._id) {
       throw new ValidationError(
-        "Invalid or expired password reset link. Please submit a new reset request."
+        "This link is too old, or was used already. Ask for a new one."
       );
     }
 
@@ -364,7 +364,7 @@ export class AuthService {
 
     if (!user || !user._id) {
       await RateLimitService.increment(`auth:recovery:${ip}`, 900);
-      throw new AuthenticationError("Invalid email address or recovery code.");
+      throw new AuthenticationError("The email or the recovery code is not right.");
     }
 
     const newPasswordHash = await hashPassword(newPassword);
@@ -382,7 +382,7 @@ export class AuthService {
       }
     );
     if (matchedCount === 0) {
-      throw new AuthenticationError("Invalid email address or recovery code.");
+      throw new AuthenticationError("The email or the recovery code is not right.");
     }
 
     // Revoke all existing sessions
@@ -402,7 +402,7 @@ export class AuthService {
 
     const user = await users.findOne({ _id });
     if (!user) {
-      throw new NotFoundError("User account not found");
+      throw new NotFoundError("This account is not there anymore. Please sign in again.");
     }
 
     if (!(await verifyPassword(password, user.passwordHash))) {
@@ -433,13 +433,13 @@ export class AuthService {
 
     const user = await users.findOne<UserDocument>({ _id: userObjectId });
     if (!user) {
-      throw new NotFoundError("User account not found");
+      throw new NotFoundError("This account is not there anymore. Please sign in again.");
     }
 
     const isValid = await verifyPassword(passwordConfirm, user.passwordHash);
     if (!isValid) {
       await RateLimitService.increment(rateKey, 900);
-      throw new AuthenticationError("Incorrect password. Account deletion aborted.");
+      throw new AuthenticationError("This password is not right, so nothing was deleted.");
     }
 
     // Cascaded permanent deletion

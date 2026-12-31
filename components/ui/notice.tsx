@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Icon, type IconName } from "./icon";
 
 const LOOKS = {
-  plain: { line: "border-line", icon: "text-main" },
+  plain: { line: "border-line", icon: "text-text" },
   /** Something to take care of. */
   warning: { line: "border-warning/60", icon: "text-warning" },
   /** Something went wrong. */
@@ -35,7 +35,7 @@ export function Notice({ icon, title, children, action, look = "plain", isProble
       )}
       <div className="min-w-0 flex-1 basis-60">
         {title && <p className="font-bold">{title}</p>}
-        <div className="text-[15px]">{children}</div>
+        <div className="text-base">{children}</div>
       </div>
       {action}
     </div>

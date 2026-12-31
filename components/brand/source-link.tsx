@@ -7,7 +7,7 @@ export function SourceLink() {
       href={BRAND.source}
       target="_blank"
       rel="noopener noreferrer"
-      className="rounded-control font-bold hover:text-text"
+      className="whitespace-nowrap rounded-control font-bold hover:text-text"
     >
       Source code
     </a>

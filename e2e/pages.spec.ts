@@ -1,4 +1,4 @@
-import { title } from "./screens";
+import { home, searchBox, title } from "./screens";
 import { expect, PASSWORD, test, watching } from "./viewer";
 
 /** Every page once, with a picture of it. */
@@ -60,18 +60,27 @@ test("the pages of a full account", async ({ page, viewer }) => {
   await page.goto("/");
   await expect(page.getByRole("region", { name: "Next to watch" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Northern Lights" }).first()).toBeVisible();
+  // A long name goes on in a second line instead of ending after one
+  for (const name of await page.getByText(/^The Extraordinarily Long/).all()) {
+    const isCut = await name.evaluate((element) => element.scrollWidth > element.clientWidth + 1);
+    expect.soft(isCut, "a long name is cut after one line").toBe(false);
+  }
   await viewer.picture("home", true);
 
   await page.goto("/lists");
   await expect(page.getByRole("link", { name: /Foggy Harbor/ }).first()).toBeVisible();
   await viewer.picture("lists", true);
 
+  await page.goto("/coming-soon");
+  await expect(page.getByRole("link", { name: /Foggy Harbor/ })).toBeVisible();
+  await viewer.picture("coming-soon", true);
+
   await page.goto("/notifications");
   await expect(page.getByText("Foggy Harbor").first()).toBeVisible();
   await viewer.picture("notifications");
 
   await page.goto("/title/tv/101");
-  await expect(page.getByText("8 of 24 watched")).toBeVisible();
+  await expect(title(page).count(8, 24)).toBeVisible();
   await viewer.picture("series", true);
 
   await page.goto("/title/movie/201");
@@ -79,11 +88,111 @@ test("the pages of a full account", async ({ page, viewer }) => {
   await viewer.picture("movie", true);
 
   await page.goto("/title/tv/105");
-  await expect(page.getByText("3 of 20 watched")).toBeVisible();
+  await expect(title(page).count(3, 20)).toBeVisible();
   await viewer.picture("series-long-name", true);
   await page.goto("/title/movie/207");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await viewer.picture("movie-long-name");
+});
+
+test("the pages while there is nothing on them", async ({ page, viewer }) => {
+  await page.goto("/lists");
+  await expect(page.getByText("Nothing in Watching yet")).toBeVisible();
+  await viewer.picture("lists-empty");
+  await page.goto("/coming-soon");
+  await expect(page.getByText("No new episodes have a date yet")).toBeVisible();
+  await viewer.picture("coming-soon-empty");
+  await page.goto("/notifications");
+  await expect(page.getByText("Nothing new")).toBeVisible();
+  await viewer.picture("notifications-empty");
+  await page.goto("/search");
+  await expect(page.getByText("What are you looking for?")).toBeVisible();
+  await viewer.picture("search-empty");
+  await page.getByRole("searchbox").fill("zzz");
+  await expect(page.getByText("Nothing found for “zzz”")).toBeVisible();
+  await viewer.picture("search-nothing");
+
+  // A title that is on no list, and one that TMDB does not have
+  await page.goto("/title/tv/101");
+  await expect(title(page).add).toBeVisible();
+  await expect(title(page).episode(1)).toBeVisible();
+  await viewer.picture("series-new", true);
+  await page.goto("/title/movie/206");
+  await expect(title(page).add).toBeVisible();
+  await viewer.picture("movie-new");
+  await page.goto("/title/tv/abc");
+  await expect(page.getByRole("main").getByText("There is no such title")).toBeVisible();
+  await viewer.picture("no-such-title");
+});
+
+test("the pages when the site is silent, and for somebody who is not signed in", async ({ page, viewer }) => {
+  await viewer.site({ method: "GET", path: "/api/tracking", status: 500 });
+  await page.goto("/lists");
+  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+  await viewer.picture("lists-problem");
+  await viewer.site();
+
+  await page.context().clearCookies();
+  for (const [address, words, name] of [
+    ["/lists", "Sign in first", "lists-signed-out"],
+    ["/coming-soon", "Sign in first", "coming-soon-signed-out"],
+    ["/search", "Sign in to search", "search-signed-out"],
+    ["/notifications", "Sign in first", "notifications-signed-out"],
+    ["/title/tv/101", "Sign in to open titles", "series-signed-out"],
+    ["/profile", "You are not signed in", "settings-signed-out"],
+  ] as const) {
+    await page.goto(address);
+    await expect(page.getByText(words)).toBeVisible();
+    await viewer.picture(name);
+  }
+  await page.goto("/reset-password");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await viewer.picture("reset-password");
+  await page.goto("/verify-email");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await viewer.picture("verify-email");
+});
+
+test("the large cards on Home slide, and the one in the middle can be marked", async ({ page, viewer }) => {
+  await viewer.has("tv", 101, watching([1, 3]));
+  await viewer.has("tv", 104, watching([1, 5]));
+  await page.goto("/");
+  const show = page.getByRole("button", { name: /^Show / });
+  await expect(show).toHaveCount(1);
+  const other = (await show.getAttribute("aria-label"))!.replace("Show ", "");
+  if (page.viewportSize()!.width < 768) await home(page).show(other);
+  else {
+    // On the edge that looks in, as a viewer does. click() slides the row itself to reach the
+    // middle of the button, and then finds the button of the other card in its place
+    const edge = (await show.boundingBox())!;
+    await page.mouse.click(edge.x + 30, edge.y + edge.height / 2);
+    // A picture that arrives now changes the row, and must not send it back
+    await page.getByRole("region", { name: "Next to watch" }).evaluate(async (region) => {
+      for (let frame = 0; frame < 12; frame++) {
+        region.querySelectorAll("li").forEach((card) => (card.style.paddingBottom = `${frame % 2}px`));
+        await new Promise(requestAnimationFrame);
+      }
+    });
+  }
+  await expect(page.getByRole("button", { name: `Show ${other}` })).toHaveCount(0);
+  const card = page.getByRole("region", { name: "Next to watch" }).getByRole("listitem").filter({ hasText: other });
+  await expect(card).toBeInViewport({ ratio: 0.9 });
+  await viewer.picture("home-second-card");
+  await card.getByRole("button", { name: "Mark as watched" }).click();
+  await viewer.settles();
+  const [number, last] = other === "Northern Lights" ? [101, 4] : [104, 6];
+  await viewer.expectWatched(number, [1, last]);
+  // It stays where it was pressed
+  await expect(card).toBeInViewport({ ratio: 0.9 });
+});
+
+test("an address that leads nowhere", async ({ page, viewer }) => {
+  const answer = await page.goto("/no/such/page");
+  expect(answer?.status()).toBe(404);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("There is no page at this address");
+  await viewer.picture("no-such-page");
+  await page.getByRole("link", { name: "Open Home" }).click();
+  await expect(page.getByText("Your lists are empty")).toBeVisible();
 });
 
 test("the open list of seasons can be read, and works with a press and with the keyboard", async ({ page, viewer }) => {
@@ -125,7 +234,7 @@ test("the open list of seasons can be read, and works with a press and with the 
 
 test("the search at the top finds a title and adds it", async ({ page, viewer }) => {
   await page.goto("/");
-  await page.getByRole("searchbox").fill("kite");
+  await (await searchBox(page)).fill("kite");
   await expect(page.getByText("Kite Season").first()).toBeVisible();
   await viewer.picture("search");
   await page.getByRole("button", { name: /^Add Kite Season/ }).click();

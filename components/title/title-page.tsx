@@ -1,8 +1,8 @@
 "use client";
 
-import { use } from "react";
+import { type ReactNode, use } from "react";
 import { useAuth } from "@/components/auth/auth-context";
-import { TitleBar } from "@/components/layout/title-bar";
+import { BackButton } from "@/components/layout/back-button";
 import { KeyFirst, SignInFirst } from "@/components/auth/first-steps";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { EmptyState, PageLoading } from "@/components/ui/page";
@@ -21,16 +21,29 @@ const KINDS: readonly string[] = ["movie", "tv"] satisfies MediaType[];
 export function TitlePage({ params }: TitlePageProps) {
   const { type, id } = use(params);
   return (
-    <div className="flex flex-col gap-4">
-      <TitleBar />
+    <>
       {KINDS.includes(type) && /^[1-9]\d*$/.test(id) ? (
         <ForAccount tmdbId={Number(id)} mediaType={type as MediaType} />
       ) : (
-        <EmptyState icon="search" title="There is no such title" text="The address may be cut off. The search finds it.">
+        <Instead><EmptyState title="There is no such title" text="The address may be cut off. The search finds it.">
           <ButtonLink href="/search">Search</ButtonLink>
-        </EmptyState>
+        </EmptyState></Instead>
       )}
-    </div>
+    </>
+  );
+}
+
+/** In place of the title, with the way back above it on a phone. */
+function Instead({ children }: { children: ReactNode }) {
+  return (
+    <>
+      <div className="mb-5 pt-safe md:hidden">
+        <div className="pt-4">
+          <BackButton />
+        </div>
+      </div>
+      {children}
+    </>
   );
 }
 
@@ -44,9 +57,9 @@ function ForAccount(title: TitleProps) {
 
   if (isLoading) return <PageLoading />;
   if (!user) {
-    return <SignInFirst icon="lists" title="Sign in to open titles" text="Your lists and your marks need an account." />;
+    return <Instead><SignInFirst title="Sign in to open titles" text="Your lists and your marks need an account." /></Instead>;
   }
-  if (!user.hasTmdbKey) return <KeyFirst />;
+  if (!user.hasTmdbKey) return <Instead><KeyFirst /></Instead>;
   return <Title {...title} />;
 }
 
@@ -57,11 +70,11 @@ function Title({ tmdbId, mediaType }: TitleProps) {
   if (isLoading) return <PageLoading />;
   if (!details) {
     return (
-      <EmptyState icon="warning" title="This title can not be opened" text={problem ?? "Please try again."}>
+      <Instead><EmptyState title="This title can't be opened" text={problem ?? "Please try again."}>
         <Button look="second" onClick={() => void refresh()}>
           Try again
         </Button>
-      </EmptyState>
+      </EmptyState></Instead>
     );
   }
   const Page = mediaType === "movie" ? MoviePage : SeriesPage;
