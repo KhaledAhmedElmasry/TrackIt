@@ -266,6 +266,8 @@ test("pages and the light mark in the menu glide as in Forgaya", async ({ page, 
   await menu.getByRole("link", { name: "My lists" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("My lists");
   await expect.poll(() => movesOf(page)).toMatchObject({ pages: [{ from: "40px", ms: 240, title: "My lists" }] });
+  // The browser tells of it with the next frame
+  await expect.poll(async () => (await movesOf(page)).marks).toHaveLength(1);
   const [mark] = (await movesOf(page)).marks;
   expect(mark.ms).toBe(260);
   expect(Math.abs(mark[side]), "how far the mark glides").toBeGreaterThan(40);
