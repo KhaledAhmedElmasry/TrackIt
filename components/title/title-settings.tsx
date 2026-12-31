@@ -36,7 +36,7 @@ export function TitleSettings({ tracked, change, progress }: TitleSettingsProps)
         <StatusChoice tracked={tracked} change={change} />
       </div>
       {tracked.mediaType === "tv" && (
-        <div className="flex items-center justify-between gap-3 max-md:order-3 max-md:rounded-card max-md:px-5 max-md:py-2.5 max-md:raised md:order-1 md:ml-auto">
+        <div className="flex items-center justify-between gap-3 max-md:order-3 max-md:rounded-card max-md:px-5 max-md:py-2.5 max-md:raised md:order-1 lg:ml-auto">
           Notify me of new episodes
           <Switch
             label="Notify me of new episodes"

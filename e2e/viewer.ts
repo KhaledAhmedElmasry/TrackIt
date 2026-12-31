@@ -251,7 +251,10 @@ function shownWords(): Words[] {
     // A list that scrolls cuts the option at its edge, and half a word lies on nothing of its own
     const list = element.closest("[role=listbox]")?.getBoundingClientRect();
     const isCut = list !== undefined && (y < list.top || y + height > list.bottom);
-    if (isCovered || isCut || underMessage(x, y)) continue;
+    // A phone lets the page fade out above its menu, until it is scrolled up from there
+    const fade = document.querySelector(".fixed > .bg-linear-to-t")?.getBoundingClientRect();
+    const isFading = fade !== undefined && fade.height > 0 && y + height > fade.top && !element.closest("nav");
+    if (isCovered || isCut || isFading || underMessage(x, y)) continue;
     const { color, fontSize, fontWeight } = getComputedStyle(element);
     const isLarge = parseFloat(fontSize) >= (Number(fontWeight) >= 700 ? 18.66 : 24);
     let opacity = 1;
