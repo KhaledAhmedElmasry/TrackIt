@@ -265,6 +265,16 @@ test("the settings: one block, a new name and new recovery codes", async ({ page
   expect(new Set(places.map(({ right }) => right)).size).toBe(1);
   expect(new Set(places.flatMap(({ width }) => width ?? [])).size).toBe(1);
   expect(Math.min(...places.map(({ room }) => room))).toBeGreaterThanOrEqual(12);
+  // Rows of one part stand equally far from each other
+  const gaps = await page.getByRole("region", { name: "Your account" }).evaluate((part) => {
+    const rows = [...part.querySelectorAll("section")].map((row) => row.firstElementChild!.getBoundingClientRect());
+    return rows.slice(1).map((row, at) => Math.round(row.top - rows[at].bottom));
+  });
+  expect(new Set(gaps).size).toBe(1);
+  // Words on a button stay on one line
+  for (const button of await page.locator("[data-action] button:visible").all()) {
+    expect((await button.boundingBox())!.height).toBeLessThanOrEqual(46);
+  }
   await page.getByRole("button", { name: "Change key" }).click();
   await expect(page.getByLabel("TMDB key", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Change name" }).click();

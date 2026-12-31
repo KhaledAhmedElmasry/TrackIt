@@ -34,7 +34,7 @@ interface RowProps {
 export function Row({ title, text, action, children, ref }: RowProps) {
   const id = useId();
   return (
-    <section ref={ref} tabIndex={-1} aria-labelledby={id} className="flex flex-col gap-4 outline-none">
+    <section ref={ref} tabIndex={-1} aria-labelledby={id} className="outline-none">
       <div className="flex items-center gap-3.5 md:gap-8">
         <div className="min-w-0 flex-1">
           <h3 id={id} className="font-bold wrap-anywhere">
@@ -46,13 +46,14 @@ export function Row({ title, text, action, children, ref }: RowProps) {
           <div
             data-action
             // A phone has what is needed rarely under the button, so that the words keep their room
-            className="flex shrink-0 items-center justify-end [--button-height:44px] [--button-side:10px] [--button-width:108px] max-md:w-(--button-width) max-md:flex-col-reverse md:gap-8 md:[--button-height:42px] md:[--button-width:152px] lg:[--button-width:192px]"
+            className="flex shrink-0 items-center justify-end [--button-height:44px] whitespace-nowrap [--button-side:8px] [--button-width:112px] max-md:w-(--button-width) max-md:flex-col-reverse md:gap-8 md:[--button-height:42px] md:[--button-width:164px] lg:[--button-width:192px]"
           >
             {action}
           </div>
         )}
       </div>
-      {children && <div className="flex flex-col items-start gap-5 empty:hidden">{children}</div>}
+      {/* An empty line that waits for news takes no room */}
+      {children && <div className="flex flex-col items-start gap-5 has-[>:not(:empty)]:mt-4">{children}</div>}
     </section>
   );
 }

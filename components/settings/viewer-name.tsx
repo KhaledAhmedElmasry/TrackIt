@@ -48,7 +48,7 @@ export function ViewerName({ current }: { current: string }) {
     <Row
       ref={row}
       title="Name"
-      text={current || "You have not set one."}
+      text={typed === null && (current || "You have not set one.")}
       action={
         typed === null && (
           <Button look="second" onClick={change}>

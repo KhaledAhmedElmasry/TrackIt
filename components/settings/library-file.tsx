@@ -58,8 +58,8 @@ function Export() {
 
   return (
     <Row
-      title="Export"
-      text="Saves your lists, ratings and marks in one file."
+      title="Save a copy"
+      text="Your lists, ratings and marks, in one file."
       action={
         <Button look="second" isBusy={isBusy} onClick={download}>
           Export
@@ -93,8 +93,8 @@ function Import() {
 
   return (
     <Row
-      title="Import"
-      text="Adds a file like that to what is here, and takes nothing away."
+      title="Bring a copy back"
+      text="It is added to what is here, and nothing is taken away."
       action={
         <>
           <Button look="second" isBusy={isBusy} onClick={() => picker.current?.click()}>

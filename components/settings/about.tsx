@@ -8,7 +8,11 @@ export function About() {
     <Part title="About">
       <Row
         title={BRAND.name}
-        text="Free software under the AGPL-3.0 license."
+        text={
+          <>
+            Free software under the <span className="whitespace-nowrap">AGPL-3.0</span> license.
+          </>
+        }
         action={
           <span className="quiet text-sm">
             <SourceLink />

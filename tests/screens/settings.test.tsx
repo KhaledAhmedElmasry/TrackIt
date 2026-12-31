@@ -71,7 +71,7 @@ it("Settings is one block, with a part for each kind of thing", () => {
       .map((title) => title.textContent);
   expect(rows("Your account")).toEqual(["viewer@example.com", "Name", "Recovery codes", "Delete account"]);
   expect(rows("Names and posters")).toEqual(["Your TMDB key"]);
-  expect(rows("Your library")).toEqual(["Export", "Import"]);
+  expect(rows("Your library")).toEqual(["Save a copy", "Bring a copy back"]);
 });
 
 describe("The account in Settings", () => {
