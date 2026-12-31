@@ -5,7 +5,7 @@ import { Icon, type IconName } from "./icon";
 type Look = "main" | "second" | "glass" | "quiet" | "danger";
 
 const SHAPE =
-  "inline-flex min-h-[46px] items-center justify-center gap-2.5 rounded-full text-center font-bold transition-[color,filter,scale] duration-[140ms] not-disabled:active:scale-96 disabled:opacity-60";
+  "presses inline-flex min-h-[46px] items-center justify-center gap-2.5 rounded-full text-center font-bold disabled:opacity-60";
 
 const LOOKS: Record<Look, string> = {
   main: "raised-main text-deep not-disabled:hover:brightness-110",

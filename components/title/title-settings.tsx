@@ -56,7 +56,7 @@ function Rating({ rating, change }: { rating: number | null; change: (change: Ti
       <button
         type="button"
         onClick={() => setIsOpen(true)}
-        className="flex min-h-[50px] w-full items-center gap-3 text-left transition-[filter] duration-[140ms] hover:brightness-125 max-md:justify-between md:min-h-[46px] md:rounded-full md:px-5 md:raised"
+        className="presses-little flex min-h-[50px] w-full items-center gap-3 text-left hover:brightness-125 max-md:justify-between md:min-h-[46px] md:rounded-full md:px-5 md:raised"
       >
         My rating{" "}
         <span className="flex items-center gap-2 font-bold">

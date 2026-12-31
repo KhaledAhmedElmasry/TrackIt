@@ -121,7 +121,7 @@ export function DropDown<Value extends string | number>({ label, options, value,
         }}
         onKeyDown={press}
         onBlur={() => setOpen(null)}
-        className="flex h-[46px] max-w-[70vw] items-center gap-4 raised rounded-full pr-4 pl-5 font-bold transition-[filter] duration-[140ms] hover:brightness-125"
+        className="presses flex h-[46px] max-w-[70vw] items-center gap-4 raised rounded-full pr-4 pl-5 font-bold hover:brightness-125"
       >
         <span className="truncate">{options[chosen]?.label}</span>
         <Icon name="down" size={16} />
@@ -135,7 +135,7 @@ export function DropDown<Value extends string | number>({ label, options, value,
           // The keyboard stays on the button
           onMouseDown={(event) => event.preventDefault()}
           style={{ maxHeight: open.height }}
-          className={`absolute left-0 w-max min-w-full max-w-[80vw] animate-appear overflow-y-auto overscroll-contain glass-thick rounded-item p-1.5 [--glass-depth:94%] ${
+          className={`absolute left-0 w-max min-w-full max-w-[80vw] animate-pop overflow-y-auto overscroll-contain glass-thick rounded-item p-1.5 [--glass-depth:94%] ${
             open.isAbove ? "bottom-[calc(100%+8px)]" : "top-[calc(100%+8px)]"
           }`}
         >

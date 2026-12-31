@@ -16,11 +16,13 @@ export function Choice<Value extends string | null>({ label, options, value, onC
           type="button"
           aria-pressed={option.value === value}
           onClick={() => onChange(option.value)}
-          className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full px-2 font-medium text-sm transition-colors duration-[140ms] hover:not-aria-pressed:bg-text/8 aria-pressed:chosen md:flex-none md:px-[22px] md:text-base"
+          className="presses flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full px-2 font-medium text-sm hover:not-aria-pressed:bg-text/8 aria-pressed:chosen md:flex-none md:px-[22px] md:text-base"
         >
           {option.label}
           {/* A phone says the number of the chosen one under the row */}
-          {option.count !== undefined && <span className="text-mark tabular-nums opacity-80 max-md:hidden">{option.count}</span>}
+          {option.count !== undefined && (
+            <span className="text-mark tabular-nums opacity-80 max-md:hidden">{option.count}</span>
+          )}
         </button>
       ))}
     </div>

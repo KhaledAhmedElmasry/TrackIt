@@ -68,18 +68,17 @@ function Episodes({ episodes }: { episodes: Upcoming[] }) {
 
 function LargeCard({ episode }: { episode: Upcoming }) {
   return (
-    <Link
-      href={hrefOf(episode)}
-      className="picture relative flex aspect-video flex-col justify-end rounded-card bg-surface p-5 transition-[translate] duration-[140ms] hover:-translate-y-[5px] hover:picture-lit focus-visible:picture-lit"
-    >
-      <span className="absolute inset-0 overflow-hidden rounded-[inherit]">
-        <Poster path={episode.backdropPath} mediaType="tv" kind="wide" />
-        <span className="absolute inset-0 foot-shade" />
+    <Link href={hrefOf(episode)} className="group block rounded-card">
+      <span className="lifts picture relative flex aspect-video flex-col justify-end rounded-card bg-surface p-5 group-hover:picture-lit group-focus-visible:picture-lit">
+        <span className="absolute inset-0 overflow-hidden rounded-[inherit]">
+          <Poster path={episode.backdropPath} mediaType="tv" kind="wide" />
+          <span className="absolute inset-0 foot-shade" />
+        </span>
+        <span dir="auto" className="relative z-10 line-clamp-2 text-left title-box wrap-anywhere">
+          {episode.title}
+        </span>
+        <span className="relative z-10 mt-1.5">{episodeInWords(episode)}</span>
       </span>
-      <span dir="auto" className="relative z-10 line-clamp-2 text-left title-box wrap-anywhere">
-        {episode.title}
-      </span>
-      <span className="relative z-10 mt-1.5">{episodeInWords(episode)}</span>
     </Link>
   );
 }
@@ -92,7 +91,7 @@ function Rows({ title, episodes }: { title: string; episodes: Upcoming[] }) {
           <li key={episode.tmdbId}>
             <Link
               href={hrefOf(episode)}
-              className="grid min-h-20 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3.5 rounded-item p-2.5 transition-[background-color,scale] duration-[140ms] hover:bg-text/8 active:scale-[0.985] md:min-h-[88px] md:grid-cols-[auto_minmax(0,1fr)_auto] md:gap-x-[18px] md:pr-5"
+              className="presses-little grid min-h-20 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3.5 rounded-item p-2.5 hover:bg-text/8 md:min-h-[88px] md:grid-cols-[auto_minmax(0,1fr)_auto] md:gap-x-[18px] md:pr-5"
             >
               <span className="relative block aspect-video h-15 max-md:row-span-2 overflow-hidden rounded-inner bg-deep/50 md:h-17">
                 <Poster path={episode.backdropPath} mediaType="tv" kind="still" />

@@ -13,6 +13,12 @@ test("every screen takes its letter sizes from the look, and makes up none", () 
   expect(using(/\btext-(\[[\d.]+(px|rem|em)\]|xs|xl|\dxl)/)).toEqual([]);
 });
 
+test("every screen moves as feel.css says, and has no speed of its own", () => {
+  expect(using(/\b(duration|ease|delay)-\[/)).toEqual([]);
+  // Whatever gives way under a press does it by `presses` or `presses-little`
+  expect(using(/active:scale/)).toEqual([]);
+});
+
 test("no words stand all in capitals", () => {
   expect(using(/\buppercase\b/)).toEqual([]);
 });

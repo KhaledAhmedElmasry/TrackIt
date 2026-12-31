@@ -16,7 +16,7 @@ export function BackButton() {
       type="button"
       aria-label="Back"
       onClick={goBack}
-      className="flex size-11 items-center justify-center glass rounded-full transition-[scale] duration-[140ms] active:scale-96"
+      className="presses flex size-11 items-center justify-center glass rounded-full"
     >
       <Icon name="back" size={20} />
     </button>

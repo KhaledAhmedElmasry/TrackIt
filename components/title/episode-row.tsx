@@ -47,7 +47,7 @@ export function EpisodeRow({ episode, isWatched, isNext, isJustMarked, onMark, o
               className={`min-h-11 rounded-control font-bold underline underline-offset-4 max-lg:order-1 max-lg:-my-2 ${
                 isJustMarked
                   ? ""
-                  : "transition-opacity duration-[140ms] pointer-coarse:hidden pointer-fine:opacity-0 focus-visible:opacity-100 pointer-fine:group-hover:opacity-100"
+                  : "pointer-coarse:hidden pointer-fine:opacity-0 focus-visible:opacity-100 pointer-fine:group-hover:opacity-100"
               }`}
             >
               Watched up to here

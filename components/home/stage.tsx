@@ -64,7 +64,7 @@ export function Stage({ series, onWatched }: StageProps) {
                 type="button"
                 aria-label={`Show ${one.title}`}
                 onClick={() => slideTo(at)}
-                className="absolute inset-0 rounded-stage bg-deep/45 transition-colors duration-[140ms] hover:bg-deep/25"
+                className="absolute inset-0 rounded-stage bg-deep/45 hover:bg-deep/25"
               />
             )}
           </li>

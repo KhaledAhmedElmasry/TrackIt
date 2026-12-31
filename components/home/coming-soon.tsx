@@ -28,7 +28,7 @@ export function ComingSoon({ episodes }: { episodes: Upcoming[] }) {
             <li key={episode.tmdbId}>
               <Link
                 href={hrefOf(episode)}
-                className="group flex min-h-[74px] items-center gap-[18px] rounded-control py-2.5 transition-[scale] duration-[140ms] active:scale-[0.985]"
+                className="presses-little group flex min-h-[74px] items-center gap-[18px] rounded-control py-2.5"
               >
                 <span className="w-[78px] shrink-0 font-bold">{airsWhen(episode.airDate)}</span>
                 <span className="min-w-0">

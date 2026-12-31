@@ -125,6 +125,7 @@ app/
   (auth)/              login, signup, verify-email, forgot-password, reset-password
   styles/tokens.css    The palette, the only place with colors
   styles/look.css      The glass look and the titles, made from the palette
+  styles/feel.css      How it moves and gives way under a press, as in Forgaya
   globals.css          What holds for every page
   manifest.ts          PWA manifest
 components/

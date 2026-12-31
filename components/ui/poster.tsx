@@ -33,7 +33,7 @@ export function Poster({ path, mediaType, kind = "poster", isFirst = false }: Po
       fill
       priority={isFirst}
       onError={() => setBroken(path)}
-      className="object-cover"
+      className={`object-cover ${kind === "large" || kind === "wide" ? "animate-fade" : ""}`}
     />
   );
 }

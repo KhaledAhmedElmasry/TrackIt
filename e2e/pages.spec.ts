@@ -1,4 +1,5 @@
 import { home, searchBox, title } from "./screens";
+import { letGo, movesOf, watchMoves } from "./moves";
 import { expect, PASSWORD, test, watching } from "./viewer";
 
 /** Every page once, with a picture of it. */
@@ -251,4 +252,45 @@ test("new recovery codes from the settings", async ({ page, viewer }) => {
   await viewer.picture("new-codes-question");
   await question.getByRole("button", { name: "Make new codes" }).click();
   await expect(page.getByRole("dialog", { name: "Your recovery codes" }).getByRole("listitem")).toHaveCount(10);
+});
+
+test("pages and the light mark in the menu glide as in Forgaya", async ({ page, viewer }) => {
+  await viewer.has("tv", 101, watching([1, 3]));
+  await page.goto("/");
+  await expect(page.getByRole("region", { name: "Next to watch" })).toBeVisible();
+  await watchMoves(page);
+  const menu = page.locator('nav[aria-label="Main menu"]:visible');
+  const side = page.viewportSize()!.width < 768 ? "x" : "y";
+
+  // The page itself comes in, and not a sign that it is loading
+  await menu.getByRole("link", { name: "My lists" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("My lists");
+  await expect.poll(() => movesOf(page)).toMatchObject({ pages: [{ from: "40px", ms: 240, title: "My lists" }] });
+  const [mark] = (await movesOf(page)).marks;
+  expect(mark.ms).toBe(260);
+  expect(Math.abs(mark[side]), "how far the mark glides").toBeGreaterThan(40);
+  // Half way, to look at after the run
+  await page.screenshot({ path: `pictures/${test.info().project.name}/half-way.png`, animations: "allow" });
+  await letGo(page);
+
+  await menu.getByRole("link", { name: "Coming soon" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Coming soon");
+  await letGo(page);
+  await menu.getByRole("link", { name: "Home" }).click();
+  await expect(page.getByRole("region", { name: "Next to watch" })).toBeVisible();
+  await letGo(page);
+  await expect.poll(async () => (await movesOf(page)).pages.map(({ from }) => from)).toEqual(["40px", "40px", "-40px"]);
+  await expect(page.locator("main")).toHaveCSS("opacity", "1");
+});
+
+test("nothing moves for somebody who asked for less motion", async ({ page, viewer }) => {
+  await viewer.has("tv", 101, watching([1, 3]));
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await watchMoves(page);
+  await page.locator('nav[aria-label="Main menu"]:visible').getByRole("link", { name: "My lists" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("My lists");
+  const { pages, marks } = await movesOf(page);
+  expect(pages).toEqual([]);
+  expect(marks.every(({ ms }) => ms < 1)).toBe(true);
 });

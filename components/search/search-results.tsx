@@ -194,7 +194,7 @@ function AddMark({ title, onPress }: { title: string; onPress: () => void }) {
       aria-label={`Add ${title} to ${LIST_NAMES.want_to_watch}`}
       title={LIST_NAMES.want_to_watch}
       onClick={onPress}
-      className={`group/add rounded-full ${CORNER}`}
+      className={`presses group/add rounded-full ${CORNER}`}
     >
       <span className={`${ROUND} on-picture transition-colors group-hover/add:bg-text group-hover/add:text-deep`}>
         <Icon name="plus" size={18} />

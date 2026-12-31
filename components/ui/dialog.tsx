@@ -34,7 +34,7 @@ export function Dialog({ title, onClose, children }: DialogProps) {
       onClose={({ currentTarget }) => {
         if (!currentTarget.open) onClose();
       }}
-      className="m-auto max-h-[calc(100dvh-32px)] w-[480px] max-w-[calc(100%-32px)] overflow-y-auto glass-thick [--glass-depth:92%] animate-appear rounded-card p-6 text-text backdrop:bg-deep/70 md:p-8"
+      className="m-auto max-h-[calc(100dvh-32px)] w-[480px] max-w-[calc(100%-32px)] overflow-y-auto glass-thick [--glass-depth:92%] animate-pop rounded-card p-6 text-text backdrop:bg-deep/70 md:p-8"
     >
       <h2 id={id} className="title-box">
         {title}

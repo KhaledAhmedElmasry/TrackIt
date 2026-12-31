@@ -51,12 +51,8 @@
   /* A page fills a wide window. Beyond this its lines would get too long. */
   --container-page: 2400px;
 
-  --animate-appear: appear 240ms ease-out;
-  @keyframes appear {
-    from {
-      opacity: 0;
-    }
-  }
+  /* How fast a color changes. Everything else that moves is in feel.css. */
+  --default-transition-duration: 140ms;
 }
 
 /* Inline, so the font that next/font loads is found on the element that sets it. */
