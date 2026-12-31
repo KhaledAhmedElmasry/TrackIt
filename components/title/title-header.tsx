@@ -26,7 +26,7 @@ export function TitleHeader({ details, progress, children }: TitleHeaderProps) {
   const { backdropPath, mediaType, title, overview } = details;
   useBigPicture(backdropPath);
   return (
-    <header className="relative basis-full md:flex md:min-h-[352px] md:flex-col md:justify-end md:rounded-stage md:bg-surface md:picture">
+    <header className="relative basis-full md:flex md:min-h-[clamp(352px,21vw,540px)] md:flex-col md:justify-end md:rounded-stage md:bg-surface md:picture">
       <span
         aria-hidden="true"
         className={`absolute inset-0 overflow-hidden max-md:-inset-x-4 max-md:bottom-auto max-md:h-[calc(env(safe-area-inset-top,0px)+290px)] max-md:mask-b-from-55% md:rounded-[inherit] ${backdropPath ? "" : "max-md:hidden"}`}
@@ -34,14 +34,14 @@ export function TitleHeader({ details, progress, children }: TitleHeaderProps) {
         <Poster path={backdropPath} mediaType={mediaType} kind="large" isFirst />
         <span className="absolute inset-0 title-shade" />
       </span>
-      <div className="absolute top-[calc(env(safe-area-inset-top,0px)+16px)] left-0 z-10 md:hidden">
+      <div className="absolute top-[calc(env(safe-area-inset-top,0px)+16px)] left-0 z-20 md:hidden">
         <BackButton />
       </div>
-      <div className={`relative z-10 md:px-11 md:py-9 ${backdropPath ? "max-md:pt-[calc(env(safe-area-inset-top,0px)+252px)]" : "max-md:pt-[calc(env(safe-area-inset-top,0px)+84px)]"}`}>
+      <div className={`relative z-10 md:px-7 md:py-9 lg:px-11 ${backdropPath ? "max-md:pt-[calc(env(safe-area-inset-top,0px)+252px)]" : "max-md:pt-[calc(env(safe-area-inset-top,0px)+84px)]"}`}>
         <h1 dir="auto" className="max-w-[820px] text-left title-own wrap-anywhere">
           {title}
         </h1>
-        <p className="mt-2 max-w-[640px] quiet md:mt-3">
+        <p className="mt-2 max-w-[760px] text-balance md:mt-3">
           {detailsLine(details)}
           {progress && <span className="max-md:hidden">, {progress}</span>}
         </p>

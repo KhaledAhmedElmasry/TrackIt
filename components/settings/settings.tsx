@@ -5,9 +5,9 @@ import { ButtonLink } from "@/components/ui/button";
 import { EmptyState, Page, PageLoading } from "@/components/ui/page";
 import { About } from "./about";
 import { Account } from "./account";
+import { Box, Card } from "./card";
 import { DeleteAccount } from "./delete-account";
 import { LibraryFile } from "./library-file";
-import { NewCodes } from "./new-codes";
 import { TmdbKey } from "./tmdb-key";
 
 export function Settings() {
@@ -26,18 +26,24 @@ export function Settings() {
           </div>
         </EmptyState>
       )}
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-10 xl:grid-cols-[repeat(2,minmax(0,1fr))]">
+      {/* Two columns in a wide window. On a phone they are one, with the end of the account last */}
+      <div className="flex flex-col gap-7 md:gap-[34px] xl:grid xl:grid-cols-2 xl:items-start xl:gap-x-[30px]">
         {user && (
           // Another account starts over
           <div key={user.id} className="contents">
             <Account user={user} />
-            <TmdbKey user={user} />
-            <LibraryFile />
-            <NewCodes />
-            <DeleteAccount />
+            <Card title="Your library">
+              <TmdbKey user={user} />
+              <LibraryFile />
+            </Card>
           </div>
         )}
         <About />
+        {user && (
+          <Box>
+            <DeleteAccount key={user.id} />
+          </Box>
+        )}
       </div>
     </Page>
   );

@@ -21,9 +21,7 @@ export function NotificationRow({ notification, isTicked, onTick, onOpen, onDele
   const isSelecting = isTicked !== null;
 
   return (
-    <li
-      className={`group relative flex items-center gap-4 rounded-item py-3 pr-2 pl-4 ${isTicked ? "lighter" : ""}`}
-    >
+    <li className={`group relative flex items-center gap-4 rounded-item py-3 pr-2 pl-4 ${isTicked ? "lighter" : ""}`}>
       {isSelecting ? (
         <span
           className={`flex size-[30px] shrink-0 items-center justify-center rounded-full border-2 ${

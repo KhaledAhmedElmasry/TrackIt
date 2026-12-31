@@ -1,4 +1,4 @@
-import { searchBox, title } from "./screens";
+import { home, searchBox, title } from "./screens";
 import { expect, PASSWORD, test, watching } from "./viewer";
 
 /** Every page once, with a picture of it. */
@@ -121,7 +121,7 @@ test("the pages while there is nothing on them", async ({ page, viewer }) => {
   await expect(title(page).add).toBeVisible();
   await viewer.picture("movie-new");
   await page.goto("/title/tv/abc");
-  await expect(page.getByText("There is no such title")).toBeVisible();
+  await expect(page.getByRole("main").getByText("There is no such title")).toBeVisible();
   await viewer.picture("no-such-title");
 });
 
@@ -160,7 +160,8 @@ test("the large cards on Home slide, and the one in the middle can be marked", a
   const show = page.getByRole("button", { name: /^Show / });
   await expect(show).toHaveCount(1);
   const other = (await show.getAttribute("aria-label"))!.replace("Show ", "");
-  await show.click();
+  if (page.viewportSize()!.width < 768) await home(page).show(other);
+  else await show.click();
   await expect(page.getByRole("button", { name: `Show ${other}` })).toHaveCount(0);
   const card = page.getByRole("region", { name: "Next to watch" }).getByRole("listitem").filter({ hasText: other });
   await expect(card).toBeInViewport({ ratio: 0.9 });

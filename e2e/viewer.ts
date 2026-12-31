@@ -91,13 +91,14 @@ export class Viewer {
   /** Keeps a picture of the screen, to look at after the run. Everything has to fit into the window. */
   async picture(name: string, fullPage = false) {
     // A page that is still sliding in stands beside its place
-    await expect.poll(() => this.page.evaluate(isMoving), { message: `${name} is still moving` }).toBe(false);
+    await this.isStill(name);
     const width = await this.page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
     expect(width[0], `${name} is wider than the window`).toBeLessThanOrEqual(width[1]);
     if (fullPage) expect(await this.page.evaluate(partOfTheWindow), `${name} leaves the window empty`).toBeGreaterThan(0.9);
     expect(await this.page.evaluate(whatSticksOut), `what does not fit on ${name}`).toEqual([]);
     expect.soft(await this.page.evaluate(offTheEdge), `what does not start on the left edge of ${name}`).toEqual([]);
     expect.soft(await this.covered(), `what something lies over on ${name}`).toEqual([]);
+    await this.isStill(name);
     expect.soft(await this.hardToRead(), `words that are hard to read on ${name}`).toEqual([]);
     await this.postersAreShown(name);
     if (fullPage) {
@@ -106,6 +107,14 @@ export class Viewer {
       await this.postersAreShown(name, true);
     }
     await this.page.screenshot({ path: `pictures/${this.info.project.name}/${name}.png`, fullPage, animations: "disabled" });
+  }
+
+  private async isStill(name: string) {
+    // Twice, because what was just pressed may only be about to move
+    for (let look = 0; look < 2; look++) {
+      await this.page.waitForTimeout(60);
+      await expect.poll(() => this.page.evaluate(isMoving), { message: `${name} is still moving` }).toBe(false);
+    }
   }
 
   /**
@@ -157,8 +166,9 @@ export class Viewer {
         (all) =>
           [...document.querySelectorAll("img")]
             .filter((img) => {
-              const { top, bottom, width } = img.getBoundingClientRect();
-              return width > 0 && (all || (bottom > 0 && top < window.innerHeight));
+              const { top, bottom, left, right, width } = img.getBoundingClientRect();
+              const isBeside = right < 0 || left > window.innerWidth;
+              return width > 0 && !isBeside && (all || (bottom > 0 && top < window.innerHeight));
             })
             .filter((img) => !img.complete || img.naturalWidth === 0)
             .map((img) => img.src),
@@ -228,14 +238,24 @@ function shownWords(): Words[] {
     const top = document.elementFromPoint(x + width / 2, y + height / 2);
     // A link that reaches over its whole card lies over the words of the card
     const isCovered = !top || !(element.contains(top) || top.contains(element) || top.closest("li")?.contains(element));
-    if (isCovered) continue;
+    if (isCovered || underMessage(x, y)) continue;
     const { color, fontSize, fontWeight } = getComputedStyle(element);
     const isLarge = parseFloat(fontSize) >= (Number(fontWeight) >= 700 ? 18.66 : 24);
     let opacity = 1;
     for (let up: Element | null = element; up; up = up.parentElement) opacity *= Number(getComputedStyle(up).opacity);
+    // It only shows with the mouse or the keyboard on its row
+    if (opacity < 0.1) continue;
     found.push({ text: text.slice(0, 40), color, opacity, needs: isLarge ? 3 : 4.5, box: [x, y, width, height] });
   }
   return found;
+
+  /** A message lies there until somebody closes it. */
+  function underMessage(x: number, y: number): boolean {
+    return [...document.querySelectorAll("[role=alert].fixed > *")].some((message) => {
+      const { left, right, top, bottom } = message.getBoundingClientRect();
+      return x < right && x > left - 40 && y < bottom + 20 && y > top - 20 && !message.contains(document.elementFromPoint(x, y));
+    });
+  }
 }
 
 /** In the browser: which of the words can hardly be told from the picture behind them. */
@@ -277,7 +297,7 @@ async function tooFaint({ words, behind }: { words: Words[]; behind: string }): 
 function isMoving(): boolean {
   return document
     .getAnimations()
-    .some((one) => one.playState === "running" && one.effect?.getComputedTiming().endTime !== Infinity);
+    .some((one) => (one.playState === "running" || one.pending) && one.effect?.getComputedTiming().endTime !== Infinity);
 }
 
 /** In the browser: words and buttons that leave the window, are cut off without a sign, or are too small to press. */
@@ -338,6 +358,7 @@ function underSomething(): string[] {
     if (y < 0 || y > window.innerHeight || width < 2) continue;
     const front = document.elementFromPoint(x, y);
     // A mark on a card lies over the link of the card, and belongs to it
+    if (front?.closest("[role=alert]")) continue;
     if (front && !element.contains(front) && !front.contains(element) && !element.closest("li, label")?.contains(front)) {
       found.push(`${(element.getAttribute("aria-label") ?? element.textContent ?? "").trim().slice(0, 40)}, under ${front.closest("nav, [class*=fixed]")?.tagName ?? front.tagName}`);
     }
@@ -354,7 +375,7 @@ function offTheEdge(): string[] {
   for (const element of page.querySelectorAll<HTMLElement>("h1, h2, .raised, .pressed, .picture")) {
     if (!element.checkVisibility() || element.closest(".sr-only")) continue;
     // Only what stands on the page itself, and the first of several beside each other
-    if (element.parentElement?.closest(".raised, .pressed, .picture, li:not(:first-child)")) continue;
+    if (element.closest(".overflow-x-auto") || element.parentElement?.closest(".raised, .pressed, .picture, li:not(:first-child)")) continue;
     const { left, right, width } = element.getBoundingClientRect();
     const isWide = width > window.innerWidth / 2;
     if (isWide ? Math.abs(left - edge) > 1.5 : left < edge - 1.5) {

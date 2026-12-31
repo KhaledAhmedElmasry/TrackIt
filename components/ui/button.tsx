@@ -8,15 +8,18 @@ const SHAPE =
   "inline-flex min-h-[46px] items-center justify-center gap-2.5 rounded-full text-center font-bold transition-[color,filter,scale] duration-[140ms] not-disabled:active:scale-96 disabled:opacity-60";
 
 const LOOKS: Record<Look, string> = {
-  main: "raised-main px-6 text-deep not-disabled:hover:brightness-110",
+  main: "raised-main text-deep not-disabled:hover:brightness-110",
   second: "raised px-5 text-text not-disabled:hover:brightness-125",
   // The same on a big picture
-  glass: "glass h-12 px-5 text-text not-disabled:hover:brightness-125 md:h-[50px] md:px-[26px]",
+  glass: "glass text-text not-disabled:hover:brightness-125",
   // Only words, for what is pressed less often
   quiet: "-mx-1 px-1 quiet not-disabled:hover:text-text",
   // For what deletes something
   danger: "border border-danger px-5 text-text not-disabled:hover:bg-danger/15",
 };
+
+/** Higher there. Two of them fit beside each other on a phone. */
+const ON_PICTURE = "h-12 px-[15px] md:h-[50px] md:px-[26px]";
 
 interface LookProps {
   look?: Look;
@@ -28,7 +31,7 @@ interface LookProps {
 }
 
 const classOf = ({ look = "main", isWide, isOnPicture }: LookProps) =>
-  `${SHAPE} ${LOOKS[look]} ${isWide ? "w-full" : ""} ${isOnPicture ? "h-12 md:h-[50px]" : ""}`;
+  `${SHAPE} ${LOOKS[look]} ${isWide ? "w-full" : ""} ${isOnPicture || look === "glass" ? ON_PICTURE : look === "main" ? "px-6" : ""}`;
 
 type ButtonProps = Omit<ComponentProps<"button">, "className"> &
   LookProps & {

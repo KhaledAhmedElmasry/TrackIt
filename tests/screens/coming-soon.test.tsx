@@ -60,7 +60,9 @@ describe("Coming soon", () => {
   it("leaves out the parts that have nothing", async () => {
     upcoming = upcoming.slice(3);
     await open();
-    expect(screen.getAllByRole("region").map((part) => within(part).getByRole("heading").textContent)).toEqual(["Later"]);
+    expect(screen.getAllByRole("region").map((part) => within(part).getByRole("heading").textContent)).toEqual([
+      "Later",
+    ]);
   });
 
   it("says what fills it when there are no dates", async () => {

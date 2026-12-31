@@ -15,7 +15,9 @@ describe("What the site says when something goes wrong", () => {
 
   it("says what to do after a fault of its own, and nothing about the program", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(await words(new Error("ECONNRESET 10.0.0.1"))).toBe("Something went wrong here. Please try again in a moment.");
+    expect(await words(new Error("ECONNRESET 10.0.0.1"))).toBe(
+      "Something went wrong here. Please try again in a moment."
+    );
   });
 });
 
@@ -29,7 +31,10 @@ const readByViewers = (file: string) =>
     ?.join("\n") ?? "";
 
 test.each([
-  ["words of a program", /\b(can not be|unexpected error|HTTP|Invalid|aborted|Authentication required|rate limit|must not exceed|token format)\b/],
+  [
+    "words of a program",
+    /\b(can not be|unexpected error|HTTP|Invalid|aborted|Authentication required|rate limit|must not exceed|token format)\b/,
+  ],
   ["empty sales words", /\b(unleash|elevate|supercharge|seamless|next-gen|delve|effortless|empower)/i],
 ])("no screen has %s", (_, banned) => {
   const files = globSync(FOR_VIEWERS).filter((file) => !/env\.schema|crypto|encryption|mongodb|cron-secret/.test(file));

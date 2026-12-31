@@ -16,7 +16,7 @@ export function SaveProblem() {
       className="pointer-events-none fixed inset-x-4 bottom-28 z-30 flex justify-center md:bottom-8 md:left-[270px]"
     >
       {problem && (
-        <div className="pointer-events-auto flex w-full max-w-lg items-start gap-3 rounded-card border border-danger p-4 glass-thick">
+        <div className="pointer-events-auto flex w-full max-w-lg items-start gap-3 rounded-card border border-danger p-4 glass-thick [--glass-depth:92%]">
           <span className="text-danger">
             <Icon name="warning" />
           </span>

@@ -9,7 +9,10 @@ export default function NotFound() {
   return (
     <LonePage>
       <main>
-        <AuthPage title="There is no page at this address" text="It may be typed wrong, or the page is gone. Your lists are not touched.">
+        <AuthPage
+          title="There is no page at this address"
+          text="It may be typed wrong, or the page is gone. Your lists are not touched."
+        >
           <div className="flex flex-col gap-3">
             <ButtonLink isWide href="/">
               Open Home

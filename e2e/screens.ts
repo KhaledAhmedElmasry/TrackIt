@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 /** Where things are on the pages. When the design changes, only this file has to follow. */
 export function home(page: Page) {
@@ -23,9 +23,15 @@ export function home(page: Page) {
     },
     /** Slides the large card of a series into the middle, where it can be pressed. */
     show: async (name: string) => {
-      const button = page.getByRole("button", { name: `Show ${name}` });
-      if (await button.isVisible()) await button.click();
-      await button.waitFor({ state: "detached" });
+      const row = page.getByRole("region", { name: "Next to watch" }).getByRole("list");
+      const card = row.locator("li").filter({ hasText: name });
+      await card.waitFor();
+      // As a finger does it. The button of the card beside it has a test of its own
+      await row.evaluate((list, title) => {
+        const card = [...list.children].find((one) => one.textContent?.includes(title)) as HTMLElement;
+        list.scrollTo({ left: card.offsetLeft - (list.firstElementChild as HTMLElement).offsetLeft, behavior: "instant" });
+      }, name);
+      await expect(page.getByRole("button", { name: `Show ${name}` })).toHaveCount(0);
     },
     nothingInProgress: page.getByText("No series is in progress"),
   };
@@ -85,6 +91,13 @@ export async function searchBox(page: Page) {
 
 /** The message that says a press was not saved. */
 export const notSaved = (page: Page) => page.getByRole("alert").filter({ hasText: "could not be saved" });
+
+/** Without loading the site anew. The page of a title has no button for it on a phone, and Home has. */
+export async function openSettings(page: Page) {
+  const link = page.locator('a[href="/profile"]:visible').first();
+  if (!(await link.isVisible())) await page.locator('nav a[href="/"]:visible').click();
+  await link.click();
+}
 
 export const signOut = async (page: Page) => {
   await page.getByRole("button", { name: "Sign out" }).click();

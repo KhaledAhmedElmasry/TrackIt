@@ -15,30 +15,30 @@ export default function MainLayout({ children }: { children: ReactNode }) {
   return (
     <SearchProvider>
       <div className="isolate">
-      <FirstRunDialog />
-      <SaveProblem />
-      <Behind />
-      <div className="relative flex min-h-dvh flex-col overflow-x-clip md:pl-[270px]">
-        <div className="flex max-w-page flex-1 flex-col gap-5 px-4 pb-[calc(env(safe-area-inset-bottom,0px)+112px)] md:pt-5 md:pr-5 md:pb-8 md:pl-0">
-          <Suspense>
-            <Menu />
-          </Suspense>
-          <div className="flex flex-col gap-3 empty:hidden">
-            <OfflineNotice />
-            <UnverifiedNotice />
-          </div>
-          <div className="flex min-w-0 flex-1 flex-col">
-            <Suspense fallback={<PageLoading />}>
-              <PageMotion>
-                <Suspense fallback={<PageLoading />}>{children}</Suspense>
-              </PageMotion>
+        <FirstRunDialog />
+        <SaveProblem />
+        <Behind />
+        <div className="relative flex min-h-dvh flex-col overflow-x-clip md:pl-[270px]">
+          <div className="flex max-w-page flex-1 flex-col gap-5 px-4 pb-[calc(env(safe-area-inset-bottom,0px)+112px)] md:pt-5 md:pr-5 md:pb-8 md:pl-0">
+            <Suspense>
+              <Menu />
             </Suspense>
+            <div className="flex flex-col gap-3 empty:hidden">
+              <OfflineNotice />
+              <UnverifiedNotice />
+            </div>
+            <div className="flex min-w-0 flex-1 flex-col">
+              <Suspense fallback={<PageLoading />}>
+                <PageMotion>
+                  <Suspense fallback={<PageLoading />}>{children}</Suspense>
+                </PageMotion>
+              </Suspense>
+            </div>
+            <footer className="pt-6 quiet text-sm">
+              Movie and series data from TMDB. Not endorsed or certified by TMDB. <SourceLink />
+            </footer>
           </div>
-          <footer className="pt-6 quiet text-sm">
-            Movie and series data from TMDB. Not endorsed or certified by TMDB. <SourceLink />
-          </footer>
         </div>
-      </div>
       </div>
     </SearchProvider>
   );

@@ -8,7 +8,7 @@ import { apiErrorMessage } from "@/lib/client/api-error";
 import { ask } from "@/lib/client/ask";
 import { saveFile } from "@/lib/client/save-file";
 import { useJob } from "@/lib/client/use-job";
-import { Card } from "./card";
+import { Row } from "./card";
 
 const NOT_OURS = "This file can't be read. Choose one that was exported here.";
 
@@ -67,31 +67,32 @@ export function LibraryFile() {
   const problem = exporting.problem ?? importing.problem;
   const isBusy = exporting.isBusy || importing.isBusy;
   return (
-    <Card title="Your library as a file">
-      <p className="max-w-2xl">
-        Export saves your lists, ratings and marks in one file. Import adds a file like that to what is here, and takes nothing
-        away.
-      </p>
-      <div className="flex flex-wrap gap-3">
-        <Button look="second" isBusy={exporting.isBusy} disabled={isBusy} onClick={download}>
-          Export
-        </Button>
-        <Button look="second" isBusy={importing.isBusy} disabled={isBusy} onClick={() => picker.current?.click()}>
-          Import
-        </Button>
-        <input
-          ref={picker}
-          type="file"
-          accept=".json,application/json"
-          hidden
-          onChange={({ target }) => {
-            const file = target.files?.[0];
-            if (file) bringBack(file);
-            // So the same file can be chosen again
-            target.value = "";
-          }}
-        />
-      </div>
+    <Row
+      title="Your library as a file"
+      text="Export saves your lists, ratings and marks in one file. Import adds a file like that to what is here, and takes nothing away."
+      actions={
+        <>
+          <Button look="second" isBusy={exporting.isBusy} disabled={isBusy} onClick={download}>
+            Export
+          </Button>
+          <Button look="second" isBusy={importing.isBusy} disabled={isBusy} onClick={() => picker.current?.click()}>
+            Import
+          </Button>
+          <input
+            ref={picker}
+            type="file"
+            accept=".json,application/json"
+            hidden
+            onChange={({ target }) => {
+              const file = target.files?.[0];
+              if (file) bringBack(file);
+              // So the same file can be chosen again
+              target.value = "";
+            }}
+          />
+        </>
+      }
+    >
       {problem && (
         <Notice icon="warning" isProblem>
           {problem}
@@ -100,6 +101,6 @@ export function LibraryFile() {
       <p role="status" className="empty:hidden">
         {!problem && result}
       </p>
-    </Card>
+    </Row>
   );
 }

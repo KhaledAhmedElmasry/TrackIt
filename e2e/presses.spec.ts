@@ -1,4 +1,4 @@
-import { home, notSaved, signOut, title } from "./screens";
+import { home, notSaved, openSettings, signOut, title } from "./screens";
 import { expect, test, watching, watchEpisode } from "./viewer";
 
 const TWELVE_BELLS = 104;
@@ -178,7 +178,7 @@ test("signing out saves the presses that wait, and leaves nothing for the next v
   await viewer.site({ method: "PUT", wait: 1000 });
   await at.episode(4).click();
   await at.episode(7).click();
-  await page.locator('a[href="/profile"]:visible').first().click();
+  await openSettings(page);
   await signOut(page);
   await viewer.expectWatched(TWELVE_BELLS, [1, 4], [7, 7]);
   expect(await page.evaluate(() => localStorage.length)).toBe(0);

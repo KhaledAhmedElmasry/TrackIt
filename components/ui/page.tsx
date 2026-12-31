@@ -13,7 +13,9 @@ interface PageProps {
 export function Page({ title, actions, isBesideCorner = false, children }: PageProps) {
   return (
     <div className="flex flex-col gap-5 md:gap-[26px]">
-      <div className={`flex min-h-11 flex-wrap items-center justify-between gap-x-6 gap-y-3 ${isBesideCorner ? "max-md:pr-[108px]" : "md:pt-1"}`}>
+      <div
+        className={`flex min-h-11 flex-wrap items-center justify-between gap-x-6 gap-y-3 ${isBesideCorner ? "max-md:pr-[108px]" : "md:pt-1"}`}
+      >
         <h1 className="title-page wrap-anywhere">{title}</h1>
         {actions && <div className="flex flex-wrap gap-3">{actions}</div>}
       </div>

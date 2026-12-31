@@ -135,7 +135,7 @@ export function DropDown<Value extends string | number>({ label, options, value,
           // The keyboard stays on the button
           onMouseDown={(event) => event.preventDefault()}
           style={{ maxHeight: open.height }}
-          className={`absolute left-0 w-max min-w-full max-w-[80vw] animate-appear overflow-y-auto overscroll-contain glass-thick rounded-item p-1.5 [--glass-depth:84%] ${
+          className={`absolute left-0 w-max min-w-full max-w-[80vw] animate-appear overflow-y-auto overscroll-contain glass-thick rounded-item p-1.5 [--glass-depth:94%] ${
             open.isAbove ? "bottom-[calc(100%+8px)]" : "top-[calc(100%+8px)]"
           }`}
         >

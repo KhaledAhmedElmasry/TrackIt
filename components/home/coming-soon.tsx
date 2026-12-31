@@ -13,7 +13,10 @@ export function ComingSoon({ episodes }: { episodes: Upcoming[] }) {
       title="Coming soon"
       actions={
         episodes.length > AT_MOST && (
-          <Link href="/coming-soon" className="-my-2.5 flex min-h-11 items-center rounded-control font-bold quiet hover:text-text">
+          <Link
+            href="/coming-soon"
+            className="-my-2.5 flex min-h-11 items-center rounded-control font-bold quiet hover:text-text"
+          >
             Show all
           </Link>
         )
@@ -29,7 +32,10 @@ export function ComingSoon({ episodes }: { episodes: Upcoming[] }) {
               >
                 <span className="w-[78px] shrink-0 font-bold">{airsWhen(episode.airDate)}</span>
                 <span className="min-w-0">
-                  <span dir="auto" className="line-clamp-2 text-left font-bold leading-snug wrap-anywhere underline-offset-4 group-hover:underline">
+                  <span
+                    dir="auto"
+                    className="line-clamp-2 text-left font-bold leading-snug wrap-anywhere underline-offset-4 group-hover:underline"
+                  >
                     {episode.title}
                   </span>
                   <span className="block quiet text-sm">{episodeInWords(episode)}</span>

@@ -14,8 +14,18 @@ export function PhoneTop({ unread }: MenuProps) {
   const pathname = usePathname();
   if (pathname.startsWith("/title/")) return null;
 
-  if (pathname === "/search") return <Row><SearchBar /></Row>;
-  if (!PAGES.some(({ href }) => href === pathname)) return <Row><BackButton /></Row>;
+  if (pathname === "/search")
+    return (
+      <Row>
+        <SearchBar />
+      </Row>
+    );
+  if (!PAGES.some(({ href }) => href === pathname))
+    return (
+      <Row>
+        <BackButton />
+      </Row>
+    );
 
   const corner = (
     <div className="flex gap-2">
@@ -50,7 +60,11 @@ const Row = ({ children }: { children: ReactNode }) => (
 function CornerLink({ link, unread }: { link: MenuLink } & MenuProps) {
   const { label, badge } = describeLink(link, "", unread);
   return (
-    <Link href={link.href} aria-label={label ?? link.name} className="relative flex size-11 items-center justify-center glass rounded-full">
+    <Link
+      href={link.href}
+      aria-label={label ?? link.name}
+      className="relative flex size-11 items-center justify-center glass rounded-full"
+    >
       <Icon name={link.icon} size={20} />
       {badge && (
         <span className="-top-1 -right-0.5 absolute flex h-5 min-w-5 items-center justify-center chosen rounded-full px-1 text-mark leading-none">

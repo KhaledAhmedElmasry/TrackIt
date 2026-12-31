@@ -157,8 +157,8 @@
 @utility stage-shade {
   @variant md {
     background:
-      linear-gradient(to right, color-mix(in srgb, var(--color-deep) 76%, transparent), transparent 62%),
-      linear-gradient(to top, color-mix(in srgb, var(--color-deep) 62%, transparent), transparent 46%);
+      linear-gradient(to right, color-mix(in srgb, var(--color-deep) 82%, transparent), transparent 72%),
+      linear-gradient(to top, color-mix(in srgb, var(--color-deep) 74%, transparent), transparent 56%);
   }
 }
 

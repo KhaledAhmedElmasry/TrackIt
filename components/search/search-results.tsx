@@ -103,10 +103,7 @@ function Results({ query }: { query: string }) {
       {problem && <LoadProblem onRetry={searchAgain}>{problem}</LoadProblem>}
       {saveProblem && <Notice isProblem>{saveProblem}</Notice>}
       {!problem && !isSearching && results.length === 0 && (
-        <EmptyState
-          title={`Nothing found for “${query.trim()}”`}
-          text="Check the spelling, or try the English name."
-        />
+        <EmptyState title={`Nothing found for “${query.trim()}”`} text="Check the spelling, or try the English name." />
       )}
 
       <PosterGrid>

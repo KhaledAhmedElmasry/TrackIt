@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
+import { Icon } from "@/components/ui/icon";
 import { Poster } from "@/components/ui/poster";
 import { useBigPicture } from "@/lib/client/big-picture";
 import { useSinglePress } from "@/lib/client/double-press";
@@ -29,7 +30,10 @@ export function Stage({ series, onWatched }: StageProps) {
   const cardAt = (at: number) => row.current?.children[at] as HTMLElement | undefined;
   const slideTo = (at: number) => {
     const isCalm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    row.current?.scrollTo({ left: cardAt(at)!.offsetLeft - cardAt(0)!.offsetLeft, behavior: isCalm ? "auto" : "smooth" });
+    row.current?.scrollTo({
+      left: cardAt(at)!.offsetLeft - cardAt(0)!.offsetLeft,
+      behavior: isCalm ? "auto" : "smooth",
+    });
   };
   const follow = () => {
     const step = (cardAt(1)?.offsetLeft ?? 0) - (cardAt(0)?.offsetLeft ?? 0);
@@ -37,11 +41,11 @@ export function Stage({ series, onWatched }: StageProps) {
   };
 
   return (
-    <section aria-label="Next to watch" className="-my-6 -mx-4 md:mx-0 md:-mr-5">
+    <section aria-label="Next to watch" className="-my-6 -mx-4 md:-mr-5 md:-ml-6">
       <ul
         ref={row}
         onScroll={follow}
-        className="no-bar flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 py-6 md:scroll-px-0 md:gap-6 md:pr-5 md:pl-0"
+        className="no-bar flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 py-6 md:scroll-px-6 md:gap-6 md:pr-5 md:pl-6 md:mask-l-from-[calc(100%-24px)]"
       >
         {cards.map((one, at) => (
           <li
@@ -88,14 +92,18 @@ function Card({ series, isFirst, isCurrent, onWatched }: CardProps) {
         <Poster path={series.backdropPath} mediaType="tv" kind="large" isFirst={isFirst} />
         <span className="absolute inset-0 stage-shade" />
       </span>
-      <div className="relative z-10 max-w-[720px] px-5 pb-4 md:px-11 md:pb-[42px]">
+      <div className="relative z-10 max-w-[720px] px-4 pb-4 md:px-7 lg:px-11 md:pb-[42px]">
         <h2 dir="auto" className="line-clamp-3 text-left title-stage wrap-anywhere md:line-clamp-2">
           {series.title}
         </h2>
         <p className="mt-2.5 line-clamp-2 wrap-anywhere md:mt-3.5 md:text-lg">{nextInWords(series)}</p>
-        <div className="mt-4 -ml-1 flex flex-wrap gap-2 md:mt-6 md:ml-0 md:gap-3">
+        <div className="mt-4 flex flex-wrap gap-2 md:mt-6 md:gap-3">
           {series.episodes[0]?.isAired && (
-            <Button icon="tick" isOnPicture onClick={onWatched}>
+            <Button isOnPicture onClick={onWatched}>
+              {/* A phone has no room for it beside the other button */}
+              <span className="max-md:hidden">
+                <Icon name="tick" size={18} />
+              </span>
               Mark as watched
             </Button>
           )}

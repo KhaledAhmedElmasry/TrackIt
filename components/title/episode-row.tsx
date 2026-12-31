@@ -24,16 +24,13 @@ export function EpisodeRow({ episode, isWatched, isNext, isJustMarked, onMark, o
       aria-current={isNext || undefined}
       className="group relative flex min-h-[76px] items-center gap-3.5 rounded-item py-2 pr-1 pl-2 aria-current:lighter md:min-h-[88px] md:gap-[18px] md:py-2.5 md:pr-3 md:pl-2.5"
     >
-      <span className="relative block aspect-video h-[58px] shrink-0 overflow-hidden rounded-inner bg-deep/50 group-aria-current:h-[74px] md:h-[68px] md:group-aria-current:h-[92px]">
+      <span className="relative block aspect-video h-[58px] shrink-0 overflow-hidden rounded-inner bg-deep/50 group-aria-current:h-[66px] md:h-[68px] md:group-aria-current:h-[92px]">
         <Poster path={stillPath} mediaType="tv" kind="still" />
       </span>
       <div className="flex min-w-0 flex-1 gap-x-6 max-lg:flex-col lg:items-center">
         <div className="min-w-0 flex-1">
-          <p className="flex gap-1 font-bold leading-snug group-aria-current:text-lg">
-            <span className="shrink-0 tabular-nums">{episodeNumber}.</span>
-            <span dir="auto" className="line-clamp-2 text-left wrap-anywhere">
-              {name}
-            </span>
+          <p className="line-clamp-2 font-bold leading-snug wrap-anywhere md:group-aria-current:text-lg">
+            <span className="tabular-nums">{episodeNumber}.</span> <bdi>{name}</bdi>
           </p>
           {overview && (
             <p dir="auto" className="mt-0.5 line-clamp-2 max-w-[760px] text-left quiet text-sm wrap-anywhere max-md:hidden">
