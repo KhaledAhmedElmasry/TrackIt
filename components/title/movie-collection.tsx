@@ -61,7 +61,7 @@ export function MovieCollection({ id, name, movieId }: MovieCollectionProps) {
         data &&
         library && (
           <div className="flex min-h-11 flex-wrap items-center gap-x-5 gap-y-3 max-md:w-full max-md:justify-between">
-            <span className="text-[15px] text-info">
+            <span className=" quiet">
               {parts.length - missing.length} of {parts.length} watched
             </span>
             {missing.length > 0 && (
@@ -85,7 +85,7 @@ export function MovieCollection({ id, name, movieId }: MovieCollectionProps) {
               detail={yearsText(part.yearRange) || "No date yet"}
               note={part.id === movieId ? "This movie" : undefined}
             >
-              <span className="absolute top-1.5 right-1.5 glass-thick rounded-full">
+              <span className="absolute top-1.5 right-1.5 rounded-full on-picture">
                 <WatchedMark
                   isWatched={seen.has(part.id)}
                   name={part.title}
@@ -99,7 +99,7 @@ export function MovieCollection({ id, name, movieId }: MovieCollectionProps) {
       ) : problem ? (
         <Notice
           isProblem
-          title="This collection can not be shown"
+          title="This collection can't be shown"
           action={
             <Button look="second" onClick={() => void refresh()}>
               Try again

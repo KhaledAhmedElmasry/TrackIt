@@ -21,11 +21,10 @@ export function nextInWords({ episodes: [next], watchedCount }: Series): string 
   return next.airDate ? `S${place} airs on ${shortDate(next.airDate)}${nameOf(next)}` : `S${place} has no date yet`;
 }
 
-/** The line under a title: "S2 E4, 11 of 16 watched". */
+/** The line under a title: "11 of 16 watched", or when the next episode airs. */
 export function progressInWords({ episodes: [next], watchedCount, totalEpisodes }: Series): string {
   if (next && !next.isAired) {
     return next.airDate ? `${shortName(next)} airs ${shortDate(next.airDate)}` : `${shortName(next)} has no date yet`;
   }
-  const watched = totalEpisodes ? `${watchedCount} of ${totalEpisodes} watched` : `${watchedCount} watched`;
-  return next ? `${shortName(next)}, ${watched}` : watched;
+  return totalEpisodes ? `${watchedCount} of ${totalEpisodes} watched` : `${watchedCount} watched`;
 }

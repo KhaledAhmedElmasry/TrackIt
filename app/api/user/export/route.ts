@@ -15,7 +15,7 @@ export async function GET() {
   try {
     const session = await getSessionContext();
     if (!session) {
-      throw new UnauthorizedError("Authentication required");
+      throw new UnauthorizedError();
     }
 
     const db = await getDb();

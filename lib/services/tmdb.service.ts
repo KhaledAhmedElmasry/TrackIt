@@ -118,7 +118,7 @@ export class TmdbService {
   ): Promise<T> {
     const apiKey = typeof key === "string" ? key : await key();
     if (!apiKey || apiKey.trim().length < 8) {
-      throw new ValidationError("A valid TMDB API key is required to fetch movie data.");
+      throw new ValidationError("Add your TMDB key in Settings first.");
     }
 
     const url = new URL(`${TMDB_BASE_URL}${endpoint}`);
@@ -151,21 +151,21 @@ export class TmdbService {
     if (response.status === 401 || response.status === 403) {
       throw new ExternalServiceError(
         "TMDB",
-        "Your TMDB API key is invalid or expired. Please update it in Settings."
+        "TMDB does not take your key anymore. Please replace it in Settings."
       );
     }
 
     if (response.status === 429) {
       throw new ExternalServiceError(
         "TMDB",
-        "TMDB rate limit exceeded. Please wait a few moments and try again."
+        "TMDB is getting too many questions. Please try again in a minute."
       );
     }
 
     if (!response.ok) {
       throw new ExternalServiceError(
         "TMDB",
-        `TMDB request failed with HTTP ${response.status}: ${response.statusText}`
+        "TMDB did not answer. Please try again in a moment."
       );
     }
 

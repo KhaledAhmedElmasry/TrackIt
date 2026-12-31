@@ -2,9 +2,8 @@
 
 import { type ReactNode, useLayoutEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
-import { MENU, SETTINGS } from "./menu-links";
+import { ORDER } from "./menu-links";
 
-const ORDER = [...MENU, SETTINGS].map(({ href }) => href);
 /** From left to right as in the menu. Whatever opens from a page lies to the right of all. */
 const placeOf = (pathname: string) => {
   const place = ORDER.indexOf(pathname);

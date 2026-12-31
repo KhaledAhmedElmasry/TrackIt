@@ -121,10 +121,10 @@ export function DropDown<Value extends string | number>({ label, options, value,
         }}
         onKeyDown={press}
         onBlur={() => setOpen(null)}
-        className="flex h-[46px] max-w-[70vw] items-center gap-4 raised rounded-control pr-4 pl-5 font-bold text-[17px] transition-[filter] duration-[140ms] hover:brightness-125"
+        className="flex h-[46px] max-w-[70vw] items-center gap-4 raised rounded-full pr-4 pl-5 font-bold transition-[filter] duration-[140ms] hover:brightness-125"
       >
         <span className="truncate">{options[chosen]?.label}</span>
-        <Icon name="down" size={18} />
+        <Icon name="down" size={16} />
       </button>
       {open && (
         <ul
@@ -135,7 +135,7 @@ export function DropDown<Value extends string | number>({ label, options, value,
           // The keyboard stays on the button
           onMouseDown={(event) => event.preventDefault()}
           style={{ maxHeight: open.height }}
-          className={`absolute left-0 w-max min-w-full max-w-[80vw] animate-appear overflow-y-auto overscroll-contain glass-thick rounded-item p-1.5 [--glass-depth:84%] ${
+          className={`absolute left-0 w-max min-w-full max-w-[80vw] animate-appear overflow-y-auto overscroll-contain glass-thick rounded-item p-1.5 [--glass-depth:94%] ${
             open.isAbove ? "bottom-[calc(100%+8px)]" : "top-[calc(100%+8px)]"
           }`}
         >
@@ -148,7 +148,7 @@ export function DropDown<Value extends string | number>({ label, options, value,
               data-current={place === current || undefined}
               onPointerMove={(event) => follow(event, place)}
               onClick={() => choose(place)}
-              className="flex min-h-11 items-center justify-between gap-6 rounded-control px-4 aria-selected:font-bold aria-selected:text-main data-current:bg-text/12"
+              className="flex min-h-11 items-center justify-between gap-6 rounded-control px-4 aria-selected:font-bold data-current:bg-text/12"
             >
               {option.label}
               {place === chosen && <Icon name="tick" size={18} />}

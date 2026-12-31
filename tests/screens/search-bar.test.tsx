@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { SearchBar } from "@/components/search/search-bar";
+import { SearchAddress, SearchBar } from "@/components/search/search-bar";
 import { SearchProvider, useSearch } from "@/components/search/search-context";
 
 const next = vi.hoisted(() => ({ path: "/", push: vi.fn() }));
@@ -14,6 +14,7 @@ function Page() {
 }
 const tree = () => (
   <SearchProvider>
+    <SearchAddress />
     <SearchBar />
     <Page />
   </SearchProvider>
@@ -40,6 +41,29 @@ function openAt(address: string) {
 beforeEach(() => next.push.mockReset());
 
 describe("The search bar", () => {
+  it("keeps the words that were typed in one place when another place shows them too", () => {
+    const two = () => (
+      <SearchProvider>
+        <SearchAddress />
+        <SearchBar />
+        <SearchBar />
+      </SearchProvider>
+    );
+    window.history.pushState(null, "", "/lists");
+    next.path = "/lists";
+    const { rerender } = render(two());
+    const boxes = () => screen.getAllByRole<HTMLInputElement>("searchbox");
+    fireEvent.change(boxes()[1], { target: { value: "h" } });
+    fireEvent.change(boxes()[1], { target: { value: "har" } });
+    act(() => {
+      window.history.pushState(null, "", "/search?q=h");
+      next.path = "/search";
+      rerender(two());
+    });
+    expect(boxes().map(({ value }) => value)).toEqual(["har", "har"]);
+    expect(next.push).toHaveBeenCalledTimes(1);
+  });
+
   it("opens the results with the first letter, once", () => {
     const go = openAt("/lists");
     type("h");

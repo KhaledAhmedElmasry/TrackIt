@@ -8,7 +8,7 @@ export async function GET() {
   try {
     const session = await getSessionContext();
     if (!session) {
-      throw new AuthenticationError("Authentication required");
+      throw new AuthenticationError();
     }
 
     const summary = await KeyService.getKeySummary(session.user.id);
@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
   try {
     const session = await getSessionContext();
     if (!session) {
-      throw new AuthenticationError("Authentication required");
+      throw new AuthenticationError();
     }
 
     const body = await req.json();
@@ -50,7 +50,7 @@ export async function DELETE(req: NextRequest) {
   try {
     const session = await getSessionContext();
     if (!session) {
-      throw new AuthenticationError("Authentication required");
+      throw new AuthenticationError();
     }
 
     const body = await req.json();

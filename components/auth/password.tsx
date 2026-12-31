@@ -41,7 +41,7 @@ export function NewPassword({ label, value, onChange, problem }: NewPasswordProp
         <span className="flex flex-wrap gap-x-4 gap-y-1">
           {RULES.map(({ label, isKept }) => (
             <span key={label} data-kept={isKept(value)} className="group inline-flex items-center gap-1.5 data-[kept=true]:text-text">
-              <span aria-hidden className="text-main opacity-0 group-data-[kept=true]:opacity-100">
+              <span aria-hidden className="opacity-0 group-data-[kept=true]:opacity-100">
                 <Icon name="tick" size={14} />
               </span>
               <span>{label}</span>

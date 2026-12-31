@@ -9,67 +9,67 @@ export const signupSchema = z.object({
     .string()
     .trim()
     .toLowerCase()
-    .email("Please provide a valid email address")
-    .max(255, "Email address is too long"),
+    .email("This is not an email address.")
+    .max(255, "This email address is too long."),
   password: z
     .string()
-    .min(8, "Password must be at least 8 characters long")
-    .max(128, "Password must not exceed 128 characters")
-    .regex(/[A-Za-z]/, "Password must contain at least one letter")
-    .regex(/[0-9]/, "Password must contain at least one number"),
+    .min(8, "Your password needs 8 characters or more.")
+    .max(128, "A password has 128 characters at most.")
+    .regex(/[A-Za-z]/, "Your password needs a letter.")
+    .regex(/[0-9]/, "Your password needs a number."),
   username: z
     .string()
     .trim()
-    .min(2, "Username must be at least 2 characters")
-    .max(30, "Username must not exceed 30 characters")
+    .min(2, "A name needs 2 characters or more.")
+    .max(30, "A name has 30 characters at most.")
     .optional(),
 });
 
 export const loginSchema = z.object({
-  email: z.string().trim().toLowerCase().email("Please provide a valid email address"),
+  email: z.string().trim().toLowerCase().email("This is not an email address."),
   // Capped so oversized inputs cannot be fed to scrypt
-  password: z.string().min(1, "Password is required").max(128, "Invalid email or password"),
+  password: z.string().min(1, "Type your password.").max(128, "The email or the password is not right."),
 });
 
 export const verifyEmailSchema = z.object({
-  token: z.string().trim().min(32, "Invalid verification token format"),
+  token: z.string().trim().min(32, "This link is not complete. Open it from the email again."),
 });
 
 export const forgotPasswordSchema = z.object({
-  email: z.string().trim().toLowerCase().email("Please provide a valid email address"),
+  email: z.string().trim().toLowerCase().email("This is not an email address."),
 });
 
 export const resetPasswordWithTokenSchema = z.object({
-  token: z.string().trim().min(32, "Invalid reset token format"),
+  token: z.string().trim().min(32, "This link is not complete. Open it from the email again."),
   newPassword: z
     .string()
-    .min(8, "Password must be at least 8 characters long")
-    .max(128, "Password must not exceed 128 characters")
-    .regex(/[A-Za-z]/, "Password must contain at least one letter")
-    .regex(/[0-9]/, "Password must contain at least one number"),
+    .min(8, "Your password needs 8 characters or more.")
+    .max(128, "A password has 128 characters at most.")
+    .regex(/[A-Za-z]/, "Your password needs a letter.")
+    .regex(/[0-9]/, "Your password needs a number."),
 });
 
 export const resetPasswordWithRecoveryCodeSchema = z.object({
-  email: z.string().trim().toLowerCase().email("Please provide a valid email address"),
+  email: z.string().trim().toLowerCase().email("This is not an email address."),
   recoveryCode: z
     .string()
     .trim()
-    .min(10, "Invalid recovery code format")
-    .max(20, "Invalid recovery code format"),
+    .min(10, "This is not a recovery code. One looks like XXXX-XXXX-XXXX.")
+    .max(20, "This is not a recovery code. One looks like XXXX-XXXX-XXXX."),
   newPassword: z
     .string()
-    .min(8, "Password must be at least 8 characters long")
-    .max(128, "Password must not exceed 128 characters")
-    .regex(/[A-Za-z]/, "Password must contain at least one letter")
-    .regex(/[0-9]/, "Password must contain at least one number"),
+    .min(8, "Your password needs 8 characters or more.")
+    .max(128, "A password has 128 characters at most.")
+    .regex(/[A-Za-z]/, "Your password needs a letter.")
+    .regex(/[0-9]/, "Your password needs a number."),
 });
 
 export const deleteAccountSchema = z.object({
-  password: z.string().min(1, "Current password is required to delete account").max(128),
+  password: z.string().min(1, "Type your password.").max(128),
 });
 
 export const newRecoveryCodesSchema = z.object({
-  password: z.string().min(1, "Password is required").max(128, "Incorrect password"),
+  password: z.string().min(1, "Type your password.").max(128, "This password is not right."),
 });
 
 export const saveKeySchema = z.object({

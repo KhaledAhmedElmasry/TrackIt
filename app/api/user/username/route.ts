@@ -9,9 +9,9 @@ const UpdateUsernameSchema = z.object({
   username: z
     .string()
     .trim()
-    .min(2, "Username must be at least 2 characters long")
-    .max(30, "Username must not exceed 30 characters")
-    .regex(/^[a-zA-Z0-9_\- ]+$/, "Username can only contain letters, numbers, spaces, underscores, and dashes"),
+    .min(2, "A name needs 2 characters or more.")
+    .max(30, "A name has 30 characters at most.")
+    .regex(/^[a-zA-Z0-9_\- ]+$/, "A name can have the letters A to Z, numbers, spaces, _ and -."),
 });
 
 /**
@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
   try {
     const session = await getSessionContext();
     if (!session) {
-      throw new AuthenticationError("Authentication required");
+      throw new AuthenticationError();
     }
 
     const body = await req.json();

@@ -73,7 +73,7 @@ describe("Signing in", () => {
     fakeServer({
       "POST /api/auth/login": () =>
         new Promise((resolve) => {
-          answer = () => resolve(refuse(401, "Invalid email or password"));
+          answer = () => resolve(refuse(401, "The email or the password is not right."));
         }),
     });
     render(<LoginPage />);
@@ -83,7 +83,7 @@ describe("Signing in", () => {
     expect(screen.getByRole("button", { name: "Sign in" })).toBeDisabled();
 
     answer();
-    expect(await screen.findByRole("alert")).toHaveTextContent("Invalid email or password");
+    expect(await screen.findByRole("alert")).toHaveTextContent("The email or the password is not right.");
     expect(screen.getByRole("button", { name: "Sign in" })).toBeEnabled();
     expect(screen.getByLabelText("Email")).toHaveValue(EMAIL);
     expect(place.router.replace).not.toHaveBeenCalled();
@@ -271,9 +271,9 @@ describe("Confirming the email", () => {
 
   it("says why it did not work", async () => {
     place.query = `token=${TOKEN}`;
-    fakeServer({ "POST /api/auth/verify-email": refuse(400, "Invalid or expired verification link.") });
+    fakeServer({ "POST /api/auth/verify-email": refuse(400, "This link is too old, or was used already.") });
     render(<VerifyEmailPage />);
-    expect(await screen.findByText(/Invalid or expired verification link/)).toBeInTheDocument();
+    expect(await screen.findByText(/This link is too old/)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Your email is not confirmed" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login");
   });

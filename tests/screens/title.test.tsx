@@ -237,6 +237,16 @@ describe("The page of a series", () => {
     expect(screen.getByText(/^You are up to date\. The next episode airs/)).toBeInTheDocument();
   });
 
+  it("offers the ones before too, in the row of a later episode that was just marked", async () => {
+    await openSeries();
+    fireEvent.click(await mark(5));
+    expect(await mark(4)).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click((await row("Part 2.5")).getByRole("button", { name: "Watched up to here" }));
+    expect(await mark(4)).toHaveAttribute("aria-pressed", "true");
+    expect(await mark(5)).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("button", { name: "Watched up to here" })).toBeNull();
+  });
+
   it("marks the whole season that aired, without asking", async () => {
     await openSeries();
     fireEvent.click(button("Mark season as watched"));
@@ -333,6 +343,24 @@ describe("The page of a series", () => {
     expect(seasons()).toHaveTextContent("Season 1");
   });
 
+  it("says when a season has no episodes yet", async () => {
+    answers["/api/tmdb/season?tvId=202&season=2"] = data(seasonOf(2, []));
+    await open("tv", "202");
+    await screen.findByRole("combobox", { name: "Season" });
+    chooseSeason("2");
+    expect(await screen.findByText("TMDB has no episodes of this season yet.")).toBeInTheDocument();
+    expect(screen.queryByText("0 of 0 watched")).toBeNull();
+  });
+
+  it("does not call a series without episodes watched", async () => {
+    const empty = { ...DETAILS, seasonsSummary: [], totalSeasons: 0, totalEpisodes: 0, nextEpisodeToAir: null };
+    answers["/api/tmdb/title?id=202&type=tv"] = data({ details: empty, tracked: { ...SERIES, watchedEpisodes: [] } });
+    await open("tv", "202");
+    expect(await screen.findByText("TMDB has no episodes of this series yet.")).toBeInTheDocument();
+    expect(screen.queryByText("You have watched every episode.")).toBeNull();
+    expect(screen.queryByText("0 of 0 watched")).toBeNull();
+  });
+
   it("goes on when a season lists fewer episodes than TMDB counts", async () => {
     const seasonsSummary = DETAILS.seasonsSummary.map((s) => (s.seasonNumber === 1 ? { ...s, episodeCount: 13 } : s));
     const tracked = { ...SERIES, watchedEpisodes: [{ season: 1, ranges: [[1, 12]] }, { season: 2, ranges: [[1, 2]] }] };
@@ -364,16 +392,16 @@ describe("The rating", () => {
 
   it("takes up to two decimals, and shows at once", async () => {
     await open("tv", "202");
-    fireEvent.click(await screen.findByRole("button", { name: "Rate it" }));
+    fireEvent.click(await screen.findByRole("button", { name: "My rating Not rated yet" }));
     rate("8,25");
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.getByText("8.25")).toBeInTheDocument();
+    expect(button("My rating 8.25 of 10")).toBeInTheDocument();
     expect(saves[0].body).toMatchObject({ rating: 8.25 });
   });
 
   it.each(["", "ten", "11", "-1", "7.125", "1e1"])("says what is wrong with %j", async (value) => {
     await open("tv", "202");
-    fireEvent.click(await screen.findByRole("button", { name: "Rate it" }));
+    fireEvent.click(await screen.findByRole("button", { name: "My rating Not rated yet" }));
     rate(value);
     expect(within(screen.getByRole("dialog")).getByRole("alert")).toHaveTextContent(/number from 0 to 10/);
     expect(saves).toHaveLength(0);
@@ -381,10 +409,10 @@ describe("The rating", () => {
 
   it("can be taken away", async () => {
     await open("movie", "101");
-    fireEvent.click(await screen.findByRole("button", { name: "Change" }));
+    fireEvent.click(await screen.findByRole("button", { name: "My rating 8.5 of 10" }));
     expect(screen.getByLabelText("From 0 to 10")).toHaveValue("8.5");
     fireEvent.click(button("Clear my rating"));
-    expect(button("Rate it")).toBeInTheDocument();
+    expect(button("My rating Not rated yet")).toBeInTheDocument();
     expect(saves[0].body).toMatchObject({ rating: null });
   });
 });

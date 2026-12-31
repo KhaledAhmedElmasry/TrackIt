@@ -24,7 +24,7 @@ export function Notifications() {
     return (
       <Page title={TITLE}>
         {!user && !isSigningIn ? (
-          <SignInFirst icon="bell" text="New episodes of your series are announced here." />
+          <SignInFirst text="New episodes of your series are announced here." />
         ) : problem ? (
           <LoadProblem onRetry={() => void refresh()}>{problem}</LoadProblem>
         ) : (
@@ -84,9 +84,9 @@ export function Notifications() {
         </Notice>
       )}
       {isEmpty ? (
-        <EmptyState icon="bell" title="Nothing new" text="New episodes of the series you are notified about show up here." />
+        <EmptyState title="Nothing new" text="New episodes of the series you are notified about show up here." />
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="flex flex-col gap-1 rounded-card p-2 raised">
           {notifications.map((one) => (
             <NotificationRow
               key={one._id}
@@ -101,7 +101,7 @@ export function Notifications() {
       )}
       {isAsking && (
         <Dialog title="Delete all notifications?" onClose={() => setIsAsking(false)}>
-          <p className="mt-3">Older ones that are not in this list are deleted too. They can not be brought back.</p>
+          <p className="mt-3">Older ones that are not in this list are deleted too. They can&apos;t be brought back.</p>
           <div className="mt-6 flex flex-wrap justify-end gap-3">
             <Button look="second" onClick={() => setIsAsking(false)}>
               Keep them

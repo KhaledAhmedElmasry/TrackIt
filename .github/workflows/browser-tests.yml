@@ -19,9 +19,15 @@ concurrency:
 
 jobs:
   browsers:
-    name: Computer, Android and iPhone
+    name: Browser, ${{ matrix.window }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
+
+    # Each window of playwright.config.ts at the same time, on a machine of its own
+    strategy:
+      fail-fast: false
+      matrix:
+        window: [computer, android, tablet, wide, iphone]
 
     services:
       mongodb:
@@ -42,7 +48,7 @@ jobs:
       - run: npm ci
 
       - name: Install the browsers
-        run: npx playwright install --with-deps chromium webkit
+        run: npx playwright install --with-deps ${{ matrix.window == 'iphone' && 'webkit' || 'chromium' }}
 
       - name: Build the site
         env:
@@ -56,13 +62,13 @@ jobs:
         run: npm run build
 
       - name: Press the buttons
-        run: npm run test:browser
+        run: npm run test:browser -- --project=${{ matrix.window }}
 
       - name: Keep the pictures
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
-          name: pictures
+          name: pictures-${{ matrix.window }}
           path: pictures
           retention-days: 14
 
@@ -70,7 +76,7 @@ jobs:
         if: ${{ failure() }}
         uses: actions/upload-artifact@v7
         with:
-          name: failure
+          name: failure-${{ matrix.window }}
           path: |
             playwright-report
             test-results
@@ -84,11 +90,15 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    # Two runs at once would write over each other
+    concurrency:
+      group: browser-pictures
 
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: pictures
+          pattern: pictures-*
+          merge-multiple: true
           path: pictures
 
       - name: Replace the branch with the new pictures

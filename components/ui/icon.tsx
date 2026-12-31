@@ -1,10 +1,11 @@
 /** The same drawings as in Forgaya, and a few more in their style. */
 const PATHS = {
   home: "M3 10 L11 3 L19 10 V19 H13 V13 H9 V19 H3Z",
-  lists: "M4 4 H18 V8 H4Z M4 12 H18 M4 16.5 H18",
+  lists: "M4 5 H18 M4 11 H18 M4 17 H12",
   movies: "M3 5 H19 V17 H3Z M8 5 V17 M14 5 V17",
   series: "M3 4 H19 V15 H3Z M7 19 H15",
   search: "M9 3 A6 6 0 1 0 9.01 3 M14 14 L19 19",
+  calendar: "M4 5.5 H18 V18 H4Z M4 9.5 H18 M8 3 V6 M14 3 V6",
   bell: "M6 9 A5 5 0 0 1 16 9 C16 14 18 15 18 15 H4 C4 15 6 14 6 9 M9.4 18.6 H12.6",
   settings: "M4 6 H18 M4 11 H18 M4 16 H18 M8 4 V8 M14 9 V13 M7 14 V18",
   next: "M8 4 L15 11 L8 18",

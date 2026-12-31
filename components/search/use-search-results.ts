@@ -34,6 +34,12 @@ export function useSearchResults(query: string, kind: Kind) {
   const words = query.trim();
   const key = `${kind}:${words}`;
   const [answer, setAnswer] = useState<Answer | null>(null);
+  /** Goes up when the same words are searched once more. */
+  const [turn, setTurn] = useState(0);
+  const searchAgain = () => {
+    setAnswer(null);
+    setTurn(turn + 1);
+  };
 
   useEffect(() => {
     if (!words) return;
@@ -60,15 +66,16 @@ export function useSearchResults(query: string, kind: Kind) {
       clearTimeout(timer);
       stop.abort();
     };
-  }, [words, kind, key]);
+  }, [words, kind, key, turn]);
 
-  if (!words) return { results: [], problem: null, isSearching: false };
+  if (!words) return { results: [], problem: null, isSearching: false, searchAgain };
   const known = kept.get(key);
-  if (known) return { results: known, problem: null, isSearching: false };
+  if (known) return { results: known, problem: null, isSearching: false, searchAgain };
   const isAnswered = answer?.key === key;
   return {
     results: answer?.results ?? [],
     problem: isAnswered ? answer.problem : null,
     isSearching: !isAnswered,
+    searchAgain,
   };
 }

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Inter, Mona_Sans } from "next/font/google";
 import type { ReactNode } from "react";
 import "./globals.css";
 import { AuthProvider } from "@/components/auth/auth-context";
@@ -8,6 +8,8 @@ import { ServiceWorkerRegister } from "@/components/pwa/service-worker-register"
 import { BRAND, BRAND_COLORS } from "@/lib/brand";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin", "latin-ext"] });
+/** For titles. Its letters can be made wider, which `font-stretch` in look.css does. */
+const mona = Mona_Sans({ variable: "--font-mona", subsets: ["latin", "latin-ext"], axes: ["wdth"] });
 
 export const viewport: Viewport = {
   themeColor: BRAND_COLORS.background,
@@ -35,7 +37,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="en" className={inter.variable}>
+    <html lang="en" className={`${inter.variable} ${mona.variable}`}>
       <body className="font-sans">
         <AuthProvider>
           <OfflineProvider>

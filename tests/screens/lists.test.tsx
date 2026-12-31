@@ -74,6 +74,11 @@ const card = (name: string) => within(screen.getByText(name).closest("li")!);
 /** A button of the choices, by its words and its number: "Watching 3". */
 const choice = (name: string) => screen.getByRole("button", { name: new RegExp(`^${name.replace(/ (?=\d)/, " ?")}$`) });
 const choose = (name: string) => fireEvent.click(choice(name));
+/** What to show of the list, from its drop-down. */
+const pick = (name: string) => {
+  fireEvent.click(screen.getByRole("combobox", { name: "What to show" }));
+  fireEvent.click(screen.getByRole("option", { name }));
+};
 
 describe("My lists", () => {
   it("opens with what is being watched, and counts every list", async () => {
@@ -113,11 +118,12 @@ describe("My lists", () => {
   it("shows only movies or only series", async () => {
     items = [LIGHTS, title(5, "Low Tide", "currently_watching", { mediaType: "movie" })];
     await open();
-    choose("Movies");
+    pick("Movies");
     expect(shown()).toEqual(["/title/movie/5"]);
-    choose("Series");
+    expect(screen.getByText("1 title")).toBeInTheDocument();
+    pick("Series");
     expect(shown()).toEqual(["/title/tv/1"]);
-    choose("Everything");
+    pick("Everything");
     expect(shown()).toHaveLength(2);
   });
 
@@ -127,7 +133,7 @@ describe("My lists", () => {
     expect(screen.getByRole("link", { name: "Find a title" })).toHaveAttribute("href", "/search");
 
     choose("Want to watch 1");
-    choose("Series");
+    pick("Series");
     expect(screen.getByText("No series in Want to watch")).toBeInTheDocument();
   });
 

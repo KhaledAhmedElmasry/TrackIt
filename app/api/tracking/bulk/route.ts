@@ -108,7 +108,7 @@ export async function POST(req: NextRequest) {
     }
 
     return NextResponse.json(
-      { success: false, error: "Invalid action" },
+      { success: false, error: "There is no such action." },
       { status: 400 }
     );
   } catch (error) {

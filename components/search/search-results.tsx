@@ -6,6 +6,7 @@ import { KeyFirst, SignInFirst } from "@/components/auth/first-steps";
 import { Button } from "@/components/ui/button";
 import { Choice } from "@/components/ui/choice";
 import { Icon } from "@/components/ui/icon";
+import { LoadProblem } from "@/components/ui/load-problem";
 import { Notice } from "@/components/ui/notice";
 import { EmptyState } from "@/components/ui/page";
 import { PosterCard, PosterGrid } from "@/components/ui/poster-card";
@@ -53,7 +54,7 @@ export function SearchResults() {
   const { query } = useSearch();
 
   if (!user) {
-    return <SignInFirst icon="search" title="Sign in to search" text="Your lists and your search need an account." />;
+    return <SignInFirst title="Sign in to search" text="Your lists and your search need an account." />;
   }
   if (!user.hasTmdbKey) return <KeyFirst />;
   return <Results query={query} />;
@@ -61,7 +62,7 @@ export function SearchResults() {
 
 function Results({ query }: { query: string }) {
   const [kind, setKind] = useState<Kind>("all");
-  const { results, problem, isSearching } = useSearchResults(query, kind);
+  const { results, problem, isSearching, searchAgain } = useSearchResults(query, kind);
   const { listOf, add, saveProblem } = useMyLists();
   /** The titles that are ticked, or null when nothing is being selected. */
   const [ticked, setTicked] = useState<ReadonlySet<string> | null>(null);
@@ -77,7 +78,6 @@ function Results({ query }: { query: string }) {
   if (!query.trim()) {
     return (
       <EmptyState
-        icon="search"
         title="What are you looking for?"
         text="Type the name of a movie or a series. A year after the name finds the right one faster."
       />
@@ -87,8 +87,8 @@ function Results({ query }: { query: string }) {
   return (
     <div className="flex flex-col gap-4 md:gap-6">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-        <Choice label="What to show" options={KINDS} value={kind} onChange={setKind} isQuietOnPhone />
-        <span role="status" className="text-[15px] text-info max-md:hidden">
+        <Choice label="What to show" options={KINDS} value={kind} onChange={setKind} />
+        <span role="status" className="quiet text-sm">
           {isSearching ? "Searching" : `${results.length} ${results.length === 1 ? "result" : "results"}`}
         </span>
         {results.length > 0 && (
@@ -100,14 +100,10 @@ function Results({ query }: { query: string }) {
         )}
       </div>
 
-      {problem && <Notice isProblem>{problem}</Notice>}
+      {problem && <LoadProblem onRetry={searchAgain}>{problem}</LoadProblem>}
       {saveProblem && <Notice isProblem>{saveProblem}</Notice>}
       {!problem && !isSearching && results.length === 0 && (
-        <EmptyState
-          icon="search"
-          title={`Nothing found for “${query.trim()}”`}
-          text="Check the spelling, or try the English name."
-        />
+        <EmptyState title={`Nothing found for “${query.trim()}”`} text="Check the spelling, or try the English name." />
       )}
 
       <PosterGrid>
@@ -137,7 +133,7 @@ function Results({ query }: { query: string }) {
       </PosterGrid>
 
       {chosen.length > 0 && (
-        <div className="fixed inset-x-4 bottom-28 z-20 mx-auto max-w-[360px] glass-thick rounded-card p-3 md:bottom-8 md:left-[250px]">
+        <div className="fixed inset-x-4 bottom-28 z-20 mx-auto max-w-[360px] glass-thick rounded-card p-3 md:bottom-8 md:left-[270px]">
           <Button
             isWide
             icon="plus"
@@ -189,7 +185,7 @@ function useMyLists() {
 }
 
 const CORNER = "absolute top-0.5 right-0.5 flex size-11 items-center justify-center";
-const ROUND = "flex size-[30px] items-center justify-center rounded-full border";
+const ROUND = "flex size-[30px] items-center justify-center rounded-full border border-transparent";
 
 function AddMark({ title, onPress }: { title: string; onPress: () => void }) {
   return (
@@ -200,7 +196,7 @@ function AddMark({ title, onPress }: { title: string; onPress: () => void }) {
       onClick={onPress}
       className={`group/add rounded-full ${CORNER}`}
     >
-      <span className={`${ROUND} glass-thick transition-colors group-hover/add:text-main`}>
+      <span className={`${ROUND} on-picture transition-colors group-hover/add:bg-text group-hover/add:text-deep`}>
         <Icon name="plus" size={18} />
       </span>
     </button>
@@ -210,7 +206,7 @@ function AddMark({ title, onPress }: { title: string; onPress: () => void }) {
 function OnList() {
   return (
     <span className={`pointer-events-none ${CORNER}`}>
-      <span className={`${ROUND} border-main bg-main text-deep`}>
+      <span className={`${ROUND} border-text bg-text text-deep`}>
         <Icon name="tick" size={20} />
       </span>
     </span>
@@ -220,10 +216,10 @@ function OnList() {
 /** Lies over the whole poster, so pressing it anywhere ticks it instead of opening it. */
 function Tick({ title, isTicked, onPress }: { title: string; isTicked: boolean; onPress: () => void }) {
   return (
-    <label className="absolute inset-0 rounded-card has-focus-visible:outline-2 has-focus-visible:outline-main has-focus-visible:outline-offset-2">
+    <label className="absolute inset-0 rounded-item has-focus-visible:outline-2 has-focus-visible:outline-text has-focus-visible:outline-offset-2">
       <input type="checkbox" aria-label={title} checked={isTicked} onChange={onPress} className="sr-only" />
       <span className={CORNER}>
-        <span className={`${ROUND} ${isTicked ? "border-main bg-main text-deep" : "border-text bg-deep/85"}`}>
+        <span className={`${ROUND} ${isTicked ? "border-text bg-text text-deep" : "border-text! on-picture"}`}>
           {isTicked && <Icon name="tick" size={20} />}
         </span>
       </span>
