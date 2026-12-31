@@ -41,7 +41,7 @@ export function SeriesPage({ details, tracked, change }: TitleParts) {
       <TitleHeader
         details={details}
         progress={
-          tracked && (
+          tracked && all > 0 && (
             <span className="flex flex-col gap-x-4 gap-y-1.5 md:flex-row md:items-center">
               <span className="block w-full max-w-[420px]">
                 <ProgressBar done={watched} all={all} look="thick" />
@@ -71,9 +71,11 @@ export function SeriesPage({ details, tracked, change }: TitleParts) {
             <p className="font-bold">
               {details.nextEpisodeToAir
                 ? `You are up to date. The next episode airs ${shortDate(details.nextEpisodeToAir.airDate)}.`
-                : watched < all
-                  ? "You are up to date."
-                  : "You have watched every episode."}
+                : all === 0
+                  ? "TMDB has no episodes of this series yet."
+                  : watched < all
+                    ? "You are up to date."
+                    : "You have watched every episode."}
             </p>
           )
         )}

@@ -60,6 +60,11 @@ test("the pages of a full account", async ({ page, viewer }) => {
   await page.goto("/");
   await expect(page.getByRole("region", { name: "Next to watch" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Northern Lights" }).first()).toBeVisible();
+  // A long name goes on in a second line instead of ending after one
+  for (const name of await page.getByText(/^The Extraordinarily Long/).all()) {
+    const isCut = await name.evaluate((element) => element.scrollWidth > element.clientWidth + 1);
+    expect.soft(isCut, "a long name is cut after one line").toBe(false);
+  }
   await viewer.picture("home", true);
 
   await page.goto("/lists");
@@ -84,6 +89,15 @@ test("the pages of a full account", async ({ page, viewer }) => {
   await page.goto("/title/movie/207");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await viewer.picture("movie-long-name");
+});
+
+test("an address that leads nowhere", async ({ page, viewer }) => {
+  const answer = await page.goto("/no/such/page");
+  expect(answer?.status()).toBe(404);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("There is no page at this address");
+  await viewer.picture("no-such-page");
+  await page.getByRole("link", { name: "Open Home" }).click();
+  await expect(page.getByText("Your lists are empty")).toBeVisible();
 });
 
 test("the open list of seasons can be read, and works with a press and with the keyboard", async ({ page, viewer }) => {

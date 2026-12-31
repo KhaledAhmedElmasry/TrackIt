@@ -7,7 +7,7 @@ import { checkInPassing } from "@/lib/services/check-in-passing";
 import { NotificationService } from "@/lib/services/notification.service";
 import { readJson } from "@/lib/utils/read-json";
 
-const idSchema = z.string().refine((id) => ObjectId.isValid(id), "Invalid notification id");
+const idSchema = z.string().refine((id) => ObjectId.isValid(id), "There is no such notification.");
 const readSchema = z.object({ id: idSchema.optional() });
 const deleteSchema = z.union([
   z.object({ all: z.literal(true) }),

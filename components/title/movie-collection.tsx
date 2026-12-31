@@ -99,7 +99,7 @@ export function MovieCollection({ id, name, movieId }: MovieCollectionProps) {
       ) : problem ? (
         <Notice
           isProblem
-          title="This collection can not be shown"
+          title="This collection can't be shown"
           action={
             <Button look="second" onClick={() => void refresh()}>
               Try again

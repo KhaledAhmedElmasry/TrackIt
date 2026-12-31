@@ -43,7 +43,7 @@ export function SeasonEpisodes({ details, tracked, change, season, onSeason, nex
           value={season}
           onChange={onSeason}
         />
-        {list && (
+        {list && list.episodes.length > 0 && (
           <span className="text-[15px] text-info">
             {isSpecials
               ? "Specials do not count toward the series."
@@ -61,7 +61,9 @@ export function SeasonEpisodes({ details, tracked, change, season, onSeason, nex
         )}
       </div>
 
-      {list ? (
+      {list?.episodes.length === 0 ? (
+        <p className="raised rounded-item px-5 py-4 text-[15px]">TMDB has no episodes of this season yet.</p>
+      ) : list ? (
         <ol className="grid grid-cols-[minmax(0,1fr)] gap-3 min-[1800px]:grid-cols-[repeat(2,minmax(0,1fr))] min-[1800px]:gap-x-6">
           {list.episodes.map((episode) => {
             const { seasonNumber, episodeNumber } = episode;
@@ -85,7 +87,7 @@ export function SeasonEpisodes({ details, tracked, change, season, onSeason, nex
       ) : problem ? (
         <Notice
           isProblem
-          title="These episodes can not be shown"
+          title="These episodes can't be shown"
           action={
             <Button look="second" onClick={() => void refresh()}>
               Try again

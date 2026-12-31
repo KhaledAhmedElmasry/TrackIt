@@ -101,7 +101,7 @@ export function Notifications() {
       )}
       {isAsking && (
         <Dialog title="Delete all notifications?" onClose={() => setIsAsking(false)}>
-          <p className="mt-3">Older ones that are not in this list are deleted too. They can not be brought back.</p>
+          <p className="mt-3">Older ones that are not in this list are deleted too. They can&apos;t be brought back.</p>
           <div className="mt-6 flex flex-wrap justify-end gap-3">
             <Button look="second" onClick={() => setIsAsking(false)}>
               Keep them

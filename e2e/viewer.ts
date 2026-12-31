@@ -96,6 +96,7 @@ export class Viewer {
     expect(width[0], `${name} is wider than the window`).toBeLessThanOrEqual(width[1]);
     if (fullPage) expect(await this.page.evaluate(partOfTheWindow), `${name} leaves the window empty`).toBeGreaterThan(0.9);
     expect(await this.page.evaluate(whatSticksOut), `what does not fit on ${name}`).toEqual([]);
+    expect.soft(await this.hardToRead(), `words that are hard to read on ${name}`).toEqual([]);
     await this.postersAreShown(name);
     if (fullPage) {
       // The browser waits with what is further down until somebody scrolls there
@@ -103,6 +104,20 @@ export class Viewer {
       await this.postersAreShown(name, true);
     }
     await this.page.screenshot({ path: `pictures/${this.info.project.name}/${name}.png`, fullPage, animations: "disabled" });
+  }
+
+  /**
+   * Words with too little contrast to what lies behind them. The screen is pictured without its
+   * words, because glass, glows and posters lie behind them in many layers.
+   */
+  private async hardToRead(): Promise<string[]> {
+    const words = await this.page.evaluate(shownWords);
+    const style = await this.page.addStyleTag({
+      content: "*, ::placeholder { color: transparent !important; transition: none !important; animation: none !important }",
+    });
+    const behind = await this.page.screenshot({ scale: "css" });
+    await style.evaluate((element) => (element as Element).remove());
+    return this.page.evaluate(tooFaint, { words, behind: behind.toString("base64") });
   }
 
   /** Reads the words as the eye does: from a picture of them, whatever their styles say. */
@@ -164,6 +179,77 @@ async function contrastOf(picture: string): Promise<number> {
   return (lightest + 0.05) / (darkest + 0.05);
 }
 
+interface Words {
+  text: string;
+  /** As the browser says it, in any notation. */
+  color: string;
+  /** What the elements around it let through. */
+  opacity: number;
+  /** Large words need less contrast. */
+  needs: number;
+  box: [x: number, y: number, width: number, height: number];
+}
+
+/** In the browser: the words in the window that nothing covers. */
+function shownWords(): Words[] {
+  const found: Words[] = [];
+  const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let node = texts.nextNode(); node; node = texts.nextNode()) {
+    const text = node.textContent?.trim();
+    const element = node.parentElement!;
+    if (!text || element.closest(".sr-only, script, style, :disabled")) continue;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const { x, y, width, height } = range.getClientRects()[0] ?? new DOMRect();
+    if (width < 2 || height < 2) continue;
+    const top = document.elementFromPoint(x + width / 2, y + height / 2);
+    // A link that reaches over its whole card lies over the words of the card
+    const isCovered = !top || !(element.contains(top) || top.contains(element) || top.closest("li")?.contains(element));
+    if (isCovered) continue;
+    const { color, fontSize, fontWeight } = getComputedStyle(element);
+    const isLarge = parseFloat(fontSize) >= (Number(fontWeight) >= 700 ? 18.66 : 24);
+    let opacity = 1;
+    for (let up: Element | null = element; up; up = up.parentElement) opacity *= Number(getComputedStyle(up).opacity);
+    found.push({ text: text.slice(0, 40), color, opacity, needs: isLarge ? 3 : 4.5, box: [x, y, width, height] });
+  }
+  return found;
+}
+
+/** In the browser: which of the words can hardly be told from the picture behind them. */
+async function tooFaint({ words, behind }: { words: Words[]; behind: string }): Promise<string[]> {
+  const bytes = Uint8Array.from(atob(behind), (letter) => letter.charCodeAt(0));
+  const image = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+  const canvas = new OffscreenCanvas(image.width, image.height).getContext("2d", { willReadFrequently: true })!;
+  canvas.drawImage(image, 0, 0);
+  const one = new OffscreenCanvas(1, 1).getContext("2d", { willReadFrequently: true })!;
+
+  const light = ([r, g, b]: number[]) => {
+    const part = (value: number) => (value <= 10 ? value / 255 / 12.92 : ((value / 255 + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * part(r) + 0.7152 * part(g) + 0.0722 * part(b);
+  };
+  const found: string[] = [];
+  for (const { text, color, opacity, needs, box } of words) {
+    one.clearRect(0, 0, 1, 1);
+    one.fillStyle = color;
+    one.fillRect(0, 0, 1, 1);
+    const [r, g, b, a] = one.getImageData(0, 0, 1, 1).data;
+    const alpha = (a / 255) * opacity;
+    const [x, y, width, height] = box.map(Math.round);
+    const { data } = canvas.getImageData(x, y, Math.max(1, width), Math.max(1, height));
+    const contrasts: number[] = [];
+    for (let at = 0; at < data.length; at += 4 * 7) {
+      const back = [data[at], data[at + 1], data[at + 2]];
+      const front = [r, g, b].map((value, i) => value * alpha + back[i] * (1 - alpha));
+      const [dark, bright] = [light(back), light(front)].sort((one, other) => one - other);
+      contrasts.push((bright + 0.05) / (dark + 0.05));
+    }
+    // A few bright spots of a picture do not hide a word
+    const contrast = contrasts.sort((one, other) => one - other)[Math.floor(contrasts.length / 10)];
+    if (contrast < needs) found.push(`${text}: ${contrast.toFixed(1)}, needs ${needs}`);
+  }
+  return [...new Set(found)];
+}
+
 /** In the browser: something is on its way to its place. What turns until an answer comes does not count. */
 function isMoving(): boolean {
   return document
@@ -185,9 +271,19 @@ function whatSticksOut(): string[] {
     const isMeant = style.textOverflow === "ellipsis" || style.webkitLineClamp !== "none";
     if (!isMeant && style.overflowX === "hidden" && element.scrollWidth > element.clientWidth + 1) found.push(`${name}: cut off`);
     if (style.display !== "inline" && /^(H1|H2|P)$/.test(element.tagName)) found.push(...brokenWords(element));
-    if (element.tagName === "BUTTON" && (width < 28 || height < 28)) found.push(`${name}: ${Math.round(width)} by ${Math.round(height)}`);
+    if (element.matches("button, a") && !isInWords(element)) {
+      const needed = window.innerWidth < 768 ? 44 : 28;
+      // A link can reach over the whole card around it
+      const isWider = getComputedStyle(element, "::after").position === "absolute";
+      if (!isWider && (width < needed - 0.5 || height < needed - 0.5)) found.push(`${name}: ${Math.round(width)} by ${Math.round(height)}`);
+    }
   }
   return found;
+
+  /** A link in a sentence is as high as its line. */
+  function isInWords(element: Element): boolean {
+    return getComputedStyle(element).display === "inline";
+  }
 
   /** A name in too narrow a place breaks in the middle of a word. Only a very long word may. */
   function brokenWords(element: Element): string[] {

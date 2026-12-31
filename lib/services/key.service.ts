@@ -37,7 +37,7 @@ export class KeyService {
     plaintextKey: string
   ): Promise<{ lastFour: string }> {
     if (!plaintextKey || typeof plaintextKey !== "string" || plaintextKey.trim().length < 8) {
-      throw new ValidationError(`Invalid ${keyType.toUpperCase()} API key format`);
+      throw new ValidationError("This is not a TMDB key. Copy it again from your TMDB settings.");
     }
 
     const db = await getDb();
@@ -56,7 +56,7 @@ export class KeyService {
     );
 
     if (result.matchedCount === 0) {
-      throw new NotFoundError("User account not found");
+      throw new NotFoundError("This account is not there anymore. Please sign in again.");
     }
 
     return { lastFour: encryptedData.lastFour };
@@ -91,7 +91,7 @@ export class KeyService {
       .findOne({ _id: userObjectId }, { projection: { "keys.tmdb": 1 } });
 
     if (!user) {
-      throw new NotFoundError("User account not found");
+      throw new NotFoundError("This account is not there anymore. Please sign in again.");
     }
 
     const tmdbKey = user.keys?.tmdb;

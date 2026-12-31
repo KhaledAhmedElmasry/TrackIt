@@ -57,7 +57,7 @@ function Title({ tmdbId, mediaType }: TitleProps) {
   if (isLoading) return <PageLoading />;
   if (!details) {
     return (
-      <EmptyState icon="warning" title="This title can not be opened" text={problem ?? "Please try again."}>
+      <EmptyState icon="warning" title="This title can't be opened" text={problem ?? "Please try again."}>
         <Button look="second" onClick={() => void refresh()}>
           Try again
         </Button>

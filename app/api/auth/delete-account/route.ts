@@ -8,7 +8,7 @@ export async function DELETE(req: NextRequest) {
   try {
     const session = await getSessionContext();
     if (!session) {
-      throw new AuthenticationError("Authentication required to delete account");
+      throw new AuthenticationError();
     }
 
     const body = await req.json();

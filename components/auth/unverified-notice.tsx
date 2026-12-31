@@ -40,7 +40,7 @@ export function UnverifiedNotice() {
     >
       {mail === "sent"
         ? "A new email is on its way. Look in your spam folder too."
-        : "An account that is not confirmed is deleted 7 days after sign-up. A new password by email needs it too."}
+        : "An account that is not confirmed is deleted 7 days after sign-up. You also need it to get a new password by email."}
       {typeof mail === "object" && <strong className="block">{mail.problem}</strong>}
     </Notice>
   );

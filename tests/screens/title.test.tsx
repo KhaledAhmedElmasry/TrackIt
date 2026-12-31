@@ -333,6 +333,24 @@ describe("The page of a series", () => {
     expect(seasons()).toHaveTextContent("Season 1");
   });
 
+  it("says when a season has no episodes yet", async () => {
+    answers["/api/tmdb/season?tvId=202&season=2"] = data(seasonOf(2, []));
+    await open("tv", "202");
+    await screen.findByRole("combobox", { name: "Season" });
+    chooseSeason("2");
+    expect(await screen.findByText("TMDB has no episodes of this season yet.")).toBeInTheDocument();
+    expect(screen.queryByText("0 of 0 watched")).toBeNull();
+  });
+
+  it("does not call a series without episodes watched", async () => {
+    const empty = { ...DETAILS, seasonsSummary: [], totalSeasons: 0, totalEpisodes: 0, nextEpisodeToAir: null };
+    answers["/api/tmdb/title?id=202&type=tv"] = data({ details: empty, tracked: { ...SERIES, watchedEpisodes: [] } });
+    await open("tv", "202");
+    expect(await screen.findByText("TMDB has no episodes of this series yet.")).toBeInTheDocument();
+    expect(screen.queryByText("You have watched every episode.")).toBeNull();
+    expect(screen.queryByText("0 of 0 watched")).toBeNull();
+  });
+
   it("goes on when a season lists fewer episodes than TMDB counts", async () => {
     const seasonsSummary = DETAILS.seasonsSummary.map((s) => (s.seasonNumber === 1 ? { ...s, episodeCount: 13 } : s));
     const tracked = { ...SERIES, watchedEpisodes: [{ season: 1, ranges: [[1, 12]] }, { season: 2, ranges: [[1, 2]] }] };
