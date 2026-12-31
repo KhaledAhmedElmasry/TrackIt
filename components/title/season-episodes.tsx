@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { DropDown } from "@/components/ui/drop-down";
 import { Notice } from "@/components/ui/notice";
@@ -20,6 +21,8 @@ interface SeasonEpisodesProps extends TitleParts {
 /** One season at a time, with every episode of it. */
 export function SeasonEpisodes({ details, tracked, change, season, onSeason, nextEpisode }: SeasonEpisodesProps) {
   const { data: list, problem, refresh } = useSeason(details.id, season);
+  /** The episode that was marked last. The ones before it are offered in its row. */
+  const [justMarked, setJustMarked] = useState<number | null>(null);
   // The specials come last
   const seasons = [...(details.seasonsSummary ?? [])].sort(
     (a, b) => Number(a.seasonNumber === 0) - Number(b.seasonNumber === 0)
@@ -41,7 +44,10 @@ export function SeasonEpisodes({ details, tracked, change, season, onSeason, nex
             label: seasonNumber === 0 ? "Specials" : `Season ${seasonNumber}`,
           }))}
           value={season}
-          onChange={onSeason}
+          onChange={(next) => {
+            setJustMarked(null);
+            onSeason(next);
+          }}
         />
         {list && list.episodes.length > 0 && (
           <span className="quiet text-sm">
@@ -64,21 +70,26 @@ export function SeasonEpisodes({ details, tracked, change, season, onSeason, nex
       {list?.episodes.length === 0 ? (
         <p className="rounded-card px-6 py-5 raised">TMDB has no episodes of this season yet.</p>
       ) : list ? (
-        <ol className="grid grid-cols-[minmax(0,1fr)] rounded-card p-2 raised min-[1800px]:grid-cols-[repeat(2,minmax(0,1fr))] min-[1800px]:gap-x-6">
+        <ol className="rounded-card p-2 raised">
           {list.episodes.map((episode) => {
             const { seasonNumber, episodeNumber } = episode;
             const isSeen = isWatched(tracked, episode);
             const isNext = seasonNumber === nextEpisode?.seasonNumber && episodeNumber === nextEpisode.episodeNumber;
-            const isBehind = !isSpecials && !isSeen && first !== undefined && episodeNumber > first.episodeNumber;
+            const isLater = !isSpecials && first !== undefined && episodeNumber > first.episodeNumber;
+            const isJustMarked = isSeen && justMarked === episodeNumber;
             return (
               <EpisodeRow
                 key={episodeNumber}
                 episode={episode}
                 isWatched={isSeen}
                 isNext={isNext}
-                onMark={() => change({ type: "episodes", season, episodes: [episodeNumber], watched: !isSeen })}
+                isJustMarked={isJustMarked}
+                onMark={() => {
+                  setJustMarked(isSeen ? null : episodeNumber);
+                  change({ type: "episodes", season, episodes: [episodeNumber], watched: !isSeen });
+                }}
                 onUpToHere={
-                  isBehind && episode.isAired ? () => change({ type: "upTo", season, episode: episodeNumber }) : undefined
+                  isLater && episode.isAired && (!isSeen || isJustMarked) ? () => change({ type: "upTo", season, episode: episodeNumber }) : undefined
                 }
               />
             );

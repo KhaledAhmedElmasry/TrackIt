@@ -97,6 +97,7 @@ export class Viewer {
     if (fullPage) expect(await this.page.evaluate(partOfTheWindow), `${name} leaves the window empty`).toBeGreaterThan(0.9);
     expect(await this.page.evaluate(whatSticksOut), `what does not fit on ${name}`).toEqual([]);
     expect.soft(await this.page.evaluate(offTheEdge), `what does not start on the left edge of ${name}`).toEqual([]);
+    expect.soft(await this.covered(), `what something lies over on ${name}`).toEqual([]);
     expect.soft(await this.hardToRead(), `words that are hard to read on ${name}`).toEqual([]);
     await this.postersAreShown(name);
     if (fullPage) {
@@ -105,6 +106,27 @@ export class Viewer {
       await this.postersAreShown(name, true);
     }
     await this.page.screenshot({ path: `pictures/${this.info.project.name}/${name}.png`, fullPage, animations: "disabled" });
+  }
+
+  /**
+   * Buttons and links under something that does not scroll. In a wide window that may never
+   * happen. On a phone the page goes on under the menu, but at its end nothing may be left there.
+   */
+  private async covered(): Promise<string[]> {
+    const { start, end, step } = await this.page.evaluate(() => ({
+      start: window.scrollY,
+      end: document.documentElement.scrollHeight - window.innerHeight,
+      step: Math.round(window.innerHeight / 3),
+    }));
+    const places = [end];
+    if (this.page.viewportSize()!.width >= 768) for (let at = 0; at < end; at += step) places.push(at);
+    const found: string[] = [];
+    for (const place of places) {
+      await this.page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), place);
+      found.push(...(await this.page.evaluate(underSomething)));
+    }
+    await this.page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), start);
+    return [...new Set(found)];
   }
 
   /**
@@ -303,6 +325,24 @@ function whatSticksOut(): string[] {
     }
     return broken;
   }
+}
+
+/** In the browser: the buttons and links of the page that something else lies over. */
+function underSomething(): string[] {
+  if (document.querySelector("dialog[open], [role=listbox]")) return [];
+  const found: string[] = [];
+  for (const element of document.querySelectorAll<HTMLElement>("main button, main a, footer a")) {
+    if (!element.checkVisibility() || element.closest("[inert], .overflow-x-auto")) continue;
+    const { left, top, width, height } = element.getBoundingClientRect();
+    const [x, y] = [left + width / 2, top + height / 2];
+    if (y < 0 || y > window.innerHeight || width < 2) continue;
+    const front = document.elementFromPoint(x, y);
+    // A mark on a card lies over the link of the card, and belongs to it
+    if (front && !element.contains(front) && !front.contains(element) && !element.closest("li, label")?.contains(front)) {
+      found.push(`${(element.getAttribute("aria-label") ?? element.textContent ?? "").trim().slice(0, 40)}, under ${front.closest("nav, [class*=fixed]")?.tagName ?? front.tagName}`);
+    }
+  }
+  return found;
 }
 
 /** In the browser: titles, boxes and rows of a phone that do not start on the one left edge of the page. */

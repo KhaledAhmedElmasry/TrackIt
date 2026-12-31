@@ -208,7 +208,7 @@ test("every button of a series once, on a slow site", async ({ page, viewer }) =
   expect((await viewer.saved(NORTHERN_LIGHTS))?.watchedEpisodes).toEqual([{ season: 1, ranges: [[1, 8]] }]);
 
   await at.openSeason(2);
-  await at.upToHere.nth(1).click();
+  await at.watchedUpTo(3);
   await expect(at.count(11, 24)).toBeVisible(atOnce);
 
   await at.rate("8.5");

@@ -10,12 +10,14 @@ interface EpisodeRowProps {
   /** It is the next one to watch. */
   isNext: boolean;
   onMark: () => void;
+  /** It was marked a moment ago. */
+  isJustMarked: boolean;
   /** Marks this one with everything before it. Left out when nothing before it is missing. */
   onUpToHere?: () => void;
 }
 
 /** One episode in the box of its season. The next one to watch is larger and lighter. */
-export function EpisodeRow({ episode, isWatched, isNext, onMark, onUpToHere }: EpisodeRowProps) {
+export function EpisodeRow({ episode, isWatched, isNext, isJustMarked, onMark, onUpToHere }: EpisodeRowProps) {
   const { episodeNumber, name, overview, stillPath, runtime, airDate, isAired } = episode;
   return (
     <li
@@ -44,7 +46,12 @@ export function EpisodeRow({ episode, isWatched, isNext, onMark, onUpToHere }: E
             <button
               type="button"
               onClick={onUpToHere}
-              className="min-h-11 rounded-control font-bold underline-offset-4 transition-opacity duration-[140ms] hover:underline focus-visible:opacity-100 pointer-fine:opacity-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100 max-lg:order-1 max-lg:-my-2.5"
+              // In every row it would be too much: the mouse or the keyboard brings it, or the mark itself
+              className={`min-h-11 rounded-control font-bold underline underline-offset-4 max-lg:order-1 max-lg:-my-2 ${
+                isJustMarked
+                  ? ""
+                  : "transition-opacity duration-[140ms] pointer-coarse:hidden pointer-fine:opacity-0 focus-visible:opacity-100 pointer-fine:group-hover:opacity-100"
+              }`}
             >
               Watched up to here
             </button>

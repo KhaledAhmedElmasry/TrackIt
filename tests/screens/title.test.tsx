@@ -237,6 +237,16 @@ describe("The page of a series", () => {
     expect(screen.getByText(/^You are up to date\. The next episode airs/)).toBeInTheDocument();
   });
 
+  it("offers the ones before too, in the row of a later episode that was just marked", async () => {
+    await openSeries();
+    fireEvent.click(await mark(5));
+    expect(await mark(4)).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click((await row("Part 2.5")).getByRole("button", { name: "Watched up to here" }));
+    expect(await mark(4)).toHaveAttribute("aria-pressed", "true");
+    expect(await mark(5)).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("button", { name: "Watched up to here" })).toBeNull();
+  });
+
   it("marks the whole season that aired, without asking", async () => {
     await openSeries();
     fireEvent.click(button("Mark season as watched"));

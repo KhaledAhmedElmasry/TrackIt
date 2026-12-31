@@ -49,7 +49,13 @@ export function title(page: Page) {
       await page.getByRole("option", { name: `Season ${number}`, exact: true }).click();
     },
     markSeason: page.getByRole("button", { name: "Mark season as watched" }),
-    upToHere: page.getByRole("button", { name: "Watched up to here" }),
+    watchedUpTo: async (number: number) => {
+      const mark = page.getByRole("button", { name: new RegExp(`^Episode ${number},`) });
+      const upToHere = page.getByRole("listitem").filter({ has: mark }).getByRole("button", { name: "Watched up to here" });
+      // A finger gets it after the mark, and a mouse brings it by itself
+      if (!(await upToHere.isVisible())) await mark.click();
+      await upToHere.click();
+    },
     nothingLeft: page.getByText("You have watched every episode."),
     add,
     notOnLists: add,
