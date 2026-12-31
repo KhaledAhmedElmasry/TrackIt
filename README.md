@@ -14,7 +14,7 @@ Trackema (TrackIt until December 2026) is a single Next.js App Router app (UI an
 
 - **Films and series in one place.** Search TMDB, add titles to *Want to watch*, and lists update themselves: a series moves to *Watching* when you tick an episode and to *Watched* when you finish it. Mark titles *On hold* or *Dropped* by hand.
 - **Episode checklist.** Season tabs with progress, one-tap tick boxes, *Watched up to here*, *Mark season watched*, locked unaired episodes, and specials kept out of your totals.
-- **Home knows what is next.** The first card offers the next episode of a series in progress, *Watching now* shows all of them, *Coming soon* the dates of new episodes, and *My lists* how much is on each list.
+- **Home knows what is next.** The large card offers the next episode of a series in progress, and slides to the next series. *Watching* shows how far each of them is, and *Coming soon* the dates of new episodes, which also have a page of their own.
 - **New-episode notifications.** A daily job checks your series and adds a notification on the site. Nothing is sent to your phone, and each series has its own switch.
 - **Ratings** from 0 to 10, with up to two decimals.
 - **One sign-in, one bell.** Forgaya signs in through the website, without a password of its own, and shows the same notifications and switches.
@@ -124,7 +124,7 @@ app/
                        notifications, profile, title/[type]/[id]
   (auth)/              login, signup, verify-email, forgot-password, reset-password
   styles/tokens.css    The palette, the only place with colors
-  styles/look.css      The glass look, made from the palette
+  styles/look.css      The glass look and the titles, made from the palette
   globals.css          What holds for every page
   manifest.ts          PWA manifest
 components/
