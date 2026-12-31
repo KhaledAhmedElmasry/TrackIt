@@ -57,19 +57,32 @@ describe("Settings without an account", () => {
     render(<SettingsPage />);
     expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login");
     expect(screen.getByRole("link", { name: "Create an account" })).toHaveAttribute("href", "/signup");
-    expect(screen.queryByRole("region", { name: "TMDB key" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Your TMDB key" })).toBeNull();
   });
+});
+
+it("Settings is one block, with a part for each kind of thing", () => {
+  render(<SettingsPage />);
+  const names = screen.getAllByRole("heading", { level: 2 }).map((title) => title.textContent);
+  expect(names).toEqual(["Your account", "Names and posters", "Your library", "About"]);
+  const rows = (name: string) =>
+    part(name)
+      .getAllByRole("heading", { level: 3 })
+      .map((title) => title.textContent);
+  expect(rows("Your account")).toEqual(["viewer@example.com", "Name", "Recovery codes", "Delete account"]);
+  expect(rows("Names and posters")).toEqual(["Your TMDB key"]);
+  expect(rows("Your library")).toEqual(["Export", "Import"]);
 });
 
 describe("The account in Settings", () => {
   it("says who is signed in, and whether the email is confirmed", () => {
     const { rerender } = render(<SettingsPage />);
-    expect(part("Account").getByText("viewer@example.com")).toBeInTheDocument();
-    expect(part("Account").getByText("Confirmed")).toBeInTheDocument();
+    expect(part("Your account").getByText("viewer@example.com")).toBeInTheDocument();
+    expect(part("Your account").getByText("Confirmed")).toBeInTheDocument();
 
     account.user = { ...account.user, isVerified: false };
     rerender(<SettingsPage />);
-    expect(part("Account").getByText("Not confirmed yet")).toBeInTheDocument();
+    expect(part("Your account").getByText("Not confirmed yet")).toBeInTheDocument();
   });
 
   it("saves a new name", async () => {
@@ -78,23 +91,47 @@ describe("The account in Settings", () => {
       account.user = { ...account.user, username: "Tide" };
     });
     const { rerender } = render(<SettingsPage />);
-    expect(screen.getByLabelText("Name")).toHaveValue("Kite");
+    expect(part("Name").getByText("Kite")).toBeInTheDocument();
+    press("Change name");
+    expect(screen.getByLabelText("Your name")).toHaveValue("Kite");
+    expect(screen.getByLabelText("Your name")).toHaveFocus();
     expect(screen.getByRole("button", { name: "Save name" })).toBeDisabled();
-    type("Name", " Tide ");
+    type("Your name", " Tide ");
     press("Save name");
     expect(await screen.findByText("Your name is saved.")).toBeInTheDocument();
     expect(server.sent("POST /api/user/username")).toEqual([{ username: "Tide" }]);
     rerender(<SettingsPage />);
-    expect(screen.getByLabelText("Name")).toHaveValue("Tide");
+    expect(part("Name").getByText("Tide")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Your name")).toBeNull();
+    // The box is gone, so the keyboard goes on from its row
+    expect(screen.getByRole("region", { name: "Name" })).toHaveFocus();
+  });
+
+  it("leaves the name as it is when the viewer changes their mind", () => {
+    render(<SettingsPage />);
+    press("Change name");
+    type("Your name", "Tide");
+    press("Cancel");
+    expect(part("Name").getByText("Kite")).toBeInTheDocument();
+    press("Change name");
+    expect(screen.getByLabelText("Your name")).toHaveValue("Kite");
+    expect(server.sent("POST /api/user/username")).toEqual([]);
+  });
+
+  it("says so when there is no name yet", () => {
+    account.user = { ...account.user, username: null };
+    render(<SettingsPage />);
+    expect(part("Name").getByText("You have not set one.")).toBeInTheDocument();
   });
 
   it("says why a name was not saved", async () => {
     server.answers["POST /api/user/username"] = refuse(400, "A name needs 2 characters or more.");
     render(<SettingsPage />);
-    type("Name", "K");
+    press("Change name");
+    type("Your name", "K");
     press("Save name");
     expect(await screen.findByRole("alert")).toHaveTextContent("needs 2 characters");
-    expect(screen.getByLabelText("Name")).toHaveValue("K");
+    expect(screen.getByLabelText("Your name")).toHaveValue("K");
   });
 
   it("signs out", () => {
@@ -107,16 +144,16 @@ describe("The account in Settings", () => {
 describe("The TMDB key in Settings", () => {
   it("shows only its last four characters", async () => {
     render(<SettingsPage />);
-    expect(await part("TMDB key").findByText(/ends with wxyz/)).toBeInTheDocument();
+    expect(await part("Your TMDB key").findByText(/ends with wxyz/)).toBeInTheDocument();
   });
 
   it("can be replaced", async () => {
     server.answers["POST /api/keys"] = { success: true, data: { lastFour: "2222" } };
     render(<SettingsPage />);
     await screen.findByText(/ends with wxyz/);
-    press("Replace the key");
+    press("Change key");
     server.answers["GET /api/keys"] = { success: true, data: { tmdb: { configured: true, lastFour: "2222" } } };
-    fireEvent.change(part("TMDB key").getByLabelText("TMDB key", { selector: "input" }), {
+    fireEvent.change(part("Your TMDB key").getByLabelText("TMDB key", { selector: "input" }), {
       target: { value: "a-new-made-up-2222" },
     });
     press("Save key");
@@ -129,13 +166,13 @@ describe("The TMDB key in Settings", () => {
   it("stays until its removal is confirmed", async () => {
     server.answers["DELETE /api/keys"] = { success: true };
     render(<SettingsPage />);
-    press("Remove the key");
+    press("Remove key");
     // The button that was pressed is gone, so the keyboard stays in the same part
-    expect(screen.getByRole("region", { name: "TMDB key" })).toContainElement(document.activeElement as HTMLElement);
+    expect(screen.getByRole("region", { name: "Your TMDB key" })).toContainElement(document.activeElement as HTMLElement);
     press("Keep it");
     expect(server.sent("DELETE /api/keys")).toEqual([]);
 
-    press("Remove the key");
+    press("Remove key");
     press("Yes, remove it");
     await waitFor(() => expect(account.refreshUser).toHaveBeenCalled());
     expect(server.sent("DELETE /api/keys")).toEqual([{ keyType: "tmdb" }]);
@@ -143,7 +180,7 @@ describe("The TMDB key in Settings", () => {
 
   it("says when it was not removed", async () => {
     render(<SettingsPage />);
-    press("Remove the key");
+    press("Remove key");
     press("Yes, remove it");
     expect(await screen.findByRole("alert")).toHaveTextContent("The key was not removed. Check your connection and try again.");
   });
@@ -151,7 +188,7 @@ describe("The TMDB key in Settings", () => {
   it("asks for one when there is none, and says where to get it", () => {
     account.user = { ...account.user, hasTmdbKey: false };
     render(<SettingsPage />);
-    const key = part("TMDB key");
+    const key = part("Your TMDB key");
     expect(key.getByLabelText("TMDB key", { selector: "input" })).toBeInTheDocument();
     expect(key.getByRole("link", { name: "Get a key on TMDB" })).toHaveAttribute("href", "https://www.themoviedb.org/settings/api");
   });

@@ -8,14 +8,7 @@ import { Notice } from "@/components/ui/notice";
 import { ask } from "@/lib/client/ask";
 import { useCachedFetch } from "@/lib/client/cache";
 import { useJob } from "@/lib/client/use-job";
-import { Row } from "./card";
-
-/** Left out where both buttons have to stand beside each other. A screen reader still says it. */
-const ShortOnPhone = ({ word, rest }: { word: string; rest: string }) => (
-  <span>
-    {word} <span className="max-md:sr-only">{rest}</span>
-  </span>
-);
+import { Row, Words } from "./part";
 
 /** The viewer's own key for TMDB. It is never shown, only its last four characters. */
 export function TmdbKey({ user }: { user: UserProfile }) {
@@ -47,21 +40,21 @@ export function TmdbKey({ user }: { user: UserProfile }) {
   return (
     <Row
       ref={steps}
-      title="TMDB key"
+      title="Your TMDB key"
       text={
         user.hasTmdbKey
           ? `Your key is saved${lastFour ? `, and ends with ${lastFour}` : ""}.`
           : "Titles and posters come from TMDB with your own key. It is free, and it is saved encrypted."
       }
-      actions={
+      action={
         user.hasTmdbKey &&
         step === null && (
           <>
-            <Button look="second" onClick={() => goTo("replace")}>
-              <ShortOnPhone word="Replace" rest="the key" />
+            <Button look="plain" onClick={() => goTo("remove")}>
+              <Words short="Remove">Remove key</Words>
             </Button>
-            <Button look="second" onClick={() => goTo("remove")}>
-              <ShortOnPhone word="Remove" rest="the key" />
+            <Button look="second" onClick={() => goTo("replace")}>
+              <Words short="Change">Change key</Words>
             </Button>
           </>
         )

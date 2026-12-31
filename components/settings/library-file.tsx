@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { BRAND } from "@/lib/brand";
@@ -8,7 +8,7 @@ import { apiErrorMessage } from "@/lib/client/api-error";
 import { ask } from "@/lib/client/ask";
 import { saveFile } from "@/lib/client/save-file";
 import { useJob } from "@/lib/client/use-job";
-import { Row } from "./card";
+import { Part, Row } from "./part";
 
 const NOT_OURS = "This file can't be read. Choose one that was exported here.";
 
@@ -26,15 +26,22 @@ function wordsFor({ createdCount, mergedCount }: Imported): string {
 }
 
 /** Everything the viewer marked, as a file to keep or to bring back. */
-export function LibraryFile() {
-  const picker = useRef<HTMLInputElement>(null);
-  const exporting = useJob();
-  const importing = useJob();
-  const [result, setResult] = useState<string | null>(null);
+export function Library() {
+  return (
+    <Part title="Your library">
+      <Export />
+      <Import />
+    </Part>
+  );
+}
+
+function Export() {
+  const { isBusy, problem, run } = useJob();
+  const [isSaved, setIsSaved] = useState(false);
 
   const download = () => {
-    setResult(null);
-    void exporting.run(async () => {
+    setIsSaved(false);
+    void run(async () => {
       try {
         const response = await fetch("/api/user/export");
         if (!response.ok) {
@@ -42,16 +49,36 @@ export function LibraryFile() {
         }
         const name = /filename="([^"]+)"/.exec(response.headers.get("Content-Disposition") ?? "")?.[1];
         saveFile(name ?? `${BRAND.name.toLowerCase()}-export.json`, await response.blob());
-        setResult("Your library is downloaded.");
+        setIsSaved(true);
       } catch {
         return "Your library was not downloaded. Check your connection and try again.";
       }
     });
   };
 
+  return (
+    <Row
+      title="Export"
+      text="Saves your lists, ratings and marks in one file."
+      action={
+        <Button look="second" isBusy={isBusy} onClick={download}>
+          Export
+        </Button>
+      }
+    >
+      <Result problem={problem}>{isSaved && "Your library is downloaded."}</Result>
+    </Row>
+  );
+}
+
+function Import() {
+  const picker = useRef<HTMLInputElement>(null);
+  const { isBusy, problem, run } = useJob();
+  const [result, setResult] = useState<string | null>(null);
+
   const bringBack = (file: File) => {
     setResult(null);
-    void importing.run(async () => {
+    void run(async () => {
       let library: object;
       try {
         library = JSON.parse(await file.text());
@@ -64,18 +91,13 @@ export function LibraryFile() {
     });
   };
 
-  const problem = exporting.problem ?? importing.problem;
-  const isBusy = exporting.isBusy || importing.isBusy;
   return (
     <Row
-      title="Your library as a file"
-      text="Export saves your lists, ratings and marks in one file. Import adds a file like that to what is here, and takes nothing away."
-      actions={
+      title="Import"
+      text="Adds a file like that to what is here, and takes nothing away."
+      action={
         <>
-          <Button look="second" isBusy={exporting.isBusy} disabled={isBusy} onClick={download}>
-            Export
-          </Button>
-          <Button look="second" isBusy={importing.isBusy} disabled={isBusy} onClick={() => picker.current?.click()}>
+          <Button look="second" isBusy={isBusy} onClick={() => picker.current?.click()}>
             Import
           </Button>
           <input
@@ -93,14 +115,21 @@ export function LibraryFile() {
         </>
       }
     >
-      {problem && (
-        <Notice icon="warning" isProblem>
-          {problem}
-        </Notice>
-      )}
-      <p role="status" className="empty:hidden">
-        {!problem && result}
-      </p>
+      <Result problem={problem}>{result}</Result>
     </Row>
   );
 }
+
+/** What came of it. */
+const Result = ({ problem, children }: { problem: string | null; children: ReactNode }) => (
+  <>
+    {problem && (
+      <Notice icon="warning" isProblem>
+        {problem}
+      </Notice>
+    )}
+    <p role="status" className="text-sm empty:hidden">
+      {!problem && children}
+    </p>
+  </>
+);
